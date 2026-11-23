@@ -25,7 +25,7 @@ release="$root/releases/$id"
 printf '%s  %s\n' "$checksum" "$archive" | sha256sum -c -
 "$php" -r 'exit(version_compare(PHP_VERSION,"8.3.0",">=") ? 0 : 1);'
 # Only archives made from the repository are accepted; exclude private runtime.
-if tar -tf "$archive" | grep -vx '\.env\.example' | grep -E '(^/|(^|/)\.\.(/|$)|^\.env($|\.)|^storage/|^public/uploads/|^public_html/)'; then
+if tar -tf "$archive" | grep -vx '\.env\.example' | grep -E '(^/|(^|/)\.\.(/|$)|^\.env($|\.)|^storage/|^public/uploads/|^public/wp-content/uploads/|^public_html/)'; then
     echo 'Archive contains prohibited paths.' >&2; exit 1
 fi
 mkdir "$release"
@@ -51,6 +51,9 @@ fi
 if [[ -f "$release/tests/search.php" ]]; then
     "$php" "$release/tests/search.php"
 fi
+if [[ -f "$release/tests/import.php" ]]; then
+    "$php" "$release/tests/import.php"
+fi
 [[ -f "$release/public/.htaccess" ]]
 # Owner postponed Basic Auth for this technical domain on 2026-10-29.
 # Keep HTTPS, private runtime and noindex; do not consume old smoke credentials.
@@ -74,6 +77,9 @@ mkdir -p "$root/storage/logs" "$root/storage/cache" "$root/storage/sessions" "$r
 [[ ! -e "$release/storage" && ! -e "$release/public/uploads" ]]
 ln -s "$root/storage" "$release/storage"
 ln -s "$root/shared/uploads" "$release/public/uploads"
+[[ ! -L "$root/shared/wordpress-uploads" && ! -e "$release/public/wp-content/uploads" ]]
+mkdir -p "$root/shared/wordpress-uploads" "$release/public/wp-content"
+ln -s "$root/shared/wordpress-uploads" "$release/public/wp-content/uploads"
 if [[ -f "$root/.env" ]]; then ln -s "$root/.env" "$release/.env"; fi
 cgi="$web/cgi-bin"
 if [[ "$initial" == true ]]; then cgi="$old/cgi-bin"; fi

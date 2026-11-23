@@ -8,11 +8,12 @@ use RuntimeException;
 
 final readonly class View
 {
-    public function __construct(private string $directory) {}
+    public function __construct(private string $directory, private array $sharedData = []) {}
 
     /** @param array<string, mixed> $data */
     public function render(string $template, array $data = []): string
     {
+        $data += $this->sharedData;
         // Only internal template identifiers; user input must never select a file.
         if (!preg_match('/\A[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\z/', $template)) {
             throw new InvalidArgumentException('Invalid template name.');

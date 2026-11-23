@@ -13,12 +13,20 @@ final readonly class Application
     private Router $router;
     private View $view;
 
-    public function __construct(string $viewDirectory)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null)
     {
-        $this->view = new View($viewDirectory);
+        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null]);
         $this->router = new Router();
         $home = new HomeController($this->view);
         $this->router->add('GET', '/', $home(...));
+        if ($products !== null) {
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products);
+            $this->router->add('GET','/shop/',$catalog(...));
+            foreach ($products->paths() as $row) {
+                $id = (int)$row['source_id'];
+                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id)])));
+            }
+        }
     }
 
     public function handle(string $method, string $requestUri): Response

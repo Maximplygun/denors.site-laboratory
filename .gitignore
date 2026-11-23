@@ -21,6 +21,7 @@ id_ed25519*
 /public_html/wp-content/uploads/
 *.log
 *.sql
+!/database/schema/*.sql
 *.sql.gz
 *.sqlite
 *.sqlite3

@@ -1,0 +1,33 @@
+<?php
+declare(strict_types=1);
+namespace Denors\Controllers;
+use Denors\Import\ProductRepository;
+use Denors\Support\View;
+use Denors\Catalog\{SearchQuery,ProductSearch};
+use Denors\Http\Response;
+final readonly class CatalogController
+{
+    public function __construct(private View $view,private ProductRepository $products){}
+    public function __invoke(string $requestUri): Response
+    {
+        parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
+        $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->products->categories(),'values'=>$parameters];
+        $keys=[];$status=200;
+        try{
+            $query=SearchQuery::fromArray($parameters);
+            $selected=$parameters['category']??'';
+            if(!is_string($selected))throw new \InvalidArgumentException('Некорректный раздел каталога.');
+            if($selected!==''){
+                if(!in_array($selected,array_column($data['categories'],'key'),true))throw new \InvalidArgumentException('Раздел каталога не найден.');
+                $keys=[$selected];
+                do{$before=count($keys);foreach($data['categories'] as $node)if(in_array($node['parent_key'],$keys,true)&&!in_array($node['key'],$keys,true))$keys[]=$node['key'];}while(count($keys)>$before);
+                $data['extraParameters']=['category'=>$selected];
+            }
+        }catch(\InvalidArgumentException $e){$query=SearchQuery::fromArray([]);$data['error']=$e->getMessage();$status=400;}
+        $items=$this->products->items($keys);
+        $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
+        if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}
+        $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);
+        return new Response($this->view->render('pages/search',$data),$status);
+    }
+}

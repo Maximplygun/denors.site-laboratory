@@ -10,7 +10,7 @@ use LogicException;
 
 final class Router
 {
-    /** @var array<string, array<string, Closure(): Response>> */
+    /** @var array<string, array<string, Closure>> */
     private array $routes = [];
 
     public function add(string $method, string $originalPath, Closure $handler): void
@@ -43,7 +43,7 @@ final class Router
             }
             return new Response('Метод не поддерживается.', 405, ['Allow' => implode(', ', $allowed)]);
         }
-        return $handler();
+        return $handler($requestUri);
     }
 
     private static function validPath(string $path): bool

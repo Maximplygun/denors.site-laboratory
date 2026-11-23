@@ -57,6 +57,8 @@ bash "$scratch/activate.sh" "$id" "$checksum" "$commit"
 [[ -L "$TEST_ROOT/public_html" ]]
 [[ "$(cat "$TEST_ROOT/public_html/cgi-bin/settings.ini")" == original-settings ]]
 [[ "$(cat "$TEST_ROOT/releases/$id/.env")" == private-setting ]]
+[[ -L "$TEST_ROOT/public_html/wp-content/uploads" ]]
+printf 'media-retained' > "$TEST_ROOT/shared/wordpress-uploads/import-test.txt"
 first=$(readlink -f "$TEST_ROOT/public_html")
 id=20261026T200001Z-111111111111
 make_archive "$id"
@@ -85,4 +87,5 @@ if bash "$scratch/activate.sh" "$id" "$checksum" "$commit"; then
     echo 'Expected refusal for an archive containing .env.' >&2; exit 1
 fi
 [[ "$(readlink -f "$TEST_ROOT/public_html")" == "$first" ]]
+[[ "$(cat "$TEST_ROOT/public_html/wp-content/uploads/import-test.txt")" == media-retained ]]
 echo 'PASS: switch, retained CGI/env, HTTP rollback, checksum refusal, homepage rollback, secret exclusion.'

@@ -10,8 +10,8 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= $escape($product->title) ?> — Денорс</title>
-    <meta name="description" content="<?= $escape($product->description !== '' ? $product->description : $product->title) ?>">
+    <title><?= $escape($product->seoTitle ?? $product->title) ?></title>
+    <?php if ($product->seoDescription !== null): ?><meta name="description" content="<?= $escape($product->seoDescription) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/product.css?v=day10">
 </head>
@@ -35,7 +35,8 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
             </div>
             <div class="product__summary stack">
                 <p class="eyebrow muted">Оборудование</p>
-                <h1><?= $escape($product->title) ?></h1>
+                <h1><?= $escape($product->h1 ?? $product->title) ?></h1>
+                <?php if ($product->stockStatus !== null): ?><p><?= $escape(['instock'=>'В наличии','outofstock'=>'Нет в наличии','onbackorder'=>'Под заказ'][$product->stockStatus]) ?></p><?php endif; ?>
                 <?php if ($product->sku !== null && $product->sku !== ''): ?><p class="muted">Артикул: <?= $escape($product->sku) ?></p><?php endif; ?>
                 <div class="product__purchase stack">
                     <p class="product__price"><?= $escape($product->formattedPrice() ?? 'Цена не указана') ?></p>

@@ -14,5 +14,8 @@
 .search__pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-4); margin-block-start: var(--space-6); }
 .search__empty { padding: var(--space-6); background: var(--color-brand-soft); border-radius: var(--radius-md); }
 .search__error { margin-block-end: var(--space-5); padding: var(--space-4); border: 1px solid var(--color-danger); color: var(--color-danger); border-radius: var(--radius-sm); }
+.search__form--no-prices { grid-template-columns: 2fr 1fr; }
 @media (max-width: 60rem) { .search__form { grid-template-columns: repeat(2, minmax(0, 1fr)); } .search__query { grid-column: 1 / -1; } .search__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 40rem) { .search__form, .search__grid { grid-template-columns: minmax(0, 1fr); } }
+
+.search__image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--color-surface); }
