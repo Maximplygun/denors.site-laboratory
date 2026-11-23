@@ -19,7 +19,7 @@ done
 ssh_options=(-4 -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o ConnectTimeout=20 -i "$key")
 ssh "${ssh_options[@]}" "$host" "test -d '$root' && test -x /opt/php83/bin/php && git --version && /opt/php83/bin/php -r 'echo PHP_VERSION, PHP_EOL;'"
 # Run the isolated switch/rollback test on Linux before touching the public root.
-tar -cf - scripts/deploy/activate-staging.sh tests/deploy.sh | ssh "${ssh_options[@]}" "$host" "umask 077; mkdir -p '$root/.deploy/selftest' && cd '$root/.deploy/selftest' && tar -xf - && bash tests/deploy.sh"
+git archive --format=tar HEAD scripts/deploy/activate-staging.sh tests/deploy.sh | ssh "${ssh_options[@]}" "$host" "umask 077; mkdir -p '$root/.deploy/selftest' && cd '$root/.deploy/selftest' && tar -xf - && bash tests/deploy.sh"
 [[ "$mode" == deploy ]] || exit 0
 [[ -z "$(git status --porcelain)" ]] || {
     echo 'Commit your changes first; the working tree must be clean.' >&2; exit 1;
@@ -42,4 +42,4 @@ checksum=$(sha256sum "$scratch/release.tar" | cut -d' ' -f1)
 id="$(date -u +%Y%m%dT%H%M%SZ)-${commit:0:12}"
 ssh "${ssh_options[@]}" "$host" "umask 077; mkdir -p '$root/.deploy/incoming' '$root/releases'"
 scp "${ssh_options[@]}" "$scratch/release.tar" "$host:$root/.deploy/incoming/$id.tar"
-ssh "${ssh_options[@]}" "$host" "bash -s -- '$id' '$checksum' '$commit'" < scripts/deploy/activate-staging.sh
+git show "$commit:scripts/deploy/activate-staging.sh" | ssh "${ssh_options[@]}" "$host" "bash -s -- '$id' '$checksum' '$commit'"
