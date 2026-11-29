@@ -18,7 +18,10 @@ ssh "${options[@]}" "$host" "umask 077; mkdir -p '$root/storage/import' '$root/s
 scp "${options[@]}" storage/import/products.json "$host:$root/.deploy/incoming/import-$job/products.json"
 scp "${options[@]}" storage/import/images.json "$host:$root/.deploy/incoming/import-$job/images.json"
 # Never replace unrelated server files. load.php verifies every successful image checksum.
-tar -cf - -C public/wp-content/uploads . | ssh "${options[@]}" "$host" "tar -xf - -C '$root/shared/wordpress-uploads' --no-same-owner --skip-old-files"
+media_list=$(mktemp)
+trap 'rm -f -- "$media_list"' EXIT
+php scripts/import/media-paths.php > "$media_list"
+tar -cf - -C public/wp-content/uploads --null -T "$media_list" | ssh "${options[@]}" "$host" "tar -xf - -C '$root/shared/wordpress-uploads' --no-same-owner --skip-old-files"
 ssh -tt "${options[@]}" "$host" "public=\$(readlink -f '$root/public_html'); bash \"\${public%/public}/scripts/import/configure-staging.sh\" '$configure'"
 ssh "${options[@]}" "$host" "bash -s -- '$job'" <<'REMOTE'
 set -Eeuo pipefail

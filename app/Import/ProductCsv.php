@@ -8,6 +8,25 @@ use Denors\Catalog\OriginalPath;
 
 final class ProductCsv
 {
+    /** Decimal rubles to integer kopecks, without floating point rounding. */
+    public static function priceKopecks(string $value): ?int
+    {
+        $value = trim($value);
+        if ($value === '') return null;
+        if (!preg_match('/\A(0|[1-9][0-9]{0,9})(?:[.,]([0-9]{1,2}))?\z/', $value, $matches)) {
+            throw new RuntimeException('Invalid product price.');
+        }
+        $kopecks = (int)$matches[1] * 100 + (int)str_pad($matches[2] ?? '', 2, '0');
+        return $kopecks === 0 ? null : $kopecks;
+    }
+
+    public static function seoText(string $value, string $title): string
+    {
+        $value = str_replace(['%%title%%', '%%sitename%%'], [$title, 'Денорс'], $value);
+        if (str_contains($value, '%%')) throw new RuntimeException('Unsupported Yoast template variable.');
+        return trim(preg_replace('/\s+/u', ' ', self::plainText($value)));
+    }
+
     public static function plainText(string $html): string
     {
         $previous = libxml_use_internal_errors(true);
@@ -46,10 +65,15 @@ final class ProductCsv
         try {
             $header = fgetcsv($stream, escape: '', separator: ';');
             $header[0] = ltrim($header[0], "\xef\xbb\xbf");
-            if ($header !== ['ID','Sku','Наименование товара','Заголовок H1','Title','Description','URL','Изображения','Статус','Категории товаров']) throw new RuntimeException('Unexpected CSV header.');
+            $legacyHeader = ['ID','Sku','Наименование товара','Заголовок H1','Title','Description','URL','Изображения','Статус','Категории товаров'];
+            $extendedHeader = $legacyHeader;
+            $extendedHeader[5] = 'Content';
+            array_push($extendedHeader, 'Цена', '_yoast_wpseo_title', '_yoast_wpseo_metadesc');
+            $extended = $header === $extendedHeader;
+            if (!$extended && $header !== $legacyHeader) throw new RuntimeException('Unexpected CSV header.');
             while (($row = fgetcsv($stream, escape: '', separator: ';')) !== false) {
                 ++$records;
-                if (count($row) !== 10) throw new RuntimeException('Unexpected CSV width at record ' . $records);
+                if (count($row) !== count($header)) throw new RuntimeException('Unexpected CSV width at record ' . $records);
                 if (!array_filter($row, static fn ($v) => trim((string)$v) !== '')) { ++$blank; continue; }
                 foreach ($row as $value) if (!mb_check_encoding($value, 'UTF-8')) throw new RuntimeException('Invalid UTF-8.');
                 if (ctype_digit($row[0]) && $row[2] !== '') $groups[] = ['row' => $row, 'record' => $records, 'continuations' => []];
@@ -75,8 +99,13 @@ final class ProductCsv
                     $r[5] .= str_replace('""', '"', $text);
                 }
                 if ($trailer === null) throw new RuntimeException('Missing repair trailer for ' . $r[0]);
-                foreach ([4,6,7,8,9] as $index) if ($trailer[$index] !== '') throw new RuntimeException('Unexpected repair trailer.');
+                $emptyIndexes = $extended ? [4,9,10,11,12] : [4,6,7,8,9];
+                foreach ($emptyIndexes as $index) if ($trailer[$index] !== '') throw new RuntimeException('Unexpected repair trailer.');
                 $r[6] = $trailer[1]; $r[7] = $trailer[2]; $r[8] = $trailer[3]; $r[9] = $trailer[5];
+                if ($extended) {
+                    if (array_filter(array_slice($r, 10), static fn($value) => $value !== '')) throw new RuntimeException('Ambiguous repaired price/SEO fields.');
+                    [$r[10], $r[11], $r[12]] = [$trailer[6], $trailer[7], $trailer[8]];
+                }
                 $repairs[] = ['source_id' => $r[0], 'record' => $group['record'], 'fragments' => count($group['continuations'])];
             } elseif ($group['continuations'] !== []) throw new RuntimeException('Unexpected continuation after complete product.');
             $url = parse_url($r[6]);
@@ -109,8 +138,27 @@ final class ProductCsv
             $products[$r[0]] = ['source_id' => (int)$r[0], 'sku' => $r[1], 'name' => $r[2], 'h1' => $r[3], 'seo_title' => $r[4],
                 'description_text' => self::plainText($r[5]), 'source_description_html' => $r[5], 'original_url' => $r[6], 'original_path' => $path,
                 'stock_status' => $r[8], 'categories' => array_values(array_unique($links)), 'images' => $media, 'source_rows' => $sourceRows];
+            if ($extended) {
+                $products[$r[0]]['price_kopecks'] = self::priceKopecks($r[10]);
+                $products[$r[0]]['price_source'] = $r[10];
+                $products[$r[0]]['seo_title'] = trim($r[11]) !== '' ? self::seoText($r[11], $r[2]) : $r[4];
+                $products[$r[0]]['seo_description'] = trim($r[12]) !== '' ? self::seoText($r[12], $r[2]) : null;
+            }
         }
-        return ['version' => 1, 'source_sha256' => hash_file('sha256', $file), 'products' => array_values($products), 'categories' => array_values($categories), 'images' => $images,
-            'audit' => ['csv_records' => $records, 'blank_records' => $blank, 'products' => count($products), 'categories' => count($categories), 'unique_images' => count($images), 'repairs' => $repairs, 'warnings' => $warnings]];
+        $sourceCount = count($products);
+        $excluded = [];
+        if ($extended) {
+            foreach ($products as $id => $product) {
+                if ($product['price_kopecks'] !== null) continue;
+                $excluded[] = array_intersect_key($product, array_flip(['source_id', 'original_path', 'original_url', 'price_source']))
+                    + ['reason' => trim($product['price_source']) === '' ? 'missing_price' : 'zero_price', 'source_record_count' => count($product['source_rows'])];
+                unset($products[$id]);
+            }
+            $needed = [];
+            foreach ($products as $product) foreach ($product['images'] as $image) $needed[hash('sha256', $image['url'])] = true;
+            $images = array_intersect_key($images, $needed);
+        }
+        return ['version' => $extended ? 2 : 1, 'source_sha256' => hash_file('sha256', $file), 'products' => array_values($products), 'excluded_products' => $excluded, 'categories' => array_values($categories), 'images' => $images,
+            'audit' => ['csv_records' => $records, 'blank_records' => $blank, 'source_products' => $sourceCount, 'products' => count($products), 'excluded_zero_price' => count(array_filter($excluded, static fn($p) => $p['reason'] === 'zero_price')), 'excluded_missing_price' => count(array_filter($excluded, static fn($p) => $p['reason'] === 'missing_price')), 'categories' => count($categories), 'unique_images' => count($images), 'repairs' => $repairs, 'warnings' => $warnings]];
     }
 }

@@ -12,20 +12,54 @@ foreach($package['products'] as $product){
     foreach(['title'=>'name','h1'=>'h1','seoTitle'=>'seo_title','sku'=>'sku','description'=>'description_text','stockStatus'=>'stock_status'] as $property=>$key){
         if($dto->$property!==$product[$key])throw new RuntimeException('Field mismatch: '.$product['source_id'].'/'.$key);++$checks;
     }
+    if ($package['version'] === 2) {
+        if ($dto->priceKopecks !== $product['price_kopecks'] || $dto->seoDescription !== $product['seo_description']) throw new RuntimeException('Price/SEO description mismatch.');
+        ++$checks;
+    }
     $response=$app->handle('GET',$product['original_path']);
     if($response->status!==200||!str_contains($response->headers['X-Robots-Tag'],'noindex'))throw new RuntimeException('Route failed.');++$checks;
     $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
     $xpath=new DOMXPath($doc);
     if($xpath->query('//h1')->length!==1||$xpath->query('//h1')->item(0)->textContent!==$product['h1'])throw new RuntimeException('H1 mismatch.');++$checks;
     if($xpath->query('//title')->item(0)->textContent!==$product['seo_title'])throw new RuntimeException('Title mismatch.');++$checks;
+    if ($package['version'] === 2) {
+        $meta = $xpath->query('//meta[@name="description"]');
+        if ($product['seo_description'] === null ? $meta->length !== 0 : ($meta->length !== 1 || $meta->item(0)->getAttribute('content') !== $product['seo_description'])) throw new RuntimeException('Rendered meta description mismatch.');
+        if (!str_contains($response->body, htmlspecialchars($dto->formattedPrice(), ENT_QUOTES, 'UTF-8'))) throw new RuntimeException('Rendered price mismatch.');
+        $checks += 2;
+    }
     if($app->handle('POST',$product['original_path'])->status!==405)throw new RuntimeException('Method contract changed.');++$checks;
     foreach($dto->images as $path){if(!is_file(dirname(__DIR__).'/public'.$path))throw new RuntimeException('Missing image.');++$checks;}
 }
 $response=$app->handle('GET','/shop/');
-if($response->status!==200 || !str_contains($response->body,'Найдено товаров: 452'))throw new RuntimeException('Catalog root failed.');++$checks;
+if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.count($package['products'])))throw new RuntimeException('Catalog root failed.');++$checks;
 foreach($repo->categories() as $node){
     $response=$app->handle('GET','/shop/?category='.$node['key']);
-    if($response->status!==200 || str_contains($response->body,'Найдено товаров: 0'))throw new RuntimeException('Category membership failed.');++$checks;
+    if($response->status!==200)throw new RuntimeException('Category membership failed.');++$checks;
+}
+foreach ($package['excluded_products'] ?? [] as $excluded) {
+    if ($app->handle('GET',$excluded['original_path'])->status !== 404) throw new RuntimeException('Excluded product still public.');
+    $check=$pdo->prepare('SELECT COUNT(*) FROM denors_products WHERE source_id=?');$check->execute([$excluded['source_id']]);
+    if ((int)$check->fetchColumn() !== 0) throw new RuntimeException('Excluded product still imported.');
+    $checks += 2;
+}
+if ($package['version'] === 2) {
+    foreach (['/shop/?min=100&max=1000','/shop/?sort=price_asc','/shop/?sort=price_desc'] as $uri) {
+        $response=$app->handle('GET',$uri);
+        if ($response->status !== 200 || str_contains($response->body,'Фильтрация и сортировка по цене пока недоступны.')) throw new RuntimeException('Price controls failed.');
+        if (str_contains($uri, 'min=')) {
+            $expected=count(array_filter($package['products'],static fn($p)=>$p['price_kopecks']>=10000 && $p['price_kopecks']<=100000));
+            if (!str_contains($response->body,'Найдено товаров: '.$expected.'<')) throw new RuntimeException('Price filter total mismatch.');
+        } else {
+            $sorted=$package['products'];
+            usort($sorted,static fn($a,$b)=> (str_ends_with($uri,'price_desc') ? $b['price_kopecks']<=>$a['price_kopecks'] : $a['price_kopecks']<=>$b['price_kopecks']) ?: strcmp($a['original_path'],$b['original_path']));
+            $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
+            $xpath=new DOMXPath($doc);
+            $links=$xpath->query('//main//h3/a');
+            foreach($links as $i=>$link) if ($link->getAttribute('href')!==$sorted[$i]['original_path']) throw new RuntimeException('Price sort order mismatch.');
+        }
+        ++$checks;
+    }
 }
 if($app->handle('GET','/shop/?category=unknown')->status!==400)throw new RuntimeException('Invalid category accepted.');++$checks;
 if($app->handle('GET','/unknown-not-in-import/')->status!==404)throw new RuntimeException('Unexpected catch-all.');
