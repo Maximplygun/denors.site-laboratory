@@ -22,6 +22,7 @@ final readonly class CatalogController
                 $keys=[$selected];
                 do{$before=count($keys);foreach($data['categories'] as $node)if(in_array($node['parent_key'],$keys,true)&&!in_array($node['key'],$keys,true))$keys[]=$node['key'];}while(count($keys)>$before);
                 $data['extraParameters']=['category'=>$selected];
+                $data['subcategories']=array_values(array_filter($data['categories'],static fn($node)=>$node['parent_key']===$selected));
                 foreach($data['categories'] as $node)if($node['key']===$selected){
                     $data['heading']=$node['name'];
                     $data['seoTitle']=$node['seo_title']??($node['name'].' — Денорс');

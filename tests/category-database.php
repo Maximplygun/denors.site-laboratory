@@ -22,6 +22,17 @@ foreach($package['categories'] as $category){
         $expected=$manifest[hash('sha256',$category['image_url'])];
         if($image->length!==1 || $image->item(0)->getAttribute('src')!==$expected['path'] || $image->item(0)->getAttribute('alt')!==$category['name'] || hash_file('sha256',$root.'/public'.$expected['path'])!==$expected['sha256'])throw new RuntimeException('Category image mismatch.');
     }++$checks;
+    $children=array_values(array_filter($package['categories'],static fn($node)=>$node['parent_key']===$category['key']));
+    $section=$xpath->query('//section[@aria-labelledby="category-children-title"]');
+    if(count($children)===0 ? $section->length!==0 : $section->length!==1)throw new RuntimeException('Subcategory section visibility mismatch.');++$checks;
+    $links=$xpath->query('//section[@aria-labelledby="category-children-title"]//a');
+    if($links->length!==count($children))throw new RuntimeException('Subcategory link count mismatch.');++$checks;
+    $expected=array_column($children,null,'key');
+    foreach($links as $link){
+        parse_str(parse_url($link->getAttribute('href'),PHP_URL_QUERY),$params);$child=$expected[$params['category']??'']??null;
+        if(!$child || trim($link->textContent)!==$child['name'] || $link->getAttribute('href')!=='/shop/?category='.$child['key'])throw new RuntimeException('Unrelated/missing child category link.');
+        unset($expected[$child['key']]);++$checks;
+    }
 }
 $response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 451'))throw new RuntimeException('Catalog counts changed.');++$checks;
 if((int)$pdo->query('SELECT COUNT(*) FROM denors_category_content')->fetchColumn()!==54)throw new RuntimeException('Duplicate category content.');++$checks;

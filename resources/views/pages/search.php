@@ -17,7 +17,7 @@ $pageUrl = static fn (int $page): string => $action . '?' . http_build_query($qu
     <title><?= $escape($data['seoTitle'] ?? (($data['heading'] ?? 'Поиск оборудования').' — Денорс')) ?></title>
     <?php if (!empty($data['seoDescription'])): ?><meta name="description" content="<?= $escape($data['seoDescription']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/search.css?v=categories1">
+    <link rel="stylesheet" href="/assets/css/search.css?v=subcategories1">
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -25,6 +25,7 @@ $pageUrl = static fn (int $page): string => $action . '?' . http_build_query($qu
     <main class="container search" id="main" tabindex="-1">
         <div class="stack search__heading"><p class="eyebrow muted">Оборудование</p><h1><?= $escape($data['heading'] ?? 'Поиск оборудования') ?></h1><p class="muted">Найдите товар по названию, артикулу или описанию.</p></div>
         <?php if (!empty($data['categoryImage'])): ?><img class="search__category-image" src="<?= $escape($data['categoryImage']) ?>" alt="<?= $escape($data['heading']) ?>" width="320" height="240"><?php endif; ?>
+        <?php require dirname(__DIR__) . '/components/category-children.php'; ?>
         <?php if (isset($data['categories'])) require dirname(__DIR__) . '/components/category-tree.php'; ?>
         <?php if (isset($data['error'])): ?><div class="search__error" id="search-error" role="alert"><?= $escape($data['error']) ?></div><?php endif; ?>
         <form class="search__form <?= ($data['hidePriceFilters'] ?? false) ? 'search__form--no-prices' : '' ?>" action="<?= $escape($action) ?>" method="get" role="search" aria-label="Поиск и фильтры оборудования" <?= isset($data['error']) ? 'aria-describedby="search-error"' : '' ?>>
