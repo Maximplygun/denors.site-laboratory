@@ -47,8 +47,8 @@ foreach (array_chunk($pending, 6, true) as $batch) {
     }
     curl_multi_close($multi);
     file_put_contents($output . '.tmp',json_encode($manifest,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR)); rename($output . '.tmp',$output);
-    echo 'Successful images: ', count(array_filter($manifest, static fn ($image) => $image['status'] === 'ok')), '/', count($package['images']), "\n";
+    echo 'Successful images: ', count(array_filter(array_intersect_key($manifest,$package['images']), static fn ($image) => $image['status'] === 'ok')), '/', count($package['images']), "\n";
 }
-$counts = array_count_values(array_column($manifest,'status'));
+$counts = array_count_values(array_column(array_intersect_key($manifest,$package['images']),'status'));
 echo json_encode($counts), "\n";
 exit(isset($counts['failed']) || isset($counts['conflict']) ? 2 : 0);

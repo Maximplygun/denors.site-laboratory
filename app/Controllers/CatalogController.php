@@ -22,12 +22,20 @@ final readonly class CatalogController
                 $keys=[$selected];
                 do{$before=count($keys);foreach($data['categories'] as $node)if(in_array($node['parent_key'],$keys,true)&&!in_array($node['key'],$keys,true))$keys[]=$node['key'];}while(count($keys)>$before);
                 $data['extraParameters']=['category'=>$selected];
+                foreach($data['categories'] as $node)if($node['key']===$selected){
+                    $data['heading']=$node['name'];
+                    $data['seoTitle']=$node['seo_title']??($node['name'].' — Денорс');
+                    $data['seoDescription']=$node['seo_description']??null;
+                    $data['categoryImage']=$node['image_path']??null;
+                    break;
+                }
             }
         }catch(\InvalidArgumentException $e){$query=SearchQuery::fromArray([]);$data['error']=$e->getMessage();$status=400;}
         $items=$this->products->items($keys);
         $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}
         $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);
+        if(isset($data['seoTitle']) && $data['result']['page']>1)$data['seoTitle'].=' — Страница '.$data['result']['page'];
         return new Response($this->view->render('pages/search',$data),$status);
     }
 }

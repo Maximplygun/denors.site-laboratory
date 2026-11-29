@@ -19,3 +19,4 @@
 @media (max-width: 40rem) { .search__form, .search__grid { grid-template-columns: minmax(0, 1fr); } }
 
 .search__image { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--color-surface); }
+.search__category-image { display: block; max-width: 100%; width: 20rem; height: 15rem; object-fit: contain; margin-block-end: var(--space-5); background: var(--color-surface); border-radius: var(--radius-md); }

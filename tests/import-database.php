@@ -38,6 +38,8 @@ foreach($package['products'] as $product){
 $response=$app->handle('GET','/shop/');
 if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.count($package['products'])))throw new RuntimeException('Catalog root failed.');++$checks;
 $categoryNodes=$repo->categories();$expectedNodes=array_column($package['categories'],null,'key');
+$categoryPackageFile=dirname(__DIR__).'/storage/import/categories.json';
+if(is_file($categoryPackageFile))foreach(json_decode(file_get_contents($categoryPackageFile),true,flags:JSON_THROW_ON_ERROR)['categories'] as $node)$expectedNodes[$node['key']]=$node;
 if(count($categoryNodes)!==count($expectedNodes))throw new RuntimeException('Category node count mismatch.');++$checks;
 foreach($categoryNodes as $node){
     $expected=$expectedNodes[$node['key']]??null;
