@@ -31,12 +31,22 @@ foreach($package['products'] as $product){
     }
     if($app->handle('POST',$product['original_path'])->status!==405)throw new RuntimeException('Method contract changed.');++$checks;
     foreach($dto->images as $path){if(!is_file(dirname(__DIR__).'/public'.$path))throw new RuntimeException('Missing image.');++$checks;}
+    $links=$pdo->prepare('SELECT category_key FROM denors_product_categories WHERE source_id=?');$links->execute([$product['source_id']]);
+    $actual=$links->fetchAll(PDO::FETCH_COLUMN);sort($actual);$expected=$product['categories'];sort($expected);
+    if($actual!==$expected)throw new RuntimeException('Product category links mismatch.');++$checks;
 }
 $response=$app->handle('GET','/shop/');
 if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.count($package['products'])))throw new RuntimeException('Catalog root failed.');++$checks;
-foreach($repo->categories() as $node){
+$categoryNodes=$repo->categories();$expectedNodes=array_column($package['categories'],null,'key');
+if(count($categoryNodes)!==count($expectedNodes))throw new RuntimeException('Category node count mismatch.');++$checks;
+foreach($categoryNodes as $node){
+    $expected=$expectedNodes[$node['key']]??null;
+    if(!$expected || $expected['name']!==$node['name'] || $expected['parent_key']!==$node['parent_key'])throw new RuntimeException('Category hierarchy mismatch.');++$checks;
+    $keys=[$node['key']];
+    do{$before=count($keys);foreach($categoryNodes as $child)if(in_array($child['parent_key'],$keys,true)&&!in_array($child['key'],$keys,true))$keys[]=$child['key'];}while($before!==count($keys));
+    $total=count(array_filter($package['products'],static fn($product)=>count(array_intersect($product['categories'],$keys))>0));
     $response=$app->handle('GET','/shop/?category='.$node['key']);
-    if($response->status!==200)throw new RuntimeException('Category membership failed.');++$checks;
+    if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.$total.'<'))throw new RuntimeException('Category membership/descendants failed.');++$checks;
 }
 foreach ($package['excluded_products'] ?? [] as $excluded) {
     if ($app->handle('GET',$excluded['original_path'])->status !== 404) throw new RuntimeException('Excluded product still public.');
