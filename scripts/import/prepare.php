@@ -2,9 +2,10 @@
 declare(strict_types=1);
 if (PHP_SAPI !== 'cli') exit(1);
 require dirname(__DIR__,2) . '/bootstrap/autoload.php';
-$file = $argv[1] ?? '';
-$output = $argv[2] ?? dirname(__DIR__,2) . '/storage/import/products.json';
-$package = (new \Denors\Import\ProductCsv())->read($file);
+$normalized=($argv[1]??'')==='--normalized';
+$file = $argv[$normalized?2:1] ?? '';
+$output = $argv[$normalized?3:2] ?? dirname(__DIR__,2) . '/storage/import/products.json';
+$package = $normalized ? json_decode(file_get_contents($file),true,flags:JSON_THROW_ON_ERROR) : (new \Denors\Import\ProductCsv())->read($file);
 if (!is_dir(dirname($output))) mkdir(dirname($output), 0700, true);
 $temp = $output . '.tmp';
 file_put_contents($temp, json_encode($package, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));

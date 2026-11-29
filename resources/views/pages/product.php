@@ -11,6 +11,7 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <title><?= $escape($product->seoTitle ?? $product->title) ?></title>
+    <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
     <?php if ($product->seoDescription !== null): ?><meta name="description" content="<?= $escape($product->seoDescription) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/product.css?v=day10">

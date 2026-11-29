@@ -49,5 +49,9 @@ $query = SearchQuery::fromArray(['q' => '"><script>x</script>', 'sort' => 'name'
 $html = (new View(dirname(__DIR__) . '/resources/views'))->render('pages/search', ['action' => '/preview/', 'query' => $query, 'result' => $result]);
 $assert(!str_contains($html, '<script>x</script>') && str_contains($html, '&lt;script&gt;'), 'reflected query escaped');
 $assert(str_contains($html, 'sort=name&amp;page=3'), 'pagination retains sorting and query parameters');
+$plainQuery=SearchQuery::fromArray(['page'=>'2']);
+$plainResult=$engine->search($many,$plainQuery);
+$plainHtml=(new View(dirname(__DIR__).'/resources/views'))->render('pages/search',['action'=>'/preview/','query'=>$plainQuery,'result'=>$plainResult]);
+$assert(str_contains($plainHtml,'href="/preview/"') && str_contains($plainHtml,'href="/preview/?page=3"'),'clean pagination links without empty/default/page-one parameters');
 $assert((new Application(dirname(__DIR__) . '/resources/views'))->handle('GET','/__search-preview/')->status === 404, 'preview remains unpublished');
 echo "PASS: {$checks} search checks.\n";

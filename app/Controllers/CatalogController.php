@@ -12,7 +12,7 @@ final readonly class CatalogController
     {
         parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
         if($categoryKey!==null)unset($parameters['category']);
-        $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->products->categories(),'values'=>$parameters];
+        $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
         $keys=[];$status=200;
         try{
             $query=SearchQuery::fromArray($parameters);
@@ -45,6 +45,7 @@ final readonly class CatalogController
         $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}
         $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);
+        if($status===200 && $query->page>$data['result']['pages'])return new Response('Страница не найдена.',404);
         if(isset($data['seoTitle']) && $data['result']['page']>1)$data['seoTitle'].=' — Страница '.$data['result']['page'];
         if(isset($data['canonical']) && $data['result']['page']>1)$data['canonical'].='?page='.$data['result']['page'];
         return new Response($this->view->render('pages/search',$data),$status);

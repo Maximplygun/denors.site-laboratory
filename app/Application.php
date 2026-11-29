@@ -16,19 +16,30 @@ final readonly class Application
     public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru')
     {
         $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null]);
+        $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
-        $home = new HomeController($this->view);
+        $home = new HomeController($this->view,$siteUrl);
         $this->router->add('GET', '/', $home(...));
         if ($products !== null) {
-            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,new \Denors\Support\SiteUrl($baseUrl));
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl);
             $this->router->add('GET','/shop/',$catalog(...));
             foreach($products->categories() as $row)if(!empty($row['original_path'])){
                 $key=$row['key'];
                 $this->router->add('GET',$row['original_path'],fn(string $uri):Response=>$catalog($uri,$key));
             }
-            foreach ($products->paths() as $row) {
+            $productRows=$products->paths();
+            foreach ($productRows as $row) {
                 $id = (int)$row['source_id'];
-                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id)])));
+                $canonical=$siteUrl->absolute($row['original_path']);
+                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id),'canonical'=>$canonical])));
+            }
+            $productPaths=array_column($productRows,'original_path');
+            foreach(require dirname(__DIR__).'/config/legacy-redirects.php' as $source=>$target){
+                if(!in_array($target,$productPaths,true))continue;
+                $this->router->add('GET',$source,static function(string $uri)use($target):Response{
+                    $query=explode('?',$uri,2)[1]??'';
+                    return new Response('',301,['Location'=>$target.($query===''?'':'?'.$query)]);
+                });
             }
         }
     }

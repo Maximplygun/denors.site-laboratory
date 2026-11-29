@@ -148,12 +148,7 @@ final class ProductCsv
         $sourceCount = count($products);
         $excluded = [];
         if ($extended) {
-            foreach ($products as $id => $product) {
-                if (trim($product['price_source']) !== '') continue;
-                $excluded[] = array_intersect_key($product, array_flip(['source_id', 'original_path', 'original_url', 'price_source']))
-                    + ['reason' => trim($product['price_source']) === '' ? 'missing_price' : 'zero_price', 'source_record_count' => count($product['source_rows'])];
-                unset($products[$id]);
-            }
+            // Owner approved publishing zero/missing-price products without a price.
             $needed = [];
             foreach ($products as $product) foreach ($product['images'] as $image) $needed[hash('sha256', $image['url'])] = true;
             $images = array_intersect_key($images, $needed);

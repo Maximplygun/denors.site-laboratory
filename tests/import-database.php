@@ -4,7 +4,8 @@ require dirname(__DIR__) . '/bootstrap/autoload.php';
 $env=\Denors\Support\Environment::load(dirname(__DIR__).'/.env');
 $pdo=\Denors\Import\CatalogDatabase::connect($env);
 $repo=new \Denors\Import\ProductRepository($pdo);
-$app=new \Denors\Application(dirname(__DIR__).'/resources/views',$repo);
+$siteUrl=new \Denors\Support\SiteUrl($env->get('APP_URL','https://denors.site-laboratory.ru'));
+$app=new \Denors\Application(dirname(__DIR__).'/resources/views',$repo,$siteUrl->origin);
 $package=json_decode(file_get_contents(dirname(__DIR__).'/storage/import/products.json'),true,flags:JSON_THROW_ON_ERROR);
 $checks=0;
 foreach($package['products'] as $product){
@@ -22,6 +23,8 @@ foreach($package['products'] as $product){
     $xpath=new DOMXPath($doc);
     if($xpath->query('//h1')->length!==1||$xpath->query('//h1')->item(0)->textContent!==$product['h1'])throw new RuntimeException('H1 mismatch.');++$checks;
     if($xpath->query('//title')->item(0)->textContent!==$product['seo_title'])throw new RuntimeException('Title mismatch.');++$checks;
+    $canonical=$xpath->query('//link[@rel="canonical"]');
+    if($canonical->length!==1 || $canonical->item(0)->getAttribute('href')!==$siteUrl->absolute($product['original_path']))throw new RuntimeException('Product canonical missing/duplicate/wrong.');++$checks;
     if ($package['version'] === 2) {
         $meta = $xpath->query('//meta[@name="description"]');
         if ($product['seo_description'] === null ? $meta->length !== 0 : ($meta->length !== 1 || $meta->item(0)->getAttribute('content') !== $product['seo_description'])) throw new RuntimeException('Rendered meta description mismatch.');

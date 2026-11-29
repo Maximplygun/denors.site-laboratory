@@ -51,7 +51,7 @@ foreach($package['categories'] as $category){
         if(str_contains($page2->body,'Страница 2 из') && ($xp2->query('//p[@class="search__category-description"]')->length!==0 || $xp2->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$siteUrl->absolute($category['original_path']).'?page=2'))throw new RuntimeException('Category pagination SEO failed.');++$checks;
     }
 }
-$response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 451'))throw new RuntimeException('Catalog counts changed.');++$checks;
+$response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 452'))throw new RuntimeException('Catalog counts changed.');++$checks;
 if((int)$pdo->query('SELECT COUNT(*) FROM denors_category_content')->fetchColumn()!==54)throw new RuntimeException('Duplicate category content.');++$checks;
 if($package['version']===2)foreach(['https://denors.site-laboratory.ru','https://denors.ru'] as $origin){
     $configuredApp=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo),$origin);

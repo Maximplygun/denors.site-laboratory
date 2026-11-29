@@ -6,7 +6,12 @@ if (!$query instanceof \Denors\Catalog\SearchQuery || !is_array($result)) throw 
 \Denors\Catalog\OriginalPath::validate($action);
 $values = $data['values'] ?? $query->parameters();
 $value = static fn (string $key): string => isset($values[$key]) && is_string($values[$key]) ? $values[$key] : '';
-$pageUrl = static fn (int $page): string => $action . '?' . http_build_query($query->parameters() + ($data['extraParameters'] ?? []) + ['page' => $page], '', '&', PHP_QUERY_RFC3986);
+$pageUrl = static function(int $page)use($action,$query,$data):string{
+    $parameters=array_filter($query->parameters(),static fn($value,$key)=>$value!=='' && !($key==='sort' && $value==='default'),ARRAY_FILTER_USE_BOTH);
+    $parameters+=($data['extraParameters']??[]);
+    if($page>1)$parameters['page']=$page;
+    return $action.($parameters===[]?'':'?'.http_build_query($parameters,'','&',PHP_QUERY_RFC3986));
+};
 ?>
 <!doctype html>
 <html lang="ru">
