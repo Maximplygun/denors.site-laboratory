@@ -9,7 +9,8 @@ foreach($package['categories'] as $category){
     $query=$pdo->prepare('SELECT * FROM denors_category_content WHERE category_key=?');$query->execute([$category['key']]);$row=$query->fetch(PDO::FETCH_ASSOC);
     foreach(['seo_title','seo_description','slug','image_url'] as $field){if(($row[$field]??null)!==$category[$field])throw new RuntimeException('Category field mismatch: '.$field);++$checks;}
     if((int)$row['source_term_id']!==$category['source_term_id'])throw new RuntimeException('Category term ID mismatch.');++$checks;
-    $response=$app->handle('GET','/shop/?category='.$category['key']);
+    $uri=$category['original_path']??('/shop/?category='.$category['key']);
+    $response=$app->handle('GET',$uri);
     if($response->status!==200 || !str_contains($response->headers['X-Robots-Tag'],'noindex'))throw new RuntimeException('Category route failed.');++$checks;
     $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);$xpath=new DOMXPath($doc);
     if($xpath->query('//h1')->length!==1 || $xpath->query('//h1')->item(0)->textContent!==$category['name'])throw new RuntimeException('Category H1 mismatch.');++$checks;
@@ -29,9 +30,24 @@ foreach($package['categories'] as $category){
     if($links->length!==count($children))throw new RuntimeException('Subcategory link count mismatch.');++$checks;
     $expected=array_column($children,null,'key');
     foreach($links as $link){
-        parse_str(parse_url($link->getAttribute('href'),PHP_URL_QUERY),$params);$child=$expected[$params['category']??'']??null;
-        if(!$child || trim($link->textContent)!==$child['name'] || $link->getAttribute('href')!=='/shop/?category='.$child['key'])throw new RuntimeException('Unrelated/missing child category link.');
+        $child=null;foreach($expected as $candidate)if(\Denors\Catalog\CategoryLink::href($candidate)===$link->getAttribute('href')){$child=$candidate;break;}
+        if(!$child || trim($link->textContent)!==$child['name'])throw new RuntimeException('Unrelated/missing child category link.');
         unset($expected[$child['key']]);++$checks;
+    }
+    if($package['version']===2){
+        $db=$pdo->prepare('SELECT original_path,description_text FROM denors_categories WHERE category_key=?');$db->execute([$category['key']]);$core=$db->fetch(PDO::FETCH_ASSOC);
+        if($core['original_path']!==$category['original_path'] || $core['description_text']!==$category['description_text'])throw new RuntimeException('URL/body DB mismatch.');++$checks;
+        $canonical=$xpath->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href');
+        if($canonical!==$category['original_url'])throw new RuntimeException('Canonical differs from original URL.');++$checks;
+        $body=$xpath->query('//p[@class="search__category-description"]');
+        if($category['description_text']==='' ? $body->length!==0 : ($body->length!==1 || $body->item(0)->textContent!==$category['description_text']))throw new RuntimeException('Rendered category description mismatch.');++$checks;
+        $alias=$app->handle('GET','/shop/?category='.$category['key'].'&min=10&sort=price_desc&page=2');
+        if($alias->status!==301 || ($alias->headers['Location']??'')!==$uri.'?min=10&sort=price_desc&page=2')throw new RuntimeException('Legacy category alias failed.');++$checks;
+        if($app->handle('HEAD',$uri)->status!==200 || $app->handle('POST',$uri)->status!==405)throw new RuntimeException('Category method handling failed.');++$checks;
+        if($app->handle('GET',rtrim($uri,'/'))->status!==404)throw new RuntimeException('Category trailing slash normalized.');++$checks;
+        $page2=$app->handle('GET',$uri.'?page=2');
+        $doc2=new DOMDocument();@$doc2->loadHTML('<?xml encoding="UTF-8">'.$page2->body);$xp2=new DOMXPath($doc2);
+        if(str_contains($page2->body,'Страница 2 из') && ($xp2->query('//p[@class="search__category-description"]')->length!==0 || $xp2->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$category['original_url'].'?page=2'))throw new RuntimeException('Category pagination SEO failed.');++$checks;
     }
 }
 $response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 451'))throw new RuntimeException('Catalog counts changed.');++$checks;

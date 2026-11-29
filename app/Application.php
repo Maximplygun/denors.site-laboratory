@@ -22,6 +22,10 @@ final readonly class Application
         if ($products !== null) {
             $catalog = new \Denors\Controllers\CatalogController($this->view,$products);
             $this->router->add('GET','/shop/',$catalog(...));
+            foreach($products->categories() as $row)if(!empty($row['original_path'])){
+                $key=$row['key'];
+                $this->router->add('GET',$row['original_path'],fn(string $uri):Response=>$catalog($uri,$key));
+            }
             foreach ($products->paths() as $row) {
                 $id = (int)$row['source_id'];
                 $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id)])));

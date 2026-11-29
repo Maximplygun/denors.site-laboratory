@@ -6,7 +6,7 @@ $render = static function (string $parent) use (&$render, $children, $escape, $d
     echo '<ul>';
     foreach ($children[$parent] ?? [] as $node) {
         echo '<li>';
-        if(isset($data['categoryAction']))echo '<a href="',$escape($data['categoryAction'].'?category='.rawurlencode($node['key'])),'">',$escape($node['name']),'</a>';
+        if(isset($data['categoryAction']))echo '<a href="',$escape(\Denors\Catalog\CategoryLink::href($node,$data['categoryAction'])),'">',$escape($node['name']),'</a>';
         else echo $escape($node['name']);
         if (isset($children[$node['key']])) $render($node['key']);
         echo '</li>';

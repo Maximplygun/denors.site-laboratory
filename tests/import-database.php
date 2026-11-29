@@ -47,7 +47,7 @@ foreach($categoryNodes as $node){
     $keys=[$node['key']];
     do{$before=count($keys);foreach($categoryNodes as $child)if(in_array($child['parent_key'],$keys,true)&&!in_array($child['key'],$keys,true))$keys[]=$child['key'];}while($before!==count($keys));
     $total=count(array_filter($package['products'],static fn($product)=>count(array_intersect($product['categories'],$keys))>0));
-    $response=$app->handle('GET','/shop/?category='.$node['key']);
+    $response=$app->handle('GET',$node['original_path']??('/shop/?category='.$node['key']));
     if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.$total.'<'))throw new RuntimeException('Category membership/descendants failed.');++$checks;
 }
 foreach ($package['excluded_products'] ?? [] as $excluded) {

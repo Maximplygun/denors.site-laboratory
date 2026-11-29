@@ -25,6 +25,15 @@ try{
         $write($bad);$failed=false;try{(new CategoryCsv())->read($file);}catch(RuntimeException){$failed=true;}
         $assert($failed,'Unsafe category accepted: '.$case);
     }
+    $urlHeader=['Term ID','Term Name','Term Slug','Image URL','Parent ID','Description','Parent Name','SEO TITLE','SEO DESCRIPTION','Custom URI','Parent Slug','Term Permalink','Term Slug'];
+    $stream=fopen($file,'wb');fputcsv($stream,$urlHeader,';',escape:'');
+    fputcsv($stream,['1','Родитель','parent','','0','<h2>Описание</h2><p>Текст</p><script>bad()</script>','','SEO','Meta','exact-Case','','https://denors.ru/exact-Case/','parent'],';',escape:'');fclose($stream);
+    $urlPackage=(new CategoryCsv())->read($file);
+    $assert($urlPackage['version']===2 && $urlPackage['categories'][0]['original_path']==='/exact-Case/','Exact permalink, not slug');
+    $assert($urlPackage['categories'][0]['description_text']==="Описание\n\nТекст",'Description HTML safely removed');
+    foreach(['https://evil.example/path/','https://denors.ru/path/?q=x','https://denors.ru/path/#x','https://user@denors.ru/path/','https://denors.ru/shop/','https://denors.ru/product/existing/','https://denors.ru/../config/'] as $url){
+        $failed=false;try{CategoryCsv::originalPath($url);}catch(\Throwable){$failed=true;}$assert($failed,'Unsafe permalink accepted');
+    }
 }finally{unlink($file);}
 $root=dirname(__DIR__);$actual=$root.'/storage/import/categories.json';
 if(is_file($actual)){
@@ -37,6 +46,10 @@ if(is_file($actual)){
     foreach($p['categories'] as $c){
         $assert($c['parent_key']===null||isset($nodes[$c['parent_key']]),'Real parent exists');
         $assert(!str_contains(($c['seo_title']??'').($c['seo_description']??''),'%%'),'No Yoast tokens left');
+        if($p['version']===2){
+            $assert($c['original_path']===CategoryCsv::originalPath($c['original_url']),'Source permalink preserved');
+            $assert(!preg_match('~</?(?:h[1-6]|p|div|span|script|style)\b~i',$c['description_text']),'Description plain text');
+        }
     }
     $products=json_decode(file_get_contents($root.'/storage/import/products.json'),true,flags:JSON_THROW_ON_ERROR);
     foreach($products['categories'] as $c)$assert(isset($nodes[$c['key']])&&$nodes[$c['key']]['chain']===$c['chain'],'Existing category chain preserved');

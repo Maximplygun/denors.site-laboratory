@@ -12,8 +12,8 @@ final readonly class ProductRepository
         // New code must also work before the optional category-content import runs.
         $hasContent=(bool)$this->pdo->query("SHOW TABLES LIKE 'denors_category_content'")->fetchColumn();
         $rows=$this->pdo->query($hasContent
-            ? 'SELECT c.category_key,c.name,c.parent_key,c.original_path,m.seo_title,m.seo_description,m.image_path FROM denors_categories c LEFT JOIN denors_category_content m ON m.category_key=c.category_key ORDER BY c.name'
-            : 'SELECT category_key,name,parent_key,original_path FROM denors_categories ORDER BY name')->fetchAll(PDO::FETCH_ASSOC);
+            ? 'SELECT c.category_key,c.name,c.parent_key,c.original_path,c.description_text,m.seo_title,m.seo_description,m.image_path FROM denors_categories c LEFT JOIN denors_category_content m ON m.category_key=c.category_key ORDER BY c.name'
+            : 'SELECT category_key,name,parent_key,original_path,description_text FROM denors_categories ORDER BY name')->fetchAll(PDO::FETCH_ASSOC);
         foreach($rows as &$row){$row['key']=$row['category_key'];unset($row['category_key']);}unset($row);
         return $rows;
     }

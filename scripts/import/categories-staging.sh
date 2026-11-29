@@ -40,8 +40,8 @@ cd "$release"
 /opt/php83/bin/php tests/import-database.php
 REMOTE
 bash tests/http-staging.sh
-category=$(php -r '$p=json_decode(file_get_contents("storage/import/categories.json"),true,flags:JSON_THROW_ON_ERROR); echo $p["categories"][0]["key"];')
-[[ "$category" =~ ^[a-f0-9]{64}$ ]]
-status=$(curl -q --noproxy '*' --connect-timeout 10 --max-time 30 -sS -o /dev/null -w '%{http_code}' "https://denors.site-laboratory.ru/shop/?category=$category")
+category_path=$(php -r 'require "bootstrap/autoload.php"; $p=json_decode(file_get_contents("storage/import/categories.json"),true,flags:JSON_THROW_ON_ERROR); echo \Denors\Catalog\CategoryLink::href($p["categories"][0]);')
+[[ "$category_path" == /* && "$category_path" != //* ]]
+status=$(curl -q --noproxy '*' --connect-timeout 10 --max-time 30 -sS -o /dev/null -w '%{http_code}' "https://denors.site-laboratory.ru$category_path")
 [[ "$status" == 200 ]] || { echo 'Category HTTP smoke failed.' >&2; exit 1; }
 printf 'Staging categories imported and checked. Product data preserved. Production unchanged.\n'

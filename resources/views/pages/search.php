@@ -16,8 +16,9 @@ $pageUrl = static fn (int $page): string => $action . '?' . http_build_query($qu
     <meta name="robots" content="noindex, nofollow">
     <title><?= $escape($data['seoTitle'] ?? (($data['heading'] ?? 'Поиск оборудования').' — Денорс')) ?></title>
     <?php if (!empty($data['seoDescription'])): ?><meta name="description" content="<?= $escape($data['seoDescription']) ?>"><?php endif; ?>
+    <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/search.css?v=subcategories1">
+    <link rel="stylesheet" href="/assets/css/search.css?v=category-urls1">
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -49,6 +50,12 @@ $pageUrl = static fn (int $page): string => $action . '?' . http_build_query($qu
                     <span>Страница <?= $result['page'] ?> из <?= $result['pages'] ?></span>
                     <?php if ($result['page'] < $result['pages']): ?><a class="button button--secondary" href="<?= $escape($pageUrl($result['page'] + 1)) ?>">Следующая</a><?php endif; ?>
                 </nav><?php endif; ?>
+            </section>
+        <?php endif; ?>
+        <?php if (!empty($data['categoryDescription']) && $result['page'] === 1 && $query->text === '' && $query->minimum === null && $query->maximum === null): ?>
+            <section class="search__description" aria-labelledby="category-description-title">
+                <h2 id="category-description-title">О категории</h2>
+                <p class="search__category-description"><?= $escape($data['categoryDescription']) ?></p>
             </section>
         <?php endif; ?>
     </main>
