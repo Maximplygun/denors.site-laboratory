@@ -7,7 +7,7 @@ use Denors\Catalog\{SearchQuery,ProductSearch};
 use Denors\Http\Response;
 final readonly class CatalogController
 {
-    public function __construct(private View $view,private ProductRepository $products){}
+    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl){}
     public function __invoke(string $requestUri, ?string $categoryKey=null): Response
     {
         parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
@@ -27,12 +27,10 @@ final readonly class CatalogController
                 foreach($data['categories'] as $node)if($node['key']===$selected){
                     if(!empty($node['original_path'])){
                         if($categoryKey===null){
-                            $redirect=array_intersect_key($parameters,array_flip(['q','min','max','sort','page']));
-                            $suffix=$redirect===[]?'':'?'.http_build_query($redirect,'','&',PHP_QUERY_RFC3986);
-                            return new Response('',301,['Location'=>$node['original_path'].$suffix]);
+                            return new Response('Страница не найдена.',404);
                         }
                         $data['action']=$node['original_path'];unset($data['extraParameters']);
-                        $data['canonical']='https://denors.ru'.$node['original_path'];
+                        $data['canonical']=$this->siteUrl->absolute($node['original_path']);
                     }
                     $data['heading']=$node['name'];
                     $data['seoTitle']=$node['seo_title']??($node['name'].' — Денорс');

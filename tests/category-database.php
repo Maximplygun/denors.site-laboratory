@@ -4,7 +4,8 @@ require dirname(__DIR__).'/bootstrap/autoload.php';
 $root=dirname(__DIR__);$env=\Denors\Support\Environment::load($root.'/.env');$pdo=\Denors\Import\CatalogDatabase::connect($env);
 $package=json_decode(file_get_contents($root.'/storage/import/categories.json'),true,flags:JSON_THROW_ON_ERROR);
 $manifest=json_decode(file_get_contents($root.'/storage/import/images.json'),true,flags:JSON_THROW_ON_ERROR);
-$app=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo));$checks=0;
+$siteUrl=new \Denors\Support\SiteUrl($env->get('APP_URL','https://denors.site-laboratory.ru'));
+$app=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo),$siteUrl->origin);$checks=0;
 foreach($package['categories'] as $category){
     $query=$pdo->prepare('SELECT * FROM denors_category_content WHERE category_key=?');$query->execute([$category['key']]);$row=$query->fetch(PDO::FETCH_ASSOC);
     foreach(['seo_title','seo_description','slug','image_url'] as $field){if(($row[$field]??null)!==$category[$field])throw new RuntimeException('Category field mismatch: '.$field);++$checks;}
@@ -38,18 +39,24 @@ foreach($package['categories'] as $category){
         $db=$pdo->prepare('SELECT original_path,description_text FROM denors_categories WHERE category_key=?');$db->execute([$category['key']]);$core=$db->fetch(PDO::FETCH_ASSOC);
         if($core['original_path']!==$category['original_path'] || $core['description_text']!==$category['description_text'])throw new RuntimeException('URL/body DB mismatch.');++$checks;
         $canonical=$xpath->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href');
-        if($canonical!==$category['original_url'])throw new RuntimeException('Canonical differs from original URL.');++$checks;
+        if($canonical!==$siteUrl->absolute($category['original_path']))throw new RuntimeException('Canonical differs from configured origin/path.');++$checks;
         $body=$xpath->query('//p[@class="search__category-description"]');
         if($category['description_text']==='' ? $body->length!==0 : ($body->length!==1 || $body->item(0)->textContent!==$category['description_text']))throw new RuntimeException('Rendered category description mismatch.');++$checks;
         $alias=$app->handle('GET','/shop/?category='.$category['key'].'&min=10&sort=price_desc&page=2');
-        if($alias->status!==301 || ($alias->headers['Location']??'')!==$uri.'?min=10&sort=price_desc&page=2')throw new RuntimeException('Legacy category alias failed.');++$checks;
+        if($alias->status!==404 || isset($alias->headers['Location']))throw new RuntimeException('Obsolete category alias must not redirect or duplicate content.');++$checks;
         if($app->handle('HEAD',$uri)->status!==200 || $app->handle('POST',$uri)->status!==405)throw new RuntimeException('Category method handling failed.');++$checks;
         if($app->handle('GET',rtrim($uri,'/'))->status!==404)throw new RuntimeException('Category trailing slash normalized.');++$checks;
         $page2=$app->handle('GET',$uri.'?page=2');
         $doc2=new DOMDocument();@$doc2->loadHTML('<?xml encoding="UTF-8">'.$page2->body);$xp2=new DOMXPath($doc2);
-        if(str_contains($page2->body,'Страница 2 из') && ($xp2->query('//p[@class="search__category-description"]')->length!==0 || $xp2->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$category['original_url'].'?page=2'))throw new RuntimeException('Category pagination SEO failed.');++$checks;
+        if(str_contains($page2->body,'Страница 2 из') && ($xp2->query('//p[@class="search__category-description"]')->length!==0 || $xp2->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$siteUrl->absolute($category['original_path']).'?page=2'))throw new RuntimeException('Category pagination SEO failed.');++$checks;
     }
 }
 $response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 451'))throw new RuntimeException('Catalog counts changed.');++$checks;
 if((int)$pdo->query('SELECT COUNT(*) FROM denors_category_content')->fetchColumn()!==54)throw new RuntimeException('Duplicate category content.');++$checks;
+if($package['version']===2)foreach(['https://denors.site-laboratory.ru','https://denors.ru'] as $origin){
+    $configuredApp=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo),$origin);
+    $uri=$package['categories'][0]['original_path'];$response=$configuredApp->handle('GET',$uri);
+    $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);$xpath=new DOMXPath($doc);
+    if($response->status!==200 || $xpath->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$origin.$uri)throw new RuntimeException('Configured domain switch failed.');++$checks;
+}
 echo "PASS: $checks category database/SEO/image checks.\n";
