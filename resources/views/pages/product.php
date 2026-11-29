@@ -39,7 +39,7 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
                 <?php if ($product->stockStatus !== null): ?><p><?= $escape(['instock'=>'В наличии','outofstock'=>'Нет в наличии','onbackorder'=>'Под заказ'][$product->stockStatus]) ?></p><?php endif; ?>
                 <?php if ($product->sku !== null && $product->sku !== ''): ?><p class="muted">Артикул: <?= $escape($product->sku) ?></p><?php endif; ?>
                 <div class="product__purchase stack">
-                    <p class="product__price"><?= $escape($product->formattedPrice() ?? 'Цена не указана') ?></p>
+                    <?php if ($product->formattedPrice() !== null): ?><p class="product__price"><?= $escape($product->formattedPrice()) ?></p><?php endif; ?>
                     <p class="muted">Уточните наличие и условия приобретения у компании Денорс.</p>
                     <a class="button" href="#site-contacts">Связаться по товару</a>
                 </div>

@@ -149,7 +149,7 @@ final class ProductCsv
         $excluded = [];
         if ($extended) {
             foreach ($products as $id => $product) {
-                if ($product['price_kopecks'] !== null) continue;
+                if (trim($product['price_source']) !== '') continue;
                 $excluded[] = array_intersect_key($product, array_flip(['source_id', 'original_path', 'original_url', 'price_source']))
                     + ['reason' => trim($product['price_source']) === '' ? 'missing_price' : 'zero_price', 'source_record_count' => count($product['source_rows'])];
                 unset($products[$id]);
@@ -158,7 +158,7 @@ final class ProductCsv
             foreach ($products as $product) foreach ($product['images'] as $image) $needed[hash('sha256', $image['url'])] = true;
             $images = array_intersect_key($images, $needed);
         }
-        return ['version' => $extended ? 2 : 1, 'source_sha256' => hash_file('sha256', $file), 'products' => array_values($products), 'excluded_products' => $excluded, 'categories' => array_values($categories), 'images' => $images,
+        return ['version' => $extended ? 2 : 1, 'zero_price_policy' => 'include_without_price', 'source_sha256' => hash_file('sha256', $file), 'products' => array_values($products), 'excluded_products' => $excluded, 'categories' => array_values($categories), 'images' => $images,
             'audit' => ['csv_records' => $records, 'blank_records' => $blank, 'source_products' => $sourceCount, 'products' => count($products), 'excluded_zero_price' => count(array_filter($excluded, static fn($p) => $p['reason'] === 'zero_price')), 'excluded_missing_price' => count(array_filter($excluded, static fn($p) => $p['reason'] === 'missing_price')), 'categories' => count($categories), 'unique_images' => count($images), 'repairs' => $repairs, 'warnings' => $warnings]];
     }
 }

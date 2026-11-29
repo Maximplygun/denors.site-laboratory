@@ -12,6 +12,7 @@ if((int)$pdo->query("SELECT GET_LOCK('denors_catalog_import',0)")->fetchColumn()
 if (in_array('--init-schema',$argv,true)) $pdo->exec(file_get_contents($root . '/database/schema/catalog.sql'));
 $options=getopt('', ['apply','init-schema','package:']);
 $package = json_decode(file_get_contents($options['package'] ?? $root . '/storage/import/products.json'),true,flags:JSON_THROW_ON_ERROR);
+if (($package['version'] ?? 1) === 2 && ($package['zero_price_policy'] ?? '') !== 'include_without_price') throw new RuntimeException('Regenerate package: zero-price products must be included without a price.');
 $images = is_file($root . '/storage/import/images.json') ? json_decode(file_get_contents($root . '/storage/import/images.json'),true,flags:JSON_THROW_ON_ERROR) : [];
 $upsert = static function (string $table, array $values) use ($pdo): void {
     // Table/column identifiers are internal constants; only values originate in the export.
@@ -36,7 +37,7 @@ try {
     $includedIds = array_column($package['products'], 'source_id');
     foreach ($package['excluded_products'] ?? [] as $excluded) {
         if (($package['version'] ?? 1) !== 2 || !is_int($excluded['source_id']) || in_array($excluded['source_id'], $includedIds, true)
-            || !in_array($excluded['reason'], ['zero_price', 'missing_price'], true)
+            || $excluded['reason'] !== 'missing_price' || trim($excluded['price_source']) !== ''
             || \Denors\Import\ProductCsv::priceKopecks($excluded['price_source']) !== null) throw new RuntimeException('Invalid exclusion.');
         \Denors\Catalog\OriginalPath::validate($excluded['original_path']);
         $check = $pdo->prepare('SELECT source_id,original_path FROM denors_products WHERE source_id=? OR path_hash=? FOR UPDATE');
@@ -61,7 +62,9 @@ try {
         $upsert('denors_images',['image_key'=>$key,'source_url'=>$url,'local_path'=>$image['path'] ?? null,'checksum'=>$image['sha256'] ?? null,'mime'=>$image['mime'] ?? null,'download_status'=>$image['status'] ?? 'pending']);
     }
     foreach ($package['products'] as $product) {
-        if (($package['version'] ?? 1) === 2 && (!is_int($product['price_kopecks'] ?? null) || $product['price_kopecks'] <= 0)) throw new RuntimeException('Only products with positive prices may be imported.');
+        if (($package['version'] ?? 1) === 2 && (trim($product['price_source'] ?? '') === ''
+            || !array_key_exists('price_kopecks', $product)
+            || $product['price_kopecks'] !== \Denors\Import\ProductCsv::priceKopecks($product['price_source']))) throw new RuntimeException('Product price does not match source.');
         $check=$pdo->prepare('SELECT source_id,original_path FROM denors_products WHERE source_id=? OR path_hash=? FOR UPDATE');
         $check->execute([$product['source_id'],hash('sha256',$product['original_path'])]);
         foreach($check->fetchAll(PDO::FETCH_ASSOC) as $existing) if((int)$existing['source_id']!==$product['source_id'] || $existing['original_path']!==$product['original_path']) throw new RuntimeException('Existing product identity/path conflict.');

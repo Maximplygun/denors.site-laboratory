@@ -43,16 +43,16 @@ try{
     fputcsv($file,['конец</p>"','https://denors.ru/product/repaired/','','instock','','Родитель>Раздел','123.45','%%title%%','Описание товара','','','',''],';',escape:'');
     fclose($file);
     $p=(new ProductCsv())->read($csv);
-    $assert(count($p['products'])===2 && count($p['excluded_products'])===2,'zero and missing prices excluded');
+    $assert(count($p['products'])===3 && count($p['excluded_products'])===1,'zero-price product included, missing price excluded');
     $assert($p['products'][0]['price_kopecks']===1025 && $p['products'][0]['seo_title']==='Название | Денорс','extended price and SEO title');
     $assert($p['products'][0]['seo_description']==='Описание Название','SEO description separate from product content');
-    $assert($p['products'][1]['price_kopecks']===12345 && $p['products'][1]['seo_title']==='Длинный товар' && $p['products'][1]['seo_description']==='Описание товара','shifted trailer price and SEO recovered');
-    $assert($p['products'][1]['description_text']==='Началоконец','trailer metadata never enters product body');
+    $assert($p['products'][2]['price_kopecks']===12345 && $p['products'][2]['seo_title']==='Длинный товар' && $p['products'][2]['seo_description']==='Описание товара','shifted trailer price and SEO recovered');
+    $assert($p['products'][2]['description_text']==='Началоконец','trailer metadata never enters product body');
 }finally{unlink($csv);}
 $actual=dirname(__DIR__).'/storage/import/products.json';
 if(is_file($actual)){
     $p=json_decode(file_get_contents($actual),true,flags:JSON_THROW_ON_ERROR);
-    $expected = $p['version'] === 2 ? 289 : 452;
+    $expected = $p['version'] === 2 ? 451 : 452;
     $assert(count($p['products'])===$expected,'expected included product count');
     $assert(count($p['categories'])===47,'actual hierarchy has 47 nodes');
     $assert(count($p['audit']['repairs'])===9,'nine recovered products reported');
@@ -73,7 +73,7 @@ if(is_file($actual)){
     foreach($p['categories'] as $category)$assert($category['parent_key']===null||isset($keys[$category['parent_key']]),'parent exists');
     foreach($p['products'] as $product){
         if ($p['version'] === 2) {
-            $assert(is_int($product['price_kopecks']) && $product['price_kopecks']>0,'only positive prices published');
+            $assert($product['price_kopecks']===ProductCsv::priceKopecks($product['price_source']),'source price matched, zero mapped to null');
             $assert(!str_contains($product['seo_title'].($product['seo_description']??''),'%%'),'no raw SEO variables');
         }
         $assert(!preg_match('~</?(?:p|div|span|h[1-6]|script|style)\b~i',$product['description_text']),'actual description is plain text');

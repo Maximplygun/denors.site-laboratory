@@ -18,7 +18,7 @@ $html = $view->render('pages/product', ['product' => $product]);
 $assert(!str_contains($html, '<script>test</script>') && str_contains($html, '&lt;script&gt;test&lt;/script&gt;'), 'title escaped');
 $assert(str_contains($html, '&lt;b&gt;unsafe&lt;/b&gt;'), 'description is plain escaped text');
 $assert(str_contains($html, '&lt;img src=x&gt;'), 'specification escaped');
-$assert(str_contains($html, 'Изображение не добавлено') && str_contains($html, 'Цена не указана'), 'missing data states are explicit');
+$assert(str_contains($html, 'Изображение не добавлено') && !str_contains($html, 'class="product__price"'), 'missing data states are explicit');
 $assert(str_contains($html, '<dl class="product__specifications">'), 'specifications are semantic');
 $empty = $view->render('pages/product', ['product' => new ProductDetails('Test', '')]);
 $assert(!str_contains($empty, 'href="#product-specifications"'), 'missing specifications have no dead anchor');

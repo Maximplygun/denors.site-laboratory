@@ -25,7 +25,8 @@ foreach($package['products'] as $product){
     if ($package['version'] === 2) {
         $meta = $xpath->query('//meta[@name="description"]');
         if ($product['seo_description'] === null ? $meta->length !== 0 : ($meta->length !== 1 || $meta->item(0)->getAttribute('content') !== $product['seo_description'])) throw new RuntimeException('Rendered meta description mismatch.');
-        if (!str_contains($response->body, htmlspecialchars($dto->formattedPrice(), ENT_QUOTES, 'UTF-8'))) throw new RuntimeException('Rendered price mismatch.');
+        $priceNodes=$xpath->query('//p[@class="product__price"]');
+        if ($dto->priceKopecks === null ? $priceNodes->length !== 0 : ($priceNodes->length !== 1 || $priceNodes->item(0)->textContent !== $dto->formattedPrice())) throw new RuntimeException('Rendered price mismatch.');
         $checks += 2;
     }
     if($app->handle('POST',$product['original_path'])->status!==405)throw new RuntimeException('Method contract changed.');++$checks;
@@ -48,11 +49,15 @@ if ($package['version'] === 2) {
         $response=$app->handle('GET',$uri);
         if ($response->status !== 200 || str_contains($response->body,'Фильтрация и сортировка по цене пока недоступны.')) throw new RuntimeException('Price controls failed.');
         if (str_contains($uri, 'min=')) {
-            $expected=count(array_filter($package['products'],static fn($p)=>$p['price_kopecks']>=10000 && $p['price_kopecks']<=100000));
+            $expected=count(array_filter($package['products'],static fn($p)=>$p['price_kopecks']!==null && $p['price_kopecks']>=10000 && $p['price_kopecks']<=100000));
             if (!str_contains($response->body,'Найдено товаров: '.$expected.'<')) throw new RuntimeException('Price filter total mismatch.');
         } else {
             $sorted=$package['products'];
-            usort($sorted,static fn($a,$b)=> (str_ends_with($uri,'price_desc') ? $b['price_kopecks']<=>$a['price_kopecks'] : $a['price_kopecks']<=>$b['price_kopecks']) ?: strcmp($a['original_path'],$b['original_path']));
+            usort($sorted,static function($a,$b)use($uri){
+                if ($a['price_kopecks']===null) return $b['price_kopecks']===null ? strcmp($a['original_path'],$b['original_path']) : 1;
+                if ($b['price_kopecks']===null) return -1;
+                return (str_ends_with($uri,'price_desc') ? $b['price_kopecks']<=>$a['price_kopecks'] : $a['price_kopecks']<=>$b['price_kopecks']) ?: strcmp($a['original_path'],$b['original_path']);
+            });
             $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
             $xpath=new DOMXPath($doc);
             $links=$xpath->query('//main//h3/a');
