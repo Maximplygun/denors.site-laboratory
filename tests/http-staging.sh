@@ -46,7 +46,11 @@ check POST / 405
 check GET /denors-day4-missing/ 404
 check HEAD /denors-day4-missing/ 404
 check POST /denors-day4-missing/ 404
-check GET /about_us/ 404
+for path in /about_us/ /reviews/ /akczii-i-skidki/ /blog/ /contacts/; do
+    check GET "$path" 200
+    check HEAD "$path" 200
+    check POST "$path" 405
+done
 check GET /ABOUT_US/ 404
 check GET /about_us 404
 check GET /config/app.php 404

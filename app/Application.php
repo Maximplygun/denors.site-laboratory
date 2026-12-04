@@ -15,11 +15,17 @@ final readonly class Application
 
     public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null)
     {
-        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null]);
+        $informationPages = require dirname(__DIR__).'/config/information-pages.php';
+        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'informationPages'=>$informationPages]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         $home = new HomeController($this->view,$siteUrl);
         $this->router->add('GET', '/', $home(...));
+        foreach ($informationPages as $page) {
+            $this->router->add('GET', $page->originalPath, fn (): Response => new Response(
+                $this->view->render('pages/information', ['page'=>$page, 'siteUrl'=>$siteUrl])
+            ));
+        }
         if ($products !== null) {
             $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl);
             $this->router->add('GET','/shop/',$catalog(...));

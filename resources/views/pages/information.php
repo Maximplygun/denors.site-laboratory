@@ -39,6 +39,7 @@ $canonical = $siteUrl->absolute($page->originalPath);
                 <h1><?= $escape($page->h1) ?></h1>
                 <?php if ($page->lead !== null): ?><p class="information__lead"><?= $escape($page->lead) ?></p><?php endif; ?>
             </header>
+            <?php if ($page->sections !== []): ?>
             <div class="information__layout<?= count($page->sections) > 1 ? ' information__layout--contents' : '' ?>">
                 <?php if (count($page->sections) > 1): ?>
                 <nav class="information__contents" aria-labelledby="information-contents-title">
@@ -62,6 +63,7 @@ $canonical = $siteUrl->absolute($page->originalPath);
                     <?php endforeach; ?>
                 </div>
             </div>
+            <?php endif; ?>
         </article>
     </main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>

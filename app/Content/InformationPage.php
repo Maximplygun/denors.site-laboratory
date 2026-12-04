@@ -17,13 +17,14 @@ final readonly class InformationPage
         public array $sections,
         public ?string $description = null,
         public ?string $lead = null,
+        public bool $contentPending = false,
     ) {
         OriginalPath::validate($originalPath);
         self::text($title, 500);
         self::text($h1, 500);
         if ($description !== null) self::text($description, 2000);
         if ($lead !== null) self::text($lead, 5000);
-        if (!array_is_list($sections) || count($sections) < 1 || count($sections) > 30) {
+        if (!array_is_list($sections) || (!$contentPending && count($sections) < 1) || count($sections) > 30) {
             throw new InvalidArgumentException('One to thirty content sections required.');
         }
         foreach ($sections as $section) {

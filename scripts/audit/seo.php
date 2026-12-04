@@ -9,6 +9,11 @@ $pdo=\Denors\Import\CatalogDatabase::connect($env);$repo=new \Denors\Import\Prod
 $origin=$env->get('APP_URL','https://denors.site-laboratory.ru');$site=new \Denors\Support\SiteUrl($origin);
 $app=new \Denors\Application($root.'/resources/views',$repo,$origin);
 $paths=['/','/shop/'];foreach($repo->paths() as $p)$paths[]=$p['original_path'];
+$contentPending=[];
+foreach(require $root.'/config/information-pages.php' as $page){
+    $paths[]=$page->originalPath;
+    if($page->contentPending)$contentPending[]=$page->originalPath;
+}
 foreach($repo->categories() as $c)if(!empty($c['original_path']))$paths[]=$c['original_path'];
 if(count($paths)!==count(array_unique($paths)))throw new RuntimeException('Duplicate published paths.');
 $errors=[];$checks=0;$targets=[];$assets=[];$canonicals=[];
@@ -55,7 +60,7 @@ $sourceStatuses=[];$liveFile=$folder.'/live-audit.json';
 if(is_file($liveFile))foreach(json_decode(file_get_contents($liveFile),true,flags:JSON_THROW_ON_ERROR) as $row)if($row['kind']==='source_missing')$sourceStatuses[parse_url($row['url'],PHP_URL_PATH)]=$row['status']??null;
 $liveMissing=[];$old404=[];$unknown=[];
 foreach($missing as $row){$status=$sourceStatuses[$row['original_path']]??null;if($status===404)$old404[]=$row;elseif($status===200 || ($status!==null && $status>=300 && $status<400))$liveMissing[]=$row;else $unknown[]=$row;}
-$report=['origin'=>$origin,'published_paths'=>count($paths),'preserved_redirects'=>count($redirects),'legacy_paths'=>count($legacy),'legacy_covered'=>count($legacy)-count($missing),'legacy_missing'=>count($missing),'live_legacy_missing'=>count($liveMissing),'already_404_on_source'=>count($old404),'source_status_unknown'=>count($unknown),'missing_by_source'=>$byType,'technical_checks'=>$checks,'technical_errors'=>$errors,'internal_targets'=>count($targets),'assets'=>count($assets),'release_ready'=>$errors===[]&&$liveMissing===[]&&$unknown===[],'missing'=>$missing,'live_missing'=>$liveMissing];
+$report=['origin'=>$origin,'published_paths'=>count($paths),'preserved_redirects'=>count($redirects),'legacy_paths'=>count($legacy),'legacy_covered'=>count($legacy)-count($missing),'legacy_missing'=>count($missing),'live_legacy_missing'=>count($liveMissing),'already_404_on_source'=>count($old404),'source_status_unknown'=>count($unknown),'missing_by_source'=>$byType,'technical_checks'=>$checks,'technical_errors'=>$errors,'internal_targets'=>count($targets),'assets'=>count($assets),'content_pending_paths'=>$contentPending,'release_ready'=>$errors===[]&&$liveMissing===[]&&$unknown===[]&&$contentPending===[],'missing'=>$missing,'live_missing'=>$liveMissing];
 file_put_contents($folder.'/local-audit.json',json_encode($report,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR));
 unset($report['missing'],$report['live_missing']);echo json_encode($report,JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT|JSON_THROW_ON_ERROR),PHP_EOL;
 if($errors)exit(1);

@@ -6,6 +6,9 @@
             <p class="muted">Продажа, монтаж и техническое обслуживание систем безопасности объектов!</p>
             <nav class="site-footer__nav" aria-label="Навигация в подвале">
                 <a href="/">На главную</a>
+                <?php foreach ($data['informationPages'] ?? [] as $informationPage): ?>
+                <a href="<?= $escape($informationPage->originalPath) ?>"><?= $escape($informationPage->h1) ?></a>
+                <?php endforeach; ?>
                 <a href="#main">К содержимому</a>
             </nav>
         </div>

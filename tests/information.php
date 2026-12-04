@@ -59,7 +59,7 @@ foreach ([[], [['heading' => 'Empty']], [['heading' => 'x', 'html' => '<b>unsafe
 }
 $reject(fn () => new InformationPage('/path/', '', 'Heading', $fixture->sections));
 $reject(fn () => $view->render('pages/information'));
-// Publishing is deliberately out of scope: all 36 deferred paths remain 404.
+// Only the five explicitly approved pages are published. The remaining 31 stay deferred.
 $app = new \Denors\Application(dirname(__DIR__) . '/resources/views');
 $handle = fopen(dirname(__DIR__) . '/docs/audit/seo-live-pages-not-imported.csv', 'rb');
 fgetcsv($handle, escape: '');
@@ -68,5 +68,24 @@ while (($row = fgetcsv($handle, escape: '')) !== false) {
     $check($response->status === 404 && !isset($response->headers['Location']), 'deferred URL not published/redirected');
 }
 fclose($handle);
+$check(count(file(dirname(__DIR__).'/docs/audit/seo-live-pages-not-imported.csv')) === 32, '31 remaining deferred URLs');
+$expectedPages = ['/about_us/'=>'О компании','/reviews/'=>'Отзывы','/akczii-i-skidki/'=>'Акции и скидки','/blog/'=>'Блог','/contacts/'=>'Контакты'];
+foreach (['https://denors.site-laboratory.ru','https://denors.ru'] as $origin) {
+    $siteApp = new \Denors\Application(dirname(__DIR__).'/resources/views', baseUrl: $origin);
+    foreach ($expectedPages as $path=>$heading) {
+        $response = $siteApp->handle('GET',$path);
+        $check($response->status===200 && !isset($response->headers['Location']), 'exact page returns 200 without redirect');
+        $pageDoc = new DOMDocument(); @$pageDoc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
+        $pageXpath = new DOMXPath($pageDoc);
+        $check($pageXpath->query('//h1')->length===1 && $pageXpath->query('//h1')->item(0)->textContent===$heading, 'approved H1');
+        $check($pageXpath->query('//article//section')->length===0 && $pageXpath->query('//article//p')->length===0, 'heading only, no invented copy');
+        $check($pageXpath->query('//link[@rel="canonical"]')->length===1 && $pageXpath->query('//link[@rel="canonical"]')->item(0)->getAttribute('href')===$origin.$path, 'one exact canonical using configured origin');
+        $check($pageXpath->query('//meta[@property="og:url"]')->item(0)->getAttribute('content')===$origin.$path, 'OG uses configured origin');
+        $check($siteApp->handle('HEAD',$path)->status===200 && $siteApp->handle('POST',$path)->status===405, 'HEAD and method contract');
+        $check($siteApp->handle('GET',rtrim($path,'/'))->status===404 && $siteApp->handle('GET',strtoupper($path))->status===404, 'no path aliases');
+        $check(str_contains($response->headers['X-Robots-Tag'],'noindex'), 'placeholder excluded from index');
+        $check(str_contains($siteApp->handle('GET','/')->body,'href="'.$path.'"'), 'page linked from footer');
+    }
+}
 $check($app->handle('GET', '/__information-preview/')->status === 404, 'fixture route absent from application');
 echo "PASS: $checks information template/security/SEO and deferred URL checks.\n";
