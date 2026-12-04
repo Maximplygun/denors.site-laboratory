@@ -13,9 +13,9 @@ final readonly class Application
     private Router $router;
     private View $view;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru')
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null)
     {
-        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null]);
+        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         $home = new HomeController($this->view,$siteUrl);
@@ -31,7 +31,7 @@ final readonly class Application
             foreach ($productRows as $row) {
                 $id = (int)$row['source_id'];
                 $canonical=$siteUrl->absolute($row['original_path']);
-                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id),'canonical'=>$canonical])));
+                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id),'canonical'=>$canonical,'productId'=>$id,'csrf'=>$commerce?->token()])));
             }
             $productPaths=array_column($productRows,'original_path');
             foreach(require dirname(__DIR__).'/config/legacy-redirects.php' as $source=>$target){
@@ -41,10 +41,18 @@ final readonly class Application
                     return new Response('',301,['Location'=>$target.($query===''?'':'?'.$query)]);
                 });
             }
+            if($commerce!==null){
+                $cart=new \Denors\Controllers\CartController($this->view,$commerce);
+                $this->router->add('GET','/cart/',$cart->cart(...));
+                $this->router->add('POST','/cart/',fn(string $uri,array $post):Response=>$cart->change($post));
+                $this->router->add('GET','/checkout/',$cart->checkout(...));
+                $this->router->add('POST','/checkout/',fn(string $uri,array $post):Response=>$cart->submit($post));
+                $this->router->add('GET','/order-received/',$cart->receipt(...));
+            }
         }
     }
 
-    public function handle(string $method, string $requestUri): Response
+    public function handle(string $method, string $requestUri, array $post=[]): Response
     {
         $headers = [
             'Content-Type' => 'text/html; charset=UTF-8',
@@ -53,7 +61,7 @@ final readonly class Application
             'X-Content-Type-Options' => 'nosniff',
             'Referrer-Policy' => 'strict-origin-when-cross-origin',
         ];
-        $response = $this->router->dispatch($method, $requestUri);
+        $response = $this->router->dispatch($method, $requestUri,$post);
         $body = $response->status === 404
             ? $this->view->render('errors/not-found')
             : $response->body;

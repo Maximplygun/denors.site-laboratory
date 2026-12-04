@@ -40,9 +40,6 @@ final readonly class ProductDetails
 
     public function formattedPrice(): ?string
     {
-        if ($this->priceKopecks === null) return null;
-        $whole = intdiv($this->priceKopecks, 100);
-        $fraction = $this->priceKopecks % 100;
-        return preg_replace('/\\B(?=(\\d{3})+(?!\\d))/', ' ', (string) $whole) . ($fraction === 0 ? '' : ',' . str_pad((string) $fraction, 2, '0', STR_PAD_LEFT)) . ' ₽';
+        return \Denors\Support\Money::format($this->priceKopecks);
     }
 }

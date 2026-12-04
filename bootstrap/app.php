@@ -18,6 +18,8 @@ if (!in_array($settings['environment'], ['local', 'staging'], true)) {
     throw new RuntimeException('This build is restricted to local and staging.');
 }
 date_default_timezone_set('UTC');
-$products = $environment->get('CATALOG_ENABLED', '0') === '1'
-    ? new \Denors\Import\ProductRepository(\Denors\Import\CatalogDatabase::connect($environment)) : null;
-return new Application($root . '/resources/views', $products, $settings['url']);
+$pdo=$environment->get('CATALOG_ENABLED','0')==='1'?\Denors\Import\CatalogDatabase::connect($environment):null;
+$products=$pdo?new \Denors\Import\ProductRepository($pdo):null;
+$commerce=$pdo && $environment->get('COMMERCE_ENABLED','0')==='1'
+    ? new \Denors\Commerce\CartFlow(new \Denors\Commerce\NativeSession($root.'/storage/sessions',parse_url($settings['url'],PHP_URL_SCHEME)==='https'),new \Denors\Commerce\OrderRepository($pdo)) : null;
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce);

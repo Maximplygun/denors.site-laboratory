@@ -24,7 +24,7 @@ final class Router
         $this->routes[$originalPath][$method] = $handler;
     }
 
-    public function dispatch(string $method, string $requestUri): Response
+    public function dispatch(string $method, string $requestUri, array $post=[]): Response
     {
         // Do not decode escapes, collapse slashes, lowercase or append a trailing slash.
         $path = explode('?', $requestUri, 2)[0];
@@ -43,7 +43,7 @@ final class Router
             }
             return new Response('Метод не поддерживается.', 405, ['Allow' => implode(', ', $allowed)]);
         }
-        return $handler($requestUri);
+        return $method === 'POST' ? $handler($requestUri,$post) : $handler($requestUri);
     }
 
     private static function validPath(string $path): bool

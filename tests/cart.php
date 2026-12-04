@@ -1,0 +1,24 @@
+<?php
+declare(strict_types=1);
+require dirname(__DIR__).'/bootstrap/autoload.php';
+use Denors\Commerce\Cart;
+$checks=0;
+$check=static function(bool $ok)use(&$checks):void{if(!$ok)throw new RuntimeException('Cart assertion failed at '.($checks+1));++$checks;};
+$reject=static function(callable $fn)use($check):void{$failed=false;try{$fn();}catch(InvalidArgumentException){$failed=true;}$check($failed);};
+foreach(['1','9','99'] as $n)$check(Cart::quantity($n)===(int)$n);
+foreach(['0','100','-1','1.5','01','1e1',[],null,1] as $n)$reject(fn()=>Cart::quantity($n));
+foreach(['0','-1','x',[],null] as $id)$reject(fn()=>Cart::productId($id));
+$check(Cart::update([2=>2],2,3,true)===[2=>5]);
+$reject(fn()=>Cart::update([2=>99],2,1,true));
+$reject(fn()=>Cart::update(array_fill_keys(range(1,50),1),51,1,false));
+$check(Cart::totals([['price_kopecks'=>12345,'quantity'=>2],['price_kopecks'=>null,'quantity'=>3]])===['known_total_kopecks'=>24690,'price_pending'=>true]);
+$check(Cart::totals([['price_kopecks'=>null,'quantity'=>1]])===['known_total_kopecks'=>null,'price_pending'=>true]);
+$post=['name'=>'Тестовая заявка','phone'=>'+7 (000) 000-00-01','email'=>'test@example.test','comment'=>"Тест\n<script>test</script>",'consent'=>'1','website'=>''];
+$check(Cart::customer($post)['comment']===$post['comment']);
+$check(Cart::customer(array_replace($post,['email'=>'']))['email']==='');
+foreach(['name'=>['<script>','a',[]], 'phone'=>['1','+7abc0000000000',[]], 'email'=>['bad',[]], 'consent'=>['',[]], 'website'=>['robot',[]], 'comment'=>[str_repeat('я',2001),[]]] as $key=>$values)foreach($values as $v)$reject(fn()=>Cart::customer(array_replace($post,[$key=>$v])));
+$check(Cart::signature([1])!==Cart::signature([2]));
+$check(Cart::money(null)===null);
+$check(Cart::money(123456)==='1 234,56 ₽');
+$check(Cart::money(123400)==='1 234 ₽');
+echo "PASS: $checks cart validation checks.\n";

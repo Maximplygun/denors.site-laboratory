@@ -1,6 +1,6 @@
 <header class="site-header">
     <div class="site-header__notice">
-        <div class="container">Тестовый сайт · оформление заказов пока недоступно</div>
+        <div class="container"><?= ($data['commerceEnabled']??false)?'Тестовый сайт · заявки не отправляются':'Тестовый сайт · оформление заказов пока недоступно' ?></div>
     </div>
     <div class="container site-header__inner">
         <?php require __DIR__ . '/site-brand.php'; ?>

@@ -13,7 +13,9 @@ if($mode==='write'){
     $password=getenv('DENORS_DB_PASSWORD');
     if(!is_string($password)||$password===''||str_contains($password,"\n")||str_contains($password,"\r"))throw new RuntimeException('Invalid password input.');
     $updates=['DENORS_DB_HOST'=>'localhost','DENORS_DB_PORT'=>'3306','DENORS_DB_NAME'=>'ci11012_denorstg','DENORS_DB_USER'=>'ci11012_denorstg','DENORS_DB_PASSWORD'=>$password];
-}elseif($mode==='enable')$updates=['CATALOG_ENABLED'=>'1'];else throw new RuntimeException('Unknown mode.');
+}elseif($mode==='enable')$updates=['CATALOG_ENABLED'=>'1'];
+elseif($mode==='commerce')$updates=['COMMERCE_ENABLED'=>'1'];
+else throw new RuntimeException('Unknown mode.');
 $old=is_file($file)?file_get_contents($file):"APP_ENV=staging\n";
 if(is_file($file)){$backup=$file.'.before-import-'.gmdate('YmdHis').'-'.bin2hex(random_bytes(3));if(file_put_contents($backup,$old)!==strlen($old))throw new RuntimeException('Backup write failed.');chmod($backup,0600);}
 $lines=explode("\n",$old);
@@ -23,4 +25,4 @@ $temp=$file.'.tmp-'.bin2hex(random_bytes(4));$contents=implode("\n",$lines)."\n"
 if(file_put_contents($temp,$contents,LOCK_EX)!==strlen($contents))throw new RuntimeException('Configuration write failed.');
 chmod($temp,0600);if(!rename($temp,$file))throw new RuntimeException('Configuration switch failed.');
 if(!file_exists($release.'/.env'))symlink($file,$release.'/.env');
-echo "Staging catalog configuration updated.\n";
+echo "Staging configuration updated.\n";
