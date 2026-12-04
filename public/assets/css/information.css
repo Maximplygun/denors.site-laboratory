@@ -1,0 +1,18 @@
+.information { padding-block: var(--space-5) var(--space-8); }
+.information__breadcrumbs { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-6); font-size: var(--text-sm); }
+.information__header { max-width: 52rem; margin-block-end: var(--space-7); }
+.information__lead { font-size: var(--text-lg); color: var(--color-muted); white-space: pre-line; }
+.information__layout { display: grid; gap: var(--space-7); align-items: start; }
+.information__contents { min-width: 0; padding: var(--space-5); border: 1px solid var(--color-border); border-radius: var(--radius-md); background: var(--color-surface); }
+.information__contents h2 { font-size: var(--text-lg); }
+.information__contents ol { margin-block: var(--space-3) 0; padding-inline-start: var(--space-5); }
+.information__contents a { display: block; min-height: 2.75rem; padding-block: var(--space-2); }
+.information__body { min-width: 0; max-width: 48rem; }
+.information__section { scroll-margin-block-start: var(--space-5); }
+.information__section + .information__section { margin-block-start: var(--space-7); }
+.information__section p { white-space: pre-line; }
+.information__section ul { padding-inline-start: var(--space-5); }
+.information__section li + li { margin-block-start: var(--space-2); }
+@media (min-width: 64rem) {
+    .information__layout--contents { grid-template-columns: minmax(12rem, 1fr) minmax(0, 3fr); }
+}

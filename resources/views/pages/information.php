@@ -1,0 +1,69 @@
+<?php
+$page = $data['page'] ?? null;
+$siteUrl = $data['siteUrl'] ?? null;
+if (!$page instanceof \Denors\Content\InformationPage || !$siteUrl instanceof \Denors\Support\SiteUrl) {
+    throw new \InvalidArgumentException('Information page and site origin required.');
+}
+$canonical = $siteUrl->absolute($page->originalPath);
+?>
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex, nofollow">
+    <title><?= $escape($page->title) ?></title>
+    <link rel="canonical" href="<?= $escape($canonical) ?>">
+    <?php if ($page->description !== null): ?><meta name="description" content="<?= $escape($page->description) ?>"><?php endif; ?>
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="<?= $escape($page->title) ?>">
+    <meta property="og:url" content="<?= $escape($canonical) ?>">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="<?= $escape($page->title) ?>">
+    <?php if ($page->description !== null): ?>
+    <meta property="og:description" content="<?= $escape($page->description) ?>">
+    <meta name="twitter:description" content="<?= $escape($page->description) ?>">
+    <?php endif; ?>
+    <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
+    <link rel="stylesheet" href="/assets/css/information.css?v=day13">
+</head>
+<body class="site-page">
+    <a class="skip-link" href="#main">К содержимому</a>
+    <?php require dirname(__DIR__) . '/components/site-header.php'; ?>
+    <main class="container information" id="main" tabindex="-1">
+        <nav class="information__breadcrumbs" aria-label="Хлебные крошки">
+            <a href="/">Главная</a><span aria-hidden="true">/</span><span aria-current="page"><?= $escape($page->h1) ?></span>
+        </nav>
+        <article class="information__article">
+            <header class="information__header stack">
+                <h1><?= $escape($page->h1) ?></h1>
+                <?php if ($page->lead !== null): ?><p class="information__lead"><?= $escape($page->lead) ?></p><?php endif; ?>
+            </header>
+            <div class="information__layout<?= count($page->sections) > 1 ? ' information__layout--contents' : '' ?>">
+                <?php if (count($page->sections) > 1): ?>
+                <nav class="information__contents" aria-labelledby="information-contents-title">
+                    <h2 id="information-contents-title">На этой странице</h2>
+                    <ol>
+                        <?php foreach ($page->sections as $index => $section): ?>
+                        <li><a href="#information-section-<?= $index + 1 ?>"><?= $escape($section['heading']) ?></a></li>
+                        <?php endforeach; ?>
+                    </ol>
+                </nav>
+                <?php endif; ?>
+                <div class="information__body">
+                    <?php foreach ($page->sections as $index => $section): ?>
+                    <section class="information__section stack" id="information-section-<?= $index + 1 ?>" aria-labelledby="information-heading-<?= $index + 1 ?>" tabindex="-1">
+                        <h2 id="information-heading-<?= $index + 1 ?>"><?= $escape($section['heading']) ?></h2>
+                        <?php foreach ($section['paragraphs'] ?? [] as $paragraph): ?><p><?= $escape($paragraph) ?></p><?php endforeach; ?>
+                        <?php if (!empty($section['bullets'])): ?>
+                        <ul><?php foreach ($section['bullets'] as $bullet): ?><li><?= $escape($bullet) ?></li><?php endforeach; ?></ul>
+                        <?php endif; ?>
+                    </section>
+                    <?php endforeach; ?>
+                </div>
+            </div>
+        </article>
+    </main>
+    <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
+</body>
+</html>
