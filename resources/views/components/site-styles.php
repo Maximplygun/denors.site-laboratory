@@ -4,3 +4,5 @@
 <link rel="stylesheet" href="/assets/css/components.css?v=day5">
 <link rel="stylesheet" href="/assets/css/site-shell.css?v=day6-slogan">
 <link rel="stylesheet" href="/assets/css/mobile-navigation.css?v=offcanvas1">
+
+<link rel="stylesheet" href="/assets/css/mobile-bar.css?v=day15">

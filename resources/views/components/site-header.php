@@ -15,7 +15,7 @@
             <div class="mobile-navigation__panel">
                 <div class="mobile-navigation__heading">
                     <h2 id="mobile-menu-title">Меню</h2>
-                    <button class="mobile-navigation__close" type="button" aria-label="Закрыть меню" autofocus>
+                    <button class="mobile-navigation__close" type="button" aria-label="Закрыть меню" data-modal-close autofocus>
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     </button>
                 </div>
@@ -25,4 +25,4 @@
         </dialog>
     </div>
 </header>
-<script type="module" src="/assets/js/mobile-navigation.js?v=offcanvas1"></script>
+<script type="module" src="/assets/js/mobile-navigation.js?v=day15modal"></script>

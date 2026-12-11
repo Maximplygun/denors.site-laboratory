@@ -14,7 +14,7 @@ $screens=['cart'=>['Корзина','cart-body'],'checkout'=>['Оформлен�
 <main class="container commerce stack" id="main" tabindex="-1">
     <h1><?= $escape($heading) ?></h1>
     <p class="muted">Тестовый режим: заявка не отправляется компании, оплата недоступна. Для проверки используйте тестовые контактные данные.</p>
-    <?php if(isset($data['error'])): ?><div class="commerce__error" role="alert"><?= $escape($data['error']) ?></div><?php endif; ?>
+    <?php require dirname(__DIR__).'/components/form-errors.php'; ?>
     <?php require dirname(__DIR__).'/components/'.$component.'.php'; ?>
 </main>
 <?php require dirname(__DIR__).'/components/site-footer.php'; ?>

@@ -10,7 +10,7 @@ final readonly class CartController
     public function cart():Response{return new Response($this->view->render('pages/commerce',$this->flow->summary()+['screen'=>'cart']));}
     public function change(array $post):Response
     {
-        if(!$this->flow->validToken($post['csrf']??null))return new Response('Сессия формы устарела. Обновите страницу корзины.',403);
+        if(!$this->flow->validToken($post['csrf']??null))return new Response($this->view->render('pages/commerce',$this->flow->summary()+['screen'=>'cart','error'=>'Сессия формы устарела. Проверьте корзину и повторите действие.']),403);
         try{$this->flow->change($post);return new Response('',303,['Location'=>'/cart/']);}
         catch(\InvalidArgumentException $e){return new Response($this->view->render('pages/commerce',$this->flow->summary()+['screen'=>'cart','error'=>$e->getMessage()]),422);}
     }
@@ -22,9 +22,9 @@ final readonly class CartController
     }
     public function submit(array $post):Response
     {
-        if(!$this->flow->validToken($post['csrf']??null))return new Response('Сессия формы устарела. Обновите страницу оформления.',403);
+        if(!$this->flow->validToken($post['csrf']??null))return new Response($this->view->render('pages/commerce',$this->flow->checkout()+['screen'=>'checkout','error'=>'Сессия формы устарела. Проверьте данные и повторите отправку.','values'=>$post]),403);
         try{$this->flow->submit($post);return new Response('',303,['Location'=>'/order-received/']);}
-        catch(\InvalidArgumentException $e){return new Response($this->view->render('pages/commerce',$this->flow->checkout()+['screen'=>'checkout','error'=>$e->getMessage(),'values'=>$post]),422);}
+        catch(\InvalidArgumentException $e){return new Response($this->view->render('pages/commerce',$this->flow->checkout()+['screen'=>'checkout','error'=>$e->getMessage(),'values'=>$post,'fieldErrors'=>$e instanceof \Denors\Commerce\ValidationException?$e->errors:[]]),422);}
     }
     public function receipt():Response
     {

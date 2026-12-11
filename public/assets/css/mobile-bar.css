@@ -1,0 +1,23 @@
+.mobile-bar { display: none; }
+.contact-sheet:not([open]) { display: none; }
+.contact-sheet { position: fixed; inset: 0; width: 100%; max-width: none; height: 100vh; height: 100dvh; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; overflow: hidden; }
+.contact-sheet::backdrop { background: rgb(0 0 0 / 40%); opacity: 0; transition: opacity 220ms ease; }
+.contact-sheet.is-open::backdrop { opacity: 1; }
+.contact-sheet__panel { position: absolute; inset: auto 0 0; width: min(100%, 34rem); margin-inline: auto; max-height: 85vh; max-height: 85dvh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-5); padding-bottom: max(var(--space-5), env(safe-area-inset-bottom)); border: 1px solid var(--color-border); border-radius: var(--radius-lg) var(--radius-lg) 0 0; color: var(--color-text); background: var(--color-surface); transform: translateY(100%); transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1); }
+.contact-sheet.is-open .contact-sheet__panel { transform: translateY(0); }
+.contact-sheet__heading { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.contact-sheet__heading h2 { font-size: var(--text-lg); }
+.contact-sheet__close { flex: 0 0 44px; height: 44px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--color-text); font-size: 2rem; cursor: pointer; }
+.contact-sheet__links { display: grid; gap: var(--space-2); margin-block: var(--space-4); }
+.contact-sheet__links a { display: flex; align-items: center; min-height: 48px; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
+@media (max-width: 40rem) {
+    .site-page { padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
+    .mobile-bar { display: flex; gap: var(--space-2); position: fixed; z-index: 20; inset: auto 16px calc(12px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid rgb(255 255 255 / 90%); border-radius: 24px; background: rgb(255 255 255 / 96%); box-shadow: 0 4px 20px rgb(24 44 41 / 12%); }
+    .mobile-bar__item { display: flex; flex: 1; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 0; border-radius: 18px; background: transparent; color: var(--color-text); text-decoration: none; font-size: .75rem; cursor: pointer; }
+    .mobile-bar__item[aria-current] { background: var(--color-brand-soft); color: var(--color-brand); }
+    @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+        .mobile-bar { background: rgb(255 255 255 / 82%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+        .contact-sheet__panel { background: rgb(255 255 255 / 94%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+    }
+}
+@media (prefers-reduced-motion: reduce) { .contact-sheet::backdrop, .contact-sheet__panel { transition: none; } }

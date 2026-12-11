@@ -42,11 +42,12 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
                 <div class="product__purchase stack">
                     <?php if ($product->formattedPrice() !== null): ?><p class="product__price"><?= $escape($product->formattedPrice()) ?></p><?php endif; ?>
                     <p class="muted">Уточните наличие и условия приобретения у компании Денорс.</p>
-                    <?php if (($data['commerceEnabled']??false) && $product->stockStatus!=='outofstock'): ?>
-                    <form method="post" action="/cart/" class="stack">
-                        <input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="action" value="add"><input type="hidden" name="product_id" value="<?= (int)$data['productId'] ?>">
-                        <label for="product-quantity">Количество</label><input class="field__control" id="product-quantity" type="number" name="quantity" value="1" min="1" max="99" required>
-                        <button class="button" type="submit"><?= $product->priceKopecks===null?'Добавить в заявку':'В корзину' ?></button>
+                    <?php if ((($data['commerceEnabled']??false)||($data['estimatesEnabled']??false)) && $product->stockStatus!=='outofstock'): ?>
+                    <form method="post" action="<?= ($data['commerceEnabled']??false)?'/cart/':'/estimate/' ?>" class="stack">
+                        <input type="hidden" name="csrf" value="<?= $escape($data['csrf']??$data['estimateCsrf']) ?>"><input type="hidden" name="action" value="add"><input type="hidden" name="product_id" value="<?= (int)$data['productId'] ?>">
+                        <label for="product-quantity">Количество</label><input class="field__control" id="product-quantity" type="number" inputmode="numeric" step="1" name="quantity" value="1" min="1" max="99" required>
+                        <?php if ($data['commerceEnabled']??false): ?><button class="button" type="submit" formaction="/cart/">Купить</button><?php endif; ?>
+                        <?php if ($data['estimatesEnabled']??false): ?><button class="button button--secondary" type="submit" formaction="/estimate/">Рассчитать смету</button><?php endif; ?>
                     </form>
                     <?php endif; ?>
                     <a class="button" href="#site-contacts">Связаться по товару</a>

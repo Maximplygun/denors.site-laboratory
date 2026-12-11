@@ -16,9 +16,7 @@
         <section class="site-footer__contacts stack" id="site-contacts" aria-labelledby="site-contacts-title" tabindex="-1">
             <h2 class="site-footer__title" id="site-contacts-title">Связаться с нами</h2>
             <address class="site-footer__address">
-                <a class="site-footer__phone" href="tel:+79493731846">+7 (949) 373-18-46</a>
-                <a class="site-footer__phone" href="tel:+79493731818">+7 (949) 373-18-18</a>
-                <a href="mailto:sale@denors.ru">sale@denors.ru</a>
+                <?php require __DIR__.'/contact-links.php'; ?>
                 <p>ДНР, г. Донецк,<br>ул. Университетская, 28</p>
             </address>
         </section>
@@ -36,3 +34,5 @@
         <span>Сайт находится в разработке</span>
     </div>
 </footer>
+
+<?php require __DIR__.'/mobile-bar.php'; ?>

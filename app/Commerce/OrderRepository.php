@@ -8,15 +8,9 @@ final readonly class OrderRepository
     public function __construct(private PDO $pdo){}
     public function items(array $cart,bool $lock=false):array
     {
-        $result=[];
-        foreach($cart as $id=>$quantity){
-            if(!is_int($quantity)||$quantity<1||$quantity>Cart::MAX_QUANTITY)throw new InvalidArgumentException('Проверьте количество товаров.');
-            $q=$this->pdo->prepare('SELECT source_id,name,sku,price_kopecks,original_path,stock_status FROM denors_products WHERE source_id=?'.($lock?' FOR UPDATE':''));$q->execute([$id]);$p=$q->fetch(PDO::FETCH_ASSOC);
-            if(!$p){$result[]=['source_id'=>(int)$id,'quantity'=>$quantity,'name'=>'Товар недоступен','sku'=>'','original_path'=>null,'price_kopecks'=>null,'stock_status'=>'missing'];continue;}
-            $p['source_id']=(int)$p['source_id'];$p['price_kopecks']=$p['price_kopecks']===null?null:(int)$p['price_kopecks'];$p['quantity']=$quantity;$result[]=$p;
-        }
-        return $result;
+        return (new ProductSelection($this->pdo))->items($cart,$lock);
     }
+
     public function place(array $cart,array $customer,string $submissionKey,string $expectedSignature):string
     {
         $this->pdo->beginTransaction();

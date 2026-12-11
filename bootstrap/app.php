@@ -20,6 +20,9 @@ if (!in_array($settings['environment'], ['local', 'staging'], true)) {
 date_default_timezone_set('UTC');
 $pdo=$environment->get('CATALOG_ENABLED','0')==='1'?\Denors\Import\CatalogDatabase::connect($environment):null;
 $products=$pdo?new \Denors\Import\ProductRepository($pdo):null;
+$session=new \Denors\Commerce\NativeSession($root.'/storage/sessions',parse_url($settings['url'],PHP_URL_SCHEME)==='https');
 $commerce=$pdo && $environment->get('COMMERCE_ENABLED','0')==='1'
-    ? new \Denors\Commerce\CartFlow(new \Denors\Commerce\NativeSession($root.'/storage/sessions',parse_url($settings['url'],PHP_URL_SCHEME)==='https'),new \Denors\Commerce\OrderRepository($pdo)) : null;
-return new Application($root . '/resources/views', $products, $settings['url'],$commerce);
+    ? new \Denors\Commerce\CartFlow($session,new \Denors\Commerce\OrderRepository($pdo)) : null;
+$estimates=$pdo && $environment->get('ESTIMATES_ENABLED','0')==='1'
+    ? new \Denors\Estimate\EstimateFlow($session,new \Denors\Estimate\EstimateRepository($pdo),require $root.'/config/estimate-services.php') : null;
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment));

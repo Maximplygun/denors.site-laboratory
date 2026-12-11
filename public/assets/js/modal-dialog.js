@@ -1,0 +1,62 @@
+// Shared by the existing menu and the contact sheet. One active modal/scroll lock.
+let active = null;
+export function createModal(dialog, opener, duration = 220) {
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    const properties = ['position', 'top', 'left', 'width', 'paddingRight'];
+    let saved, scroll, timer, frame, closing = false, restore = true;
+    const finish = () => {
+        clearTimeout(timer); cancelAnimationFrame(frame);
+        dialog.classList.remove('is-open');
+        if (dialog.open) dialog.close();
+        if (saved) {
+            for (const key of properties) document.body.style[key] = saved[key];
+            saved = null;
+            window.scrollTo(0, scroll);
+        }
+        closing = false;
+        opener.setAttribute('aria-expanded', 'false');
+        if (active === api) active = null;
+    };
+    const close = (immediate = false, restoreFocus = true) => {
+        if (!dialog.open || closing && !immediate) return;
+        restore = restoreFocus; closing = true;
+        cancelAnimationFrame(frame); dialog.classList.remove('is-open');
+        if (immediate || reduced.matches) finish();
+        else timer = setTimeout(finish, duration);
+    };
+    const api = {
+        close,
+        open() {
+            if (dialog.open) return;
+            active?.close(true, false);
+            restore = true; scroll = window.scrollY;
+            saved = Object.fromEntries(properties.map(key => [key, document.body.style[key]]));
+            const scrollbar = innerWidth - document.documentElement.clientWidth;
+            const padding = parseFloat(getComputedStyle(document.body).paddingRight) || 0;
+            Object.assign(document.body.style, { position: 'fixed', top: `-${scroll}px`, left: '0', width: '100%', paddingRight: `${padding + scrollbar}px` });
+            dialog.showModal(); active = api; opener.setAttribute('aria-expanded', 'true');
+            dialog.getBoundingClientRect();
+            frame = requestAnimationFrame(() => dialog.classList.add('is-open'));
+        }
+    };
+    dialog.querySelector('[data-modal-close]')?.addEventListener('click', () => close());
+    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    dialog.addEventListener('click', event => {
+        if (event.target === dialog) close();
+        if (event.target instanceof Element && event.target.closest('a[href]')) close(true, false);
+    });
+    dialog.addEventListener('keydown', event => {
+        if (event.key !== 'Tab') return;
+        const controls = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled)')].filter(el => el.getClientRects().length);
+        const first = controls[0], last = controls.at(-1);
+        if (first && event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
+        else if (last && !event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
+    });
+    dialog.addEventListener('close', () => {
+        if (dialog.open) return;
+        if (saved) finish();
+        if (restore && !opener.hidden) opener.focus({preventScroll: true});
+    });
+    window.addEventListener('pagehide', () => close(true, false));
+    return api;
+}
