@@ -1,0 +1,133 @@
+import { createModal } from './modal-dialog.js';
+
+const dialog = document.querySelector('#estimate-modal');
+if (dialog && typeof dialog.showModal === 'function') {
+    const host = dialog.querySelector('[data-estimate-host]');
+    const status = dialog.querySelector('[data-estimate-status]');
+    const modal = createModal(dialog, dialog.querySelector('[data-modal-close]'), 250);
+    document.querySelectorAll('a[href="/estimate/"], button[formaction="/estimate/"]').forEach(trigger => {
+        trigger.setAttribute('aria-haspopup', 'dialog');
+        trigger.setAttribute('aria-controls', dialog.id);
+    });
+    let busy = false, uncertain = false, savedDraft = [];
+    const money = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(value / 100);
+    const draft = () => [...host.querySelectorAll('[data-estimate-submit] input:not([type="hidden"]), [data-estimate-submit] textarea, [data-estimate-submit] select')].map(el => ({name: el.name, value: el.value, checked: el.checked, type: el.type}));
+    const restore = values => {
+        for (const saved of values) {
+            const fields = [...host.querySelectorAll('[data-estimate-submit] [name]')].filter(el => el.name === saved.name);
+            for (const el of fields) {
+                if (['checkbox', 'radio'].includes(saved.type)) { if (el.value === saved.value) el.checked = saved.checked; }
+                else {
+                    if (el instanceof HTMLSelectElement && ![...el.options].some(option => option.value === saved.value)) el.add(new Option(saved.value, saved.value));
+                    el.value = saved.value;
+                }
+            }
+        }
+    };
+    const enhance = () => {
+        host.querySelectorAll('[data-step]').forEach(button => { button.hidden = false; });
+        host.querySelectorAll('[data-estimate-fallback]').forEach(button => { button.hidden = true; });
+    };
+    const focusResult = (id, failed, saved) => {
+        const target = saved ? host.querySelector('[data-estimate-success]') : failed ? host.querySelector('#form-errors') : id ? document.getElementById(id) : null;
+        if (dialog.open) (target || host.querySelector('input, a, button'))?.focus({ preventScroll: !failed });
+    };
+    async function request(data = null, focusId = null) {
+        if (busy) return false;
+        busy = true;
+        host.setAttribute('aria-busy', 'true');
+        status.textContent = data ? 'Сохраняем изменения…' : 'Загружаем смету…';
+        const values = draft();
+        if (values.length) savedDraft = values;
+        const locked = [...host.querySelectorAll('[data-estimate-change] button:not(:disabled), [data-estimate-change] input[name="quantity"]:not(:disabled)')];
+        locked.forEach(control => { control.disabled = true; });
+        try {
+            if (data) data.set('presentation', 'modal');
+            const response = await fetch(data ? '/estimate/' : '/estimate/?view=modal', {
+                method: data ? 'POST' : 'GET', body: data ? new URLSearchParams(data) : null,
+                credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store',
+                signal: AbortSignal.timeout(20000)
+            });
+            if (![200, 403, 422].includes(response.status) || !response.headers.get('content-type')?.includes('application/json')) throw new Error('response');
+            const result = await response.json();
+            if (typeof result.html !== 'string' || typeof result.saved !== 'boolean') throw new Error('response');
+            // Fragments originate only from the same-origin, escaped PHP template.
+            const latest = draft();
+            if (latest.length) savedDraft = latest;
+            host.innerHTML = result.html;
+            if (!result.saved) restore(savedDraft);
+            else savedDraft = [];
+            enhance(); uncertain = false;
+            status.textContent = result.saved ? 'Сохранено в тестовом режиме. Письмо менеджеру не отправлялось.' : response.ok ? '' : 'Проверьте отмеченные поля. Данные не отправлены.';
+            focusResult(focusId, !response.ok, result.saved);
+            return response.ok;
+        } catch {
+            uncertain = true;
+            status.textContent = 'Не удалось получить подтверждение сервера. Данные формы сохранены в окне. Откройте смету снова для сверки состава; повторная отправка использует тот же ключ.';
+            if (dialog.open) status.focus();
+            return false;
+        } finally { locked.forEach(control => { control.disabled = false; }); busy = false; host.removeAttribute('aria-busy'); }
+    }
+    const viewport = () => {
+        const view = window.visualViewport;
+        if (view) {
+            dialog.style.setProperty('--estimate-viewport-height', `${Math.floor(view.height)}px`);
+            dialog.style.setProperty('--estimate-viewport-top', `${Math.floor(view.offsetTop)}px`);
+            dialog.style.setProperty('--estimate-viewport-bottom', `${Math.max(0, Math.floor(innerHeight - view.height - view.offsetTop))}px`);
+            if (dialog.open && host.contains(document.activeElement)) document.activeElement.scrollIntoView({ block: 'nearest' });
+        }
+    };
+    window.visualViewport?.addEventListener('resize', viewport);
+    window.visualViewport?.addEventListener('scroll', viewport);
+    function open(trigger) { modal.open(trigger); viewport(); }
+    function recalculate() {
+        let total = 0, known = false;
+        for (const row of host.querySelectorAll('[data-estimate-item]')) {
+            if (row.dataset.price === '') continue;
+            const quantity = row.querySelector('[name="quantity"]');
+            if (!quantity.checkValidity()) return;
+            const sum = Number(row.dataset.price) * Number(quantity.value);
+            row.querySelector('[data-line-total]').textContent = money(sum);
+            total += sum; known = true;
+        }
+        const target = host.querySelector('[data-estimate-total]');
+        if (target) target.textContent = `Оборудование: ${known ? money(total) : 'цена уточняется'}`;
+    }
+    document.addEventListener('click', event => {
+        const link = event.target.closest('a[href="/estimate/"]');
+        if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
+        event.preventDefault(); open(link); request();
+    });
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement)) return;
+        const button = event.submitter;
+        const isAdd = form.querySelector('[name="action"]')?.value === 'add' && button?.getAttribute('formaction') === '/estimate/';
+        const inside = host.contains(form);
+        if (!inside && !isAdd) return;
+        event.preventDefault();
+        if (busy) return;
+        if (uncertain && inside && form.hasAttribute('data-estimate-change')) { request(); return; }
+        const data = new FormData(form);
+        if (isAdd) open(button);
+        request(data, inside ? document.activeElement?.id : null);
+    });
+    host.addEventListener('click', event => {
+        const button = event.target.closest('[data-step]');
+        if (!button || busy) return;
+        const input = button.form.querySelector('[name="quantity"]');
+        const next = Number(input.value) + Number(button.dataset.step);
+        if (!Number.isInteger(next) || next < Number(input.min) || next > Number(input.max)) return;
+        input.value = String(next); recalculate();
+        button.form.requestSubmit();
+    });
+    host.addEventListener('change', event => {
+        if (!event.target.matches('[data-estimate-change] [name="quantity"]') || busy) return;
+        if (event.target.reportValidity()) { recalculate(); event.target.form.requestSubmit(); }
+    });
+    // Keep typed contact/object data even while an equipment request is in flight.
+    host.addEventListener('input', event => {
+        if (event.target.matches('[data-estimate-change] [name="quantity"]') && !busy) recalculate();
+        if (busy) status.textContent = 'Сохраняем состав сметы…';
+    });
+}

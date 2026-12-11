@@ -21,8 +21,19 @@ $change=static fn(array $p)=>$app->handle('POST','/estimate/',$p+['csrf'=>$csrf,
 try{
     $cart->change(['product_id'=>$id,'quantity'=>'2','action'=>'add']);$cartBefore=$cart->cart();
     $check($app->handle('GET','/estimate/')->status===200,'estimate enabled');
+    $fragment=$app->handle('GET','/estimate/?view=modal');
+    $json=json_decode($fragment->body,true,flags:JSON_THROW_ON_ERROR);
+    $check($fragment->status===200&&str_starts_with($fragment->headers['Content-Type'],'application/json')&&!$json['saved']&&str_contains($json['html'],'Смета пока пуста'),'empty modal JSON and truthful state');
+    $check(!str_contains($json['html'],'<!doctype')&&str_contains($json['html'],'disabled'),'fragment only, empty submit disabled');
     $check($change(['csrf'=>'bad'])->status===403&&$flow->selection()===[],'CSRF failure is read-only');
     $check($change(['quantity'=>'3','price_kopecks'=>'1'])->status===303,'add real product');
+    $jsonChange=$change(['presentation'=>'modal','action'=>'update','quantity'=>'3']);
+    $json=json_decode($jsonChange->body,true,flags:JSON_THROW_ON_ERROR);
+    $check($jsonChange->status===200&&str_contains($json['html'],'data-estimate-change')&&!$json['saved'],'JSON update shares original server handler');
+    $badJson=$change(['presentation'=>'modal','csrf'=>'invalid','action'=>'remove']);
+    $check($badJson->status===403&&str_contains(json_decode($badJson->body,true)['html'],'Сессия формы устарела')&&$flow->selection()[(int)$id]===3,'JSON CSRF rejects mutation');
+    $badQuantity=$change(['presentation'=>'modal','action'=>'update','quantity'=>'0']);
+    $check($badQuantity->status===422&&$flow->selection()[(int)$id]===3,'JSON quantity rejection preserves selection');
     $check($flow->summary()['known_total_kopecks']===(int)$priced['price_kopecks']*3,'server price used');
     $check($cart->cart()===$cartBefore,'estimate add preserves cart');
     $cart->change(['product_id'=>$id,'quantity'=>'4','action'=>'update']);$cartBefore=$cart->cart();
@@ -44,6 +55,9 @@ try{
     $check($app->handle('POST','/estimate/',array_replace($post,['object_type'=>[]]))->status===422,'object type validated');
     $check($app->handle('POST','/estimate/',array_replace($post,['snapshot'=>str_repeat('a',64)]))->status===422,'stale fingerprint rejected');
     $check($app->handle('POST','/estimate/',$post)->status===303,'test estimate saved');
+    $repeated=$app->handle('POST','/estimate/',$post+['presentation'=>'modal']);
+    $json=json_decode($repeated->body,true,flags:JSON_THROW_ON_ERROR);
+    $check($repeated->status===200&&$json['saved']&&str_contains($json['html'],'не получала уведомление'),'JSON receipt only after server confirmation and idempotent retry');
     $check($cart->cart()===$cartBefore&&$flow->selection()===[],'submission clears only estimate');
     $receipt=$flow->receipt();$check($receipt['status']==='test_new'&&$receipt['price_pending']==1,'test status and pending service prices');
     $check($receipt['known_total_kopecks']===(int)$priced['price_kopecks']*3,'services not summed as zero/fake total');

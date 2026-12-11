@@ -9,6 +9,15 @@ final readonly class EstimateRepository
     public function __construct(private PDO $pdo) {}
     public function items(array $selection): array {return (new ProductSelection($this->pdo))->items($selection);}
 
+    /** Presentation metadata stays outside the signed price/stock snapshot. */
+    public function thumbnails(array $selection):array
+    {
+        $images=[];
+        $query=$this->pdo->prepare("SELECT i.local_path FROM denors_product_images pi JOIN denors_images i ON pi.image_key=i.image_key WHERE pi.source_id=? AND i.download_status='ok' ORDER BY pi.position,pi.role LIMIT 1");
+        foreach(array_keys($selection) as $id){$query->execute([$id]);$path=$query->fetchColumn();if(is_string($path)&&str_starts_with($path,'/wp-content/uploads/')&&!str_contains($path,'..'))$images[$id]=$path;}
+        return $images;
+    }
+
     public function place(array $selection,array $customer,array $details,array $services,string $key,string $signature): string
     {
         $this->pdo->beginTransaction();

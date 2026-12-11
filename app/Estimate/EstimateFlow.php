@@ -18,7 +18,7 @@ final readonly class EstimateFlow
         foreach($items as $item)if(in_array($item['stock_status'],['missing','outofstock'],true))$blocked=true;
         $signature=Cart::signature($items);$key=$this->session->get('estimate_key');
         if(!is_string($key)||$signature!==$this->session->get('estimate_signature')){$key=bin2hex(random_bytes(32));$this->session->set('estimate_key',$key);$this->session->set('estimate_signature',$signature);}
-        return ['items'=>$items,'blocked'=>$blocked,'services'=>$this->services,'csrf'=>$this->token(),'submission_key'=>$key,'snapshot'=>$signature,'formPrefix'=>'estimate']+Cart::totals($items);
+        return ['items'=>$items,'images'=>$this->repository->thumbnails($this->selection()),'blocked'=>$blocked,'services'=>$this->services,'csrf'=>$this->token(),'submission_key'=>$key,'snapshot'=>$signature,'formPrefix'=>'estimate']+Cart::totals($items);
     }
     public function change(array $post):void
     {

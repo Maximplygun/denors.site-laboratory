@@ -65,7 +65,7 @@ final readonly class Application
             }
             if ($estimates!==null) {
                 $estimate=new \Denors\Controllers\EstimateController($this->view,$estimates);
-                $this->router->add('GET','/estimate/',$estimate->show(...));
+                $this->router->add('GET','/estimate/',fn(string $uri):Response=>$estimate->show($uri));
                 $this->router->add('POST','/estimate/',fn(string $uri,array $post):Response=>$estimate->change($post));
                 $this->router->add('GET','/estimate-received/',$estimate->receipt(...));
             }

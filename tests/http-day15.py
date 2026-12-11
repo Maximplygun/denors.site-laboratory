@@ -49,7 +49,7 @@ check(code == 303 and headers['Location'] == '/estimate/', 'estimate POST/redire
 _, _, cart = request('/cart/')
 check('name="quantity" value="2"' in cart, 'estimate did not change cart')
 _, _, estimate = request('/estimate/')
-check('name="quantity" value="3"' in estimate and 'Стоимость услуг рассчитывается индивидуально' in estimate, 'estimate quantity/individual service price')
+check(re.search(r'name="quantity"[^>]*value="3"', estimate) and 'Стоимость рассчитывается индивидуально' in estimate, 'estimate quantity/individual service price')
 post = {'action': 'submit', 'csrf': csrf, 'submission_key': hidden(estimate, 'submission_key'),
         'snapshot': hidden(estimate, 'snapshot'), 'name': 'Тест HTTP', 'phone': '1',
         'email': '', 'comment': '<script>test</script>', 'object_type': 'Тестовый объект',
@@ -67,7 +67,7 @@ code, _, _ = request('/checkout/', dict(bad_order, csrf='bad'))
 check(code == 403, 'cart CSRF rejected')
 request('/cart/', {'csrf': csrf, 'action': 'remove', 'product_id': product})
 _, _, estimate = request('/estimate/')
-check('name="quantity" value="3"' in estimate, 'cart remove did not change estimate')
+check(re.search(r'name="quantity"[^>]*value="3"', estimate), 'cart remove did not change estimate')
 request('/estimate/', {'csrf': csrf, 'action': 'remove', 'product_id': product})
 _, _, empty = request('/estimate/')
 check('Смета пока пуста' in empty, 'estimate cleared')

@@ -26,9 +26,10 @@ export function createModal(dialog, opener, duration = 220) {
     };
     const api = {
         close,
-        open() {
+        open(trigger = opener) {
             if (dialog.open) return;
             active?.close(true, false);
+            opener = trigger;
             restore = true; scroll = window.scrollY;
             saved = Object.fromEntries(properties.map(key => [key, document.body.style[key]]));
             const scrollbar = innerWidth - document.documentElement.clientWidth;
@@ -43,11 +44,12 @@ export function createModal(dialog, opener, duration = 220) {
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
     dialog.addEventListener('click', event => {
         if (event.target === dialog) close();
-        if (event.target instanceof Element && event.target.closest('a[href]')) close(true, false);
+        if (event.target instanceof Element && event.target.closest('a[href]:not([href^="#"])')) close(true, false);
     });
     dialog.addEventListener('keydown', event => {
+        if (event.key === 'Escape') { event.preventDefault(); close(); return; }
         if (event.key !== 'Tab') return;
-        const controls = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled)')].filter(el => el.getClientRects().length);
+        const controls = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')].filter(el => el.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
         if (first && event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
         else if (last && !event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}
