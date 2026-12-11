@@ -79,5 +79,31 @@ try {
     $schemas=[];
     foreach ((new DOMXPath($unsafeDoc))->query('//script[@type="application/ld+json"]') as $node) $schemas[]=json_decode($node->textContent,true,flags:JSON_THROW_ON_ERROR);
     $check(count($schemas)===2 && $schemas[1]['itemListElement'][3]['name']===$data['posts'][0]['h1'], 'escaped breadcrumb title round trips through JSON');
+    // Validate the same HTTP response checker with known-good and broken HTML.
+    $stagingOrigin='https://denors.site-laboratory.ru';
+    $stagingApp=new Application($root.'/resources/views',baseUrl:$stagingOrigin);
+    $validate=static function(string $html,string $path) use ($temp,$root,$stagingOrigin):array {
+        file_put_contents($temp,$html);
+        $process=proc_open([PHP_BINARY,__DIR__.'/check-blog-response.php',$temp,$stagingOrigin,$path], [1=>['pipe','w'],2=>['pipe','w']],$pipes,$root);
+        if (!is_resource($process)) throw new RuntimeException('Unable to run HTTP response validator.');
+        $stdout=stream_get_contents($pipes[1]);$stderr=stream_get_contents($pipes[2]);
+        fclose($pipes[1]);fclose($pipes[2]);
+        return [proc_close($process),$stdout.$stderr];
+    };
+    foreach ($catalog->paths() as $path) {
+        [$status,$message]=$validate($stagingApp->handle('GET',$path)->body,$path);
+        $check($status===0 && str_contains($message,'PASS:'), 'HTTP validator accepts current blog HTML');
+    }
+    $validIndex=$stagingApp->handle('GET','/blog/')->body;
+    $missingBreadcrumb=preg_replace('~<script type="application/ld\+json">.*?</script>~s','',$validIndex);
+    [$status,$message]=$validate($missingBreadcrumb,'/blog/');
+    $check($status!==0 && str_contains($message,'BreadcrumbList'), 'HTTP validator rejects missing schema');
+    [$status,$message]=$validate(str_replace('rel="canonical" href="'.$stagingOrigin,'rel="canonical" href="https://wrong.example',$validIndex),'/blog/');
+    $check($status!==0 && str_contains($message,'canonical'), 'HTTP validator rejects wrong canonical origin');
+    $validArticle=$stagingApp->handle('GET',$post['path'])->body;
+    [$status,$message]=$validate(str_replace('"item":"'.$stagingOrigin.$catalog->categories[$post['category_slug']]['path'].'"','"item":"'.$stagingOrigin.'/blog/wrong/"',$validArticle),$post['path']);
+    $check($status!==0 && str_contains($message,'category'), 'HTTP validator rejects wrong breadcrumb category');
+    [$status,$message]=$validate(str_replace('"datePublished":"'.$post['published_at'].'"','"datePublished":"2000-01-01"',$validArticle),$post['path']);
+    $check($status!==0 && str_contains($message,'publication date'), 'HTTP validator rejects stale article metadata');
 } finally { unlink($temp); }
 echo "PASS: $checks blog/content/redirect/SEO/pagination checks.\n";
