@@ -1,6 +1,16 @@
 <?php
 $post = $data['post'] ?? null;
 $category = $data['category'];
+$breadcrumbs = [
+    ['name'=>'Главная', 'item'=>$data['homeUrl']],
+    ['name'=>'Блог', 'item'=>$data['blogUrl']],
+];
+if ($category) $breadcrumbs[] = ['name'=>$category['name'], 'item'=>$data['categoryUrl']];
+if ($post) $breadcrumbs[] = ['name'=>$post['h1'], 'item'=>$data['canonical']];
+$breadcrumbItems = [];
+foreach ($breadcrumbs as $index=>$breadcrumb) {
+    $breadcrumbItems[] = ['@type'=>'ListItem', 'position'=>$index+1]+$breadcrumb;
+}
 ?>
 <!doctype html>
 <html lang="ru">
@@ -24,6 +34,7 @@ $category = $data['category'];
     <meta name="twitter:image" content="<?= $escape($data['imageUrl']) ?>">
     <script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'BlogPosting','headline'=>$post['h1'],'datePublished'=>$post['published_at'],'mainEntityOfPage'=>$data['canonical'],'url'=>$data['canonical'],'image'=>$data['imageUrl']], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
     <?php endif; ?>
+    <script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'BreadcrumbList','itemListElement'=>$breadcrumbItems], JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script>
     <?php require dirname(__DIR__).'/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/blog.css?v=day14">
 </head>

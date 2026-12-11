@@ -30,6 +30,16 @@ foreach (['https://denors.site-laboratory.ru','https://denors.ru'] as $origin) {
         $check($x->query('//link[@rel="canonical"]')->item(0)->getAttribute('href')===$origin.$path, 'canonical origin and exact path');
         $check($app->handle('HEAD',$path)->status===200 && $app->handle('POST',$path)->status===405, 'HEAD/POST contract');
         $check(str_contains($response->headers['X-Robots-Tag'],'noindex'), 'staging noindex');
+        $breadcrumbs=[];
+        foreach ($x->query('//script[@type="application/ld+json"]') as $script) {
+            $schema=json_decode($script->textContent,true,flags:JSON_THROW_ON_ERROR);
+            if (($schema['@type']??'')==='BreadcrumbList') $breadcrumbs[]=$schema;
+        }
+        $check(count($breadcrumbs)===1, 'one BreadcrumbList per blog page');
+        $items=$breadcrumbs[0]['itemListElement'];
+        $expectedCount=$path==='/blog/'?2:($path===$post['path']?4:3);
+        $check(count($items)===$expectedCount && array_column($items,'position')===range(1,$expectedCount), 'breadcrumb hierarchy and positions');
+        $check($items[0]['item']===$origin && $items[1]['item']===$origin.'/blog/' && $items[$expectedCount-1]['item']===$origin.$path, 'breadcrumb origins and current URL');
         if ($origin==='https://denors.ru') $check(!str_contains($response->body,'denors.site-laboratory.ru'), 'technical host absent');
         if ($path===$post['path']) {
             $check($x->query('//h1')->item(0)->textContent===$post['h1'], 'original H1');
@@ -54,7 +64,7 @@ $temp=tempnam(sys_get_temp_dir(),'denors-blog-');
 try {
     $data=json_decode(file_get_contents($root.'/resources/content/blog.json'),true,flags:JSON_THROW_ON_ERROR);
     $data['posts']=[];
-    for ($i=1;$i<=13;$i++) {$item=$post;$item['slug']='fixture-'.$i;$item['path']='/blog/'.$item['category_slug'].'/'.$item['slug'].'/';$item['h1']='<img src=x onerror=alert(1)> '.$i;$data['posts'][]=$item;}
+    for ($i=1;$i<=13;$i++) {$item=$post;$item['slug']='fixture-'.$i;$item['path']='/blog/'.$item['category_slug'].'/'.$item['slug'].'/';$item['h1']='</script><img src=x onerror=alert(1)> '.$i;$data['posts'][]=$item;}
     file_put_contents($temp,json_encode($data,JSON_THROW_ON_ERROR));
     $controller=new BlogController(new View($root.'/resources/views'),new SiteUrl('https://denors.ru'),new BlogCatalog($temp));
     $first=$controller->listing(null,'/blog/');$second=$controller->listing(null,'/blog/?page=2');
@@ -63,5 +73,11 @@ try {
     $check(str_contains($second->body,'rel="canonical" href="https://denors.ru/blog/?page=2"'), 'page 2 canonical');
     $check(str_contains($first->body,'&lt;img') && !str_contains($first->body,'<img src=x'), 'text XSS escaped');
     $check($controller->listing(null,'/blog/?page=3')->status===404, 'out of range is 404');
+    $unsafeArticle=$controller->article($data['posts'][0]['path']);
+    $check(!str_contains($unsafeArticle->body,'</script><img src=x'), 'JSON-LD cannot break out of script');
+    $unsafeDoc=new DOMDocument(); @$unsafeDoc->loadHTML('<?xml encoding="UTF-8">'.$unsafeArticle->body);
+    $schemas=[];
+    foreach ((new DOMXPath($unsafeDoc))->query('//script[@type="application/ld+json"]') as $node) $schemas[]=json_decode($node->textContent,true,flags:JSON_THROW_ON_ERROR);
+    $check(count($schemas)===2 && $schemas[1]['itemListElement'][3]['name']===$data['posts'][0]['h1'], 'escaped breadcrumb title round trips through JSON');
 } finally { unlink($temp); }
 echo "PASS: $checks blog/content/redirect/SEO/pagination checks.\n";

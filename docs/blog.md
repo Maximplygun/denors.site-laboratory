@@ -131,3 +131,13 @@ Console без ошибок. Политика и доставка пока 404 �
   information-pages-content-pending.csv — решения и актуальные остатки.
 - README.md, docs/project-spec.md, docs/roadmap.md, docs/information-pages.md,
   docs/seo-url-audit.md, docs/blog.md — требования, статус и инструкция.
+
+
+## Дополнение MASTER и текущий День 14 — 11.12.2026
+
+Владелец повторно сохранил новую структуру блога как исключение из общего
+требования неизменности URL. Маршруты и 29 редиректов не менялись. В рамках
+текущего дня добавлен BreadcrumbList на выдачу/категорию/статью (2/3/4 элемента)
+рядом с BlogPosting, с origin из APP_URL. Новые тесты подтверждают иерархию,
+позиции и отсутствие технического домена. 403 blog checks и 140 information — PASS.
+UI/контент/JS/CSS не изменялись. [Общая матрица корректировок](requirements-update-2026.md).

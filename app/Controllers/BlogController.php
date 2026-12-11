@@ -27,6 +27,8 @@ final readonly class BlogController
             'canonical'=>$this->siteUrl->absolute($basePath).($page>1?'?page='.$page:''), 'category'=>$category,
             'categories'=>$this->catalog->categories, 'posts'=>array_slice($posts,($page-1)*12,12),
             'currentPage'=>$page, 'totalPages'=>$totalPages, 'basePath'=>$basePath,
+            'homeUrl'=>$this->siteUrl->origin, 'blogUrl'=>$this->siteUrl->absolute('/blog/'),
+            'categoryUrl'=>$category===null?null:$this->siteUrl->absolute($category['path']),
         ]));
     }
 
@@ -37,6 +39,8 @@ final readonly class BlogController
             'mode'=>'article', 'heading'=>$post['h1'], 'title'=>$post['title'],
             'canonical'=>$this->siteUrl->absolute($path), 'category'=>$this->catalog->categories[$post['category_slug']],
             'post'=>$post, 'imageUrl'=>$this->siteUrl->absolute($post['image']),
+            'homeUrl'=>$this->siteUrl->origin, 'blogUrl'=>$this->siteUrl->absolute('/blog/'),
+            'categoryUrl'=>$this->siteUrl->absolute($this->catalog->categories[$post['category_slug']]['path']),
         ]));
     }
 }
