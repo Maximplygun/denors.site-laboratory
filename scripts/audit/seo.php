@@ -14,6 +14,8 @@ foreach(require $root.'/config/information-pages.php' as $page){
     $paths[]=$page->originalPath;
     if($page->contentPending)$contentPending[]=$page->originalPath;
 }
+$blog=new \Denors\Content\BlogCatalog($root.'/resources/content/blog.json');
+foreach($blog->paths() as $path)$paths[]=$path;
 foreach($repo->categories() as $c)if(!empty($c['original_path']))$paths[]=$c['original_path'];
 if(count($paths)!==count(array_unique($paths)))throw new RuntimeException('Duplicate published paths.');
 $errors=[];$checks=0;$targets=[];$assets=[];$canonicals=[];
@@ -43,7 +45,7 @@ foreach($paths as $path){
 foreach(array_keys($targets) as $path){if(!in_array($path,$paths,true)&&$app->handle('GET',$path)->status!==200)$errors[]=['path'=>$path,'issue'=>'internal 404'];++$checks;}
 foreach(array_keys($assets) as $path){if(!is_file($root.'/public'.rawurldecode($path)))$errors[]=['path'=>$path,'issue'=>'missing asset'];++$checks;}
 if(count(array_unique($canonicals))!==count($paths))$errors[]=['issue'=>'canonical collision'];++$checks;
-$redirects=require $root.'/config/legacy-redirects.php';
+$redirects=(require $root.'/config/legacy-redirects.php')+(require $root.'/config/blog-redirects.php');
 foreach($redirects as $source=>$target){
     $response=$app->handle('GET',$source);
     if($response->status!==301 || ($response->headers['Location']??'')!==$target || $app->handle('GET',$target)->status!==200 || isset($redirects[$target]))$errors[]=['path'=>$source,'issue'=>'historical redirect missing/chained'];++$checks;

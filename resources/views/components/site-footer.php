@@ -7,6 +7,7 @@
             <nav class="site-footer__nav" aria-label="Навигация в подвале">
                 <a href="/">На главную</a>
                 <?php foreach ($data['informationPages'] ?? [] as $informationPage): ?>
+                <?php if ($informationPage->originalPath === '/contacts/'): ?><a href="/blog/">Блог</a><?php endif; ?>
                 <a href="<?= $escape($informationPage->originalPath) ?>"><?= $escape($informationPage->h1) ?></a>
                 <?php endforeach; ?>
                 <a href="#main">К содержимому</a>

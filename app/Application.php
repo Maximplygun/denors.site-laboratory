@@ -26,6 +26,22 @@ final readonly class Application
                 $this->view->render('pages/information', ['page'=>$page, 'siteUrl'=>$siteUrl])
             ));
         }
+        $blogCatalog = new \Denors\Content\BlogCatalog(dirname(__DIR__).'/resources/content/blog.json');
+        $blog = new \Denors\Controllers\BlogController($this->view, $siteUrl, $blogCatalog);
+        $this->router->add('GET', '/blog/', fn(string $uri): Response => $blog->listing(null,$uri));
+        foreach ($blogCatalog->categories as $category) {
+            $slug = $category['slug'];
+            $this->router->add('GET', $category['path'], fn(string $uri): Response => $blog->listing($slug,$uri));
+        }
+        foreach ($blogCatalog->posts as $path=>$post) {
+            $this->router->add('GET', $path, fn(): Response => $blog->article($path));
+        }
+        foreach (require dirname(__DIR__).'/config/blog-redirects.php' as $source=>$target) {
+            $this->router->add('GET', $source, static function(string $uri) use ($target): Response {
+                $query = explode('?', $uri, 2)[1]??'';
+                return new Response('', 301, ['Location'=>$target.($query===''?'':'?'.$query)]);
+            });
+        }
         if ($products !== null) {
             $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl);
             $this->router->add('GET','/shop/',$catalog(...));

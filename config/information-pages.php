@@ -9,6 +9,5 @@ return [
     new InformationPage('/about_us/', 'О компании — Денорс', 'О компании', [], contentPending: true),
     new InformationPage('/reviews/', 'Отзывы — Денорс', 'Отзывы', [], contentPending: true),
     new InformationPage('/akczii-i-skidki/', 'Акции и скидки — Денорс', 'Акции и скидки', [], contentPending: true),
-    new InformationPage('/blog/', 'Блог — Денорс', 'Блог', [], contentPending: true),
     new InformationPage('/contacts/', 'Контакты — Денорс', 'Контакты', [], contentPending: true),
 ];

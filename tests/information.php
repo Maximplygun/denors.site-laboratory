@@ -68,7 +68,7 @@ while (($row = fgetcsv($handle, escape: '')) !== false) {
     $check($response->status === 404 && !isset($response->headers['Location']), 'deferred URL not published/redirected');
 }
 fclose($handle);
-$check(count(file(dirname(__DIR__).'/docs/audit/seo-live-pages-not-imported.csv')) === 32, '31 remaining deferred URLs');
+$check(count(file(dirname(__DIR__).'/docs/audit/seo-live-pages-not-imported.csv')) === 3, 'two retained pages: privacy and delivery');
 $expectedPages = ['/about_us/'=>'О компании','/reviews/'=>'Отзывы','/akczii-i-skidki/'=>'Акции и скидки','/blog/'=>'Блог','/contacts/'=>'Контакты'];
 foreach (['https://denors.site-laboratory.ru','https://denors.ru'] as $origin) {
     $siteApp = new \Denors\Application(dirname(__DIR__).'/resources/views', baseUrl: $origin);
@@ -78,7 +78,7 @@ foreach (['https://denors.site-laboratory.ru','https://denors.ru'] as $origin) {
         $pageDoc = new DOMDocument(); @$pageDoc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
         $pageXpath = new DOMXPath($pageDoc);
         $check($pageXpath->query('//h1')->length===1 && $pageXpath->query('//h1')->item(0)->textContent===$heading, 'approved H1');
-        $check($pageXpath->query('//article//section')->length===0 && $pageXpath->query('//article//p')->length===0, 'heading only, no invented copy');
+        $check($path==='/blog/' || ($pageXpath->query('//article//section')->length===0 && $pageXpath->query('//article//p')->length===0), 'heading only except implemented blog');
         $check($pageXpath->query('//link[@rel="canonical"]')->length===1 && $pageXpath->query('//link[@rel="canonical"]')->item(0)->getAttribute('href')===$origin.$path, 'one exact canonical using configured origin');
         $check($pageXpath->query('//meta[@property="og:url"]')->item(0)->getAttribute('content')===$origin.$path, 'OG uses configured origin');
         $check($siteApp->handle('HEAD',$path)->status===200 && $siteApp->handle('POST',$path)->status===405, 'HEAD and method contract');
