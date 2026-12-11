@@ -11,10 +11,11 @@ if (dialog && typeof dialog.showModal === 'function') {
     });
     let busy = false, uncertain = false, savedDraft = [];
     const money = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(value / 100);
-    const draft = () => [...host.querySelectorAll('[data-estimate-submit] input:not([type="hidden"]), [data-estimate-submit] textarea, [data-estimate-submit] select')].map(el => ({name: el.name, value: el.value, checked: el.checked, type: el.type}));
+    const formFields = () => [...(host.querySelector('[data-estimate-submit]')?.elements || [])].filter(el => el.name && el.type !== 'hidden');
+    const draft = () => formFields().map(el => ({name: el.name, value: el.value, checked: el.checked, type: el.type}));
     const restore = values => {
         for (const saved of values) {
-            const fields = [...host.querySelectorAll('[data-estimate-submit] [name]')].filter(el => el.name === saved.name);
+            const fields = formFields().filter(el => el.name === saved.name);
             for (const el of fields) {
                 if (['checkbox', 'radio'].includes(saved.type)) { if (el.value === saved.value) el.checked = saved.checked; }
                 else {
@@ -79,7 +80,19 @@ if (dialog && typeof dialog.showModal === 'function') {
     };
     window.visualViewport?.addEventListener('resize', viewport);
     window.visualViewport?.addEventListener('scroll', viewport);
-    function open(trigger) { modal.open(trigger); viewport(); }
+    function openEstimateModal(trigger) { modal.open(trigger); viewport(); }
+    async function addProductToEstimate(form, trigger) {
+        if (busy) return;
+        const data = new FormData(form);
+        data.set('quantity', '1');
+        trigger.disabled = true;
+        openEstimateModal(trigger);
+        try { await request(data); } finally {
+            trigger.disabled = false;
+            if (!dialog.open && document.activeElement === document.body) trigger.focus({ preventScroll: true });
+        }
+    }
+    function updateEstimateQuantity(form, focusId) { return request(new FormData(form), focusId); }
     function recalculate() {
         let total = 0, known = false;
         for (const row of host.querySelectorAll('[data-estimate-item]')) {
@@ -96,7 +109,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     document.addEventListener('click', event => {
         const link = event.target.closest('a[href="/estimate/"]');
         if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
-        event.preventDefault(); open(link); request();
+        event.preventDefault(); openEstimateModal(link); request();
     });
     document.addEventListener('submit', event => {
         const form = event.target;
@@ -108,9 +121,9 @@ if (dialog && typeof dialog.showModal === 'function') {
         event.preventDefault();
         if (busy) return;
         if (uncertain && inside && form.hasAttribute('data-estimate-change')) { request(); return; }
-        const data = new FormData(form);
-        if (isAdd) open(button);
-        request(data, inside ? document.activeElement?.id : null);
+        if (isAdd) { addProductToEstimate(form, button); return; }
+        if (form.querySelector('[name="action"]')?.value === 'update') updateEstimateQuantity(form, document.activeElement?.id);
+        else request(new FormData(form), document.activeElement?.id);
     });
     host.addEventListener('click', event => {
         const button = event.target.closest('[data-step]');

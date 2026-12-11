@@ -13,10 +13,10 @@ final readonly class Application
     private Router $router;
     private View $view;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true)
     {
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
-        $this->view = new View($viewDirectory, ['catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$informationPages,'contactChannels'=>$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $this->view = new View($viewDirectory, ['estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$informationPages,'contactChannels'=>$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         $home = new HomeController($this->view,$siteUrl);

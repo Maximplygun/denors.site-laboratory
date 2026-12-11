@@ -6,4 +6,4 @@
 <link rel="stylesheet" href="/assets/css/mobile-navigation.css?v=offcanvas1">
 
 <link rel="stylesheet" href="/assets/css/mobile-bar.css?v=day15">
-<?php if ($data['estimatesEnabled']??false): ?><link rel="stylesheet" href="/assets/css/estimate-modal.css?v=estimate-modal1"><?php endif; ?>
+<?php if ($data['estimatesEnabled']??false): ?><link rel="stylesheet" href="/assets/css/estimate-modal.css?v=estimate-responsive2"><?php endif; ?>

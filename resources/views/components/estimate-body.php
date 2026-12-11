@@ -16,8 +16,9 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
     </div>
 <?php else: ?>
     <div class="estimate-content__scroll">
-        <p class="estimate-content__notice">Тестовый режим: смета сохраняется без отправки менеджеру. Используйте тестовые контакты. Смета и корзина независимы.</p>
+        <?php if ($data['estimateTestMode']??true): ?><p class="estimate-content__notice">Тестовый режим — заявка не отправляется менеджеру.<span> Используйте тестовые контакты.</span></p><?php endif; ?>
         <?php require __DIR__.'/form-errors.php'; ?>
+        <div class="estimate-content__columns">
         <section class="estimate-content__section" aria-labelledby="estimate-equipment-title">
             <h2 id="estimate-equipment-title">Оборудование и услуги</h2>
             <?php if ($data['items']===[]): ?><p>Смета пока пуста.</p><a class="button" href="/shop/">Выбрать оборудование</a>
@@ -49,13 +50,15 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
             </ul>
             <a href="/shop/">Добавить оборудование</a>
             <?php endif; ?>
+            <?php if ($data['items']!==[]&&!$data['blocked']): ?>
+            <fieldset class="estimate-content__section estimate-services"><legend>Дополнительные услуги</legend>
+                <?php foreach ($data['services'] as $id=>$service): ?><label class="check"><input type="checkbox" name="services[]" form="estimate-request" value="<?= $escape($id) ?>" <?= is_array($values['services']??null)&&in_array($id,$values['services'],true)?'checked':'' ?>><span><?= $escape($service['name']) ?><small>Стоимость рассчитывается индивидуально</small></span></label><?php endforeach; ?>
+            </fieldset>
+            <?php endif; ?>
         </section>
         <?php if ($data['items']!==[]&&!$data['blocked']): ?>
         <form action="/estimate/" method="post" class="estimate-form" id="estimate-request" data-estimate-submit>
             <input type="hidden" name="action" value="submit"><input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="submission_key" value="<?= $escape($data['submission_key']) ?>"><input type="hidden" name="snapshot" value="<?= $escape($data['snapshot']) ?>">
-            <fieldset class="estimate-content__section estimate-services"><legend>Дополнительные услуги</legend>
-                <?php foreach ($data['services'] as $id=>$service): ?><label class="check"><input type="checkbox" name="services[]" value="<?= $escape($id) ?>" <?= is_array($values['services']??null)&&in_array($id,$values['services'],true)?'checked':'' ?>><span><?= $escape($service['name']) ?><small>Стоимость рассчитывается индивидуально</small></span></label><?php endforeach; ?>
-            </fieldset>
             <section class="estimate-content__section" aria-labelledby="estimate-object-title">
                 <h2 id="estimate-object-title">Информация об объекте</h2>
                 <div class="field"><label for="estimate-object_type">Тип объекта</label>
@@ -72,6 +75,7 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
             <section class="estimate-content__section estimate-contacts" aria-labelledby="estimate-contact-title"><h2 id="estimate-contact-title">Контактные данные</h2><?php require __DIR__.'/customer-fields.php'; ?></section>
         </form>
         <?php elseif($data['blocked']): ?><p class="commerce__error">Удалите недоступные товары перед сохранением сметы.</p><?php endif; ?>
+        </div>
     </div>
     <div class="estimate-content__footer">
         <div><strong data-estimate-total aria-live="polite">Оборудование: <?= $data['known_total_kopecks']===null?'цена уточняется':$escape(Cart::money($data['known_total_kopecks'])) ?></strong><small>Услуги рассчитываются отдельно<?= $data['price_pending']?'. Есть товары без цены':'' ?></small></div>

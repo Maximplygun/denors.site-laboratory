@@ -25,4 +25,4 @@ $commerce=$pdo && $environment->get('COMMERCE_ENABLED','0')==='1'
     ? new \Denors\Commerce\CartFlow($session,new \Denors\Commerce\OrderRepository($pdo)) : null;
 $estimates=$pdo && $environment->get('ESTIMATES_ENABLED','0')==='1'
     ? new \Denors\Estimate\EstimateFlow($session,new \Denors\Estimate\EstimateRepository($pdo),require $root.'/config/estimate-services.php') : null;
-return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment));
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment),estimateTestMode:in_array($settings['environment'],['local','staging'],true));

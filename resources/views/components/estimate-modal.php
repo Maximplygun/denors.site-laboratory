@@ -4,5 +4,5 @@
     <p class="estimate-modal__status" data-estimate-status role="status" tabindex="-1"></p>
     <div class="estimate-modal__body" data-estimate-host></div>
 </dialog>
-<script type="module" src="/assets/js/estimate-modal.js?v=estimate-modal1"></script>
+<script type="module" src="/assets/js/estimate-modal.js?v=estimate-responsive2"></script>
 <?php endif; ?>

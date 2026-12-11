@@ -25,9 +25,13 @@ final readonly class EstimateFlow
         $id=Cart::productId($post['product_id']??null);$items=$this->selection();$action=$post['action']??'';
         if($action==='remove')unset($items[$id]);
         elseif(in_array($action,['add','update'],true)){
-            $quantity=Cart::quantity($post['quantity']??null);$item=$this->repository->items([$id=>$quantity])[0];
+            $quantity=Cart::quantity($post['quantity']??null);
+            // Product CTA means ensure one position exists, never increment it.
+            if($action==='add')$quantity=$items[$id]??1;
+            $item=$this->repository->items([$id=>$quantity])[0];
             if(in_array($item['stock_status'],['missing','outofstock'],true))throw new \InvalidArgumentException('Товар сейчас недоступен.');
-            $items=Cart::update($items,$id,$quantity,$action==='add');
+            if($action==='add'&&isset($items[$id]))return;
+            $items=Cart::update($items,$id,$quantity,false);
         }else throw new \InvalidArgumentException('Некорректное действие со сметой.');
         $this->session->set('estimate_items',$items);$this->session->set('estimate_key',null);$this->session->set('estimate_signature',null);
     }

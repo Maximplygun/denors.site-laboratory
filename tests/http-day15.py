@@ -46,6 +46,7 @@ code, headers, _ = request('/cart/', {'csrf': csrf, 'action': 'add', 'product_id
 check(code == 303 and headers['Location'] == '/cart/', 'cart POST/redirect')
 code, headers, _ = request('/estimate/', {'csrf': csrf, 'action': 'add', 'product_id': product, 'quantity': '3'})
 check(code == 303 and headers['Location'] == '/estimate/', 'estimate POST/redirect')
+request('/estimate/', {'csrf': csrf, 'action': 'update', 'product_id': product, 'quantity': '3'})
 _, _, cart = request('/cart/')
 check('name="quantity" value="2"' in cart, 'estimate did not change cart')
 _, _, estimate = request('/estimate/')
