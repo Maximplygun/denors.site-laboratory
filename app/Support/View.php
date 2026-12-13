@@ -14,6 +14,8 @@ final readonly class View
     public function render(string $template, array $data = []): string
     {
         $data += $this->sharedData;
+        $adminPage=in_array($template,['pages/admin','pages/admin-catalog','pages/admin-content','pages/admin-requests','pages/admin-seo'],true);
+        if($adminPage)$data=($data['adminUi']??new \Denors\Admin\AdminUi())->prepare($data);
         // Only internal template identifiers; user input must never select a file.
         if (!preg_match('/\A[a-zA-Z0-9_-]+(?:\/[a-zA-Z0-9_-]+)*\z/', $template)) {
             throw new InvalidArgumentException('Invalid template name.');
@@ -27,9 +29,10 @@ final readonly class View
         try {
             // Data stays in one array, never extracted into local variables.
             require $file;
-            return (string) ob_get_contents();
+            $html=(string)ob_get_contents();
         } finally {
             ob_end_clean();
         }
+        return $adminPage?$this->render('layouts/admin',['adminContent'=>$html]+$data):$html;
     }
 }

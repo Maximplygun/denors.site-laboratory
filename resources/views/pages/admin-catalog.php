@@ -6,15 +6,14 @@ $errorText=static fn(string $key):string=>isset($errors[$key])?'<p class="error"
 $labels=['name'=>'Название','sku'=>'Артикул','h1'=>'H1','price'=>'Цена','stock_status'=>'Наличие','categories'=>'Категории','manufacturer_id'=>'Производитель','description_text'=>'Описание','specifications_text'=>'Характеристики','parent_key'=>'Родитель','version'=>'Версия формы'];
 $titles=['products'=>'Товары','categories'=>'Категории','manufacturers'=>'Производители'];
 ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title><?= $escape($titles[$section]) ?> — Администрирование Денорс</title><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/assets/css/admin.css?v=day17"></head>
-<body><main class="admin admin--catalog"><h1><?= $escape($titles[$section]) ?></h1><?php require dirname(__DIR__).'/components/admin-nav.php'; ?>
+<h1><?= $escape($titles[$section]) ?></h1>
 <?php if($data['denied']??false): ?><p role="alert">Доступ запрещён.</p><?php endif; ?>
 <?php if($data['error']??null): ?><div class="error" role="alert" tabindex="-1" autofocus><p><?= $escape($data['error']) ?></p><?php foreach($errors as $label=>$message): ?><p><?= $escape(($labels[$label]??$label).': '.$message) ?></p><?php endforeach; ?></div><?php endif; ?>
 <?php if(!($data['denied']??false)&&(!isset($data['error'])||isset($data['manufacturers']))): ?>
 <p>Правки сохраняются отдельно от CSV-импорта. Source ID и URL неизменны. <?= $data['canWrite']?'Сохраняются только отличия от импорта.':'У вашей роли только просмотр.' ?></p>
 <?php if($section==='products'&&$row===null): ?>
 <form action="/admin/products/" method="get"><label for="catalog-query">Название, артикул, ID или производитель</label><input id="catalog-query" name="q" maxlength="120" value="<?= $escape($data['q']) ?>"><button>Найти</button></form><p>Найдено: <?= (int)$data['total'] ?></p>
-<div class="events"><table><caption>Товары, страница <?= (int)$data['page'] ?> из <?= (int)$data['pages'] ?></caption><thead><tr><th>ID / артикул</th><th>Товар</th><th>Цена</th></tr></thead><tbody><?php foreach($data['products'] as $p): ?><tr><td><?= (int)$p['source_id'] ?><br><?= $escape($p['sku']) ?></td><td><a href="/admin/products/?id=<?= (int)$p['source_id'] ?>"><?= $escape($p['name']) ?></a></td><td><?= $p['price_kopecks']===null?'Без цены':$escape(\Denors\Commerce\Cart::money((int)$p['price_kopecks'])) ?></td></tr><?php endforeach; ?></tbody></table></div>
+<div class="events"><table><caption>Товары, страница <?= (int)$data['page'] ?> из <?= (int)$data['pages'] ?></caption><thead><tr><th>ID / артикул</th><th>Товар</th><th>Цена</th></tr></thead><tbody><?php foreach($data['products'] as $p): ?><tr><td><?= (int)$p['source_id'] ?><br><?= $escape($p['sku']) ?></td><td><div class="admin-product-cell"><img src="<?= $escape($data['adminProductImages'][$p['source_id']]??'/assets/images/admin-product-placeholder.svg') ?>" alt="" width="44" height="44" loading="lazy"><a href="/admin/products/?id=<?= (int)$p['source_id'] ?>"><?= $escape($p['name']) ?></a></div></td><td><?= $p['price_kopecks']===null?'Без цены':$escape(\Denors\Commerce\Cart::money((int)$p['price_kopecks'])) ?></td></tr><?php endforeach; ?></tbody></table></div>
 <nav aria-label="Страницы каталога"><?php for($p=1;$p<=$data['pages'];$p++): ?><a href="/admin/products/?<?= $escape(http_build_query(['q'=>$data['q'],'page'=>$p])) ?>" <?= $p===$data['page']?'aria-current="page"':'' ?>><?= $p ?></a><?php endfor; ?></nav>
 <?php elseif($section==='categories'&&$row===null): ?>
 <div class="events"><table><caption>Категории и подкатегории</caption><thead><tr><th>Категория</th><th>Родитель</th><th>URL</th></tr></thead><tbody><?php $names=array_column($data['categories'],'name','key'); foreach($data['categories'] as $category): ?><tr><td><a href="/admin/categories/?id=<?= $escape($category['key']) ?>"><?= $escape($category['name']) ?></a></td><td><?= $escape($names[$category['parent_key']]??'—') ?></td><td><?= $escape($category['original_path']??'Не задан импортом') ?></td></tr><?php endforeach; ?></tbody></table></div>
@@ -44,4 +43,4 @@ $titles=['products'=>'Товары','categories'=>'Категории','manufact
 <?php endif; ?>
 <?php if($data['canWrite']): ?><button>Сохранить изменения</button><?php endif; ?></fieldset></form>
 <?php endif; ?>
-<?php endif; ?><p><a href="/admin/">Вернуться в панель</a></p></main></body></html>
+<?php endif; ?><p><a href="/admin/">Вернуться в панель</a></p>

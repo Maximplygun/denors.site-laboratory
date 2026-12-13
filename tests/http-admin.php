@@ -29,7 +29,7 @@ try{
     $check($status===303&&str_contains($headers,'Location: /admin/'),'HTTP successful login');
     $check($cookie('DENORSADMIN')!==$before,'real session ID changes after login');
     $check($cookie('DENORSSESSID')===$storeCookie,'store session cookie unchanged');
-    [$status,$headers,$body]=$request('/admin/');$check($status===200&&str_contains($body,'administrator'),'server role ignores client submitted role');$adminCsrf=$token($body);
+    [$status,$headers,$body]=$request('/admin/');$check($status===200&&str_contains($body,'Администратор'),'server role ignores client submitted role');$adminCsrf=$token($body);
     $check($adminCsrf!==$loginCsrf&&str_contains($headers,'no-store')&&str_contains($headers,'noindex'),'CSRF rotation and private headers');
     [$status]=$request('/admin/security/');$check($status===200,'HTTP administrator audit');
     $pdo->exec("UPDATE denors_admin_users SET role='manager' WHERE id=".$id);

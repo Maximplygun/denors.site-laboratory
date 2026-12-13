@@ -12,12 +12,14 @@ final readonly class Application
 {
     private Router $router;
     private View $view;
+    private \Denors\Admin\AdminUi $adminUi;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null, ?\Denors\Admin\AdminOverview $adminOverview=null)
     {
+        $this->adminUi=new \Denors\Admin\AdminUi($adminOverview);
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
-        $this->view = new View($viewDirectory, ['seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $this->view = new View($viewDirectory, ['adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         if($admin!==null){
@@ -115,6 +117,7 @@ final readonly class Application
 
     public function handle(string $method, string $requestUri, array $post=[]): Response
     {
+        $this->adminUi->context($requestUri);
         $headers = [
             'Content-Type' => 'text/html; charset=UTF-8',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',

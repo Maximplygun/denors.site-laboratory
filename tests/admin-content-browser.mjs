@@ -11,8 +11,8 @@ try{
     const navigate=async path=>{await send('Page.navigate',{url:base+path});await pause(150);await until(`document.readyState==='complete'`);};
     const contentUrl=(kind,key)=>'/admin/content/?'+new URLSearchParams({type:kind,key}).toString();
     await navigate('/admin/content/');check(await evaluate(`location.pathname==='/admin/login/'`),'guest redirected');
-    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('form button').click()`);
-    await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);check(await evaluate(`!!document.querySelector('a[href="/admin/content/"]')`),'content navigation');
+    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('[data-login-submit]').click()`);
+    await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);check(await evaluate(`!!document.querySelector('a[href="/admin/content/?type=page"]')`),'content navigation');
     await navigate(contentUrl('page',fixture.pageKey));
     const title='Текст браузера '+fixture.run;
     await evaluate(`document.querySelector('#content-title').value=${JSON.stringify(title)};document.querySelector('#content-h1').value=${JSON.stringify(title)};document.querySelector('#content-body_text').value=${JSON.stringify('## Раздел\n\n'+title+' <script>bad()</script>')};document.querySelector('button[value="save_draft"]').click()`);

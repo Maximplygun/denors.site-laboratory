@@ -12,7 +12,7 @@ try{
     const role=name=>{if(spawnSync('php',['tests/admin-seo-fixture.php','role',file,name],{windowsHide:true}).status!==0)throw new Error('Cannot change fixture role.');};
     const card='/admin/seo/?key='+fixture.key,title='SEO браузер '+fixture.run;
     await navigate(card);check(await evaluate(`location.pathname==='/admin/login/'`),'guest redirected');
-    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('form button').click()`);
+    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('[data-login-submit]').click()`);
     await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);check(await evaluate(`!!document.querySelector('a[href="/admin/seo/"]')`),'SEO navigation');
     await navigate(card);await evaluate(`document.querySelector('#seo-title').value=${JSON.stringify(title)};document.querySelector('#seo-description').value='Уникальное описание ${fixture.run}';document.querySelector('#seo-body_text').value=${JSON.stringify('## Проверка\n\nТекст '+fixture.run+' <script>bad()</script>')};document.querySelector('button[value="save_draft"]').click()`);
     await until(`document.readyState==='complete'&&document.querySelector('[name="version"]')?.value==='${fixture.version+1}'`);check(true,'native draft saved');

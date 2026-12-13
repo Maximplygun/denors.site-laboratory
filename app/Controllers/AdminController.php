@@ -7,7 +7,7 @@ use Denors\Support\View;
 
 final readonly class AdminController
 {
-    public const HEADERS=['Content-Security-Policy'=>"default-src 'self'; style-src 'self'; img-src 'self'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'X-Frame-Options'=>'DENY'];
+    public const HEADERS=['Content-Security-Policy'=>"default-src 'self'; style-src 'self'; img-src 'self'; script-src 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'X-Frame-Options'=>'DENY'];
     public function __construct(private View $view,private AdminAuth $auth,private ?\Denors\Admin\RequestDesk $desk=null){}
     private function page(array $data=[],int $status=200):Response{return new Response($this->view->render('pages/admin',$data+['csrf'=>$this->auth->token()]),$status,self::HEADERS);}
     public function login(array $post=[],bool $submitted=false):Response

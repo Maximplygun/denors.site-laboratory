@@ -3,8 +3,8 @@ use Denors\Seo\SeoRegistry;
 $entry=$data['entry']??null;$values=$data['values']??($entry['values']??[]);
 $val=static fn(string $key):string=>is_string($values[$key]??null)?$values[$key]:'';
 ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title>SEO — Денорс</title><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/assets/css/admin.css?v=day20"></head><body><main class="admin admin--catalog"><h1>SEO существующих страниц</h1>
-<?php require dirname(__DIR__).'/components/admin-nav.php'; ?>
+<h1>SEO существующих страниц</h1>
+
 <?php if(isset($data['error'])): ?><p class="error" role="alert"><?= $escape($data['error']) ?></p><?php endif; ?>
 <?php if(!empty($data['errors'])): ?><ul class="error"><?php foreach($data['errors'] as $message): ?><li><?= $escape($message) ?></li><?php endforeach; ?></ul><?php endif; ?>
 <?php if($data['denied']??false): ?><p role="alert">Доступ запрещён.</p>
@@ -25,4 +25,4 @@ $val=static fn(string $key):string=>is_string($values[$key]??null)?$values[$key]
 <form method="get" action="/admin/seo/"><label for="seo-type">Раздел</label><select id="seo-type" name="type"><option value="">Все</option><?php foreach(SeoRegistry::KINDS as $key=>$label): ?><option value="<?= $escape($key) ?>"<?= $filters['type']===$key?' selected':'' ?>><?= $escape($label) ?></option><?php endforeach; ?></select><label for="seo-q">Название или URL</label><input id="seo-q" name="q" maxlength="200" value="<?= $escape($filters['q']) ?>"><label class="content-check"><input type="checkbox" name="issues" value="1"<?= $filters['issues']==='1'?' checked':'' ?>> Только с замечаниями</label><button>Показать</button></form>
 <p>Найдено: <?= (int)$data['total'] ?> · Страница <?= $data['page'] ?></p><div class="events" role="region" aria-label="SEO страниц" tabindex="0"><table><thead><tr><th>Страница</th><th>Title</th><th>Замечания</th></tr></thead><tbody><?php foreach($data['listing'] as $row): ?><tr><td><a href="/admin/seo/?key=<?= $escape($row['key']) ?>"><?= $escape($row['label']) ?></a><br><?= $escape($row['path']) ?></td><td><?= $escape($row['effective']['title']) ?></td><td><?= $escape(implode('; ',$row['warnings'])) ?></td></tr><?php endforeach; ?></tbody></table></div>
 <nav aria-label="Страницы SEO"><?php foreach([-1=>'Назад',1=>'Далее'] as $delta=>$label): $page=$data['page']+$delta;if($page<1||($delta===1&&$data['page']*25>=$data['total']))continue; ?><a href="/admin/seo/?<?= $escape(http_build_query($filters+['page'=>$page])) ?>"><?= $escape($label) ?></a><?php endforeach; ?></nav>
-<?php endif; ?><p><a href="/">На сайт</a></p></main></body></html>
+<?php endif; ?>

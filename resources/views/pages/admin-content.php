@@ -9,8 +9,7 @@ $errorAttr=static fn(string $key):string=>isset($errors[$key])?' aria-invalid="t
 $errorText=static fn(string $key):string=>isset($errors[$key])?'<p class="error" id="content-error-'.$key.'">'.$escape($errors[$key]).'</p>':'';
 $url=static fn(array $query):string=>'/admin/content/?'.http_build_query($query);
 ?>
-<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow"><title><?= $escape($titles[$kind]) ?> — Денорс</title><link rel="stylesheet" href="/assets/css/fonts.css"><link rel="stylesheet" href="/assets/css/admin.css?v=day18"></head>
-<body><main class="admin admin--catalog"><h1><?= $escape($titles[$kind]) ?></h1><?php require dirname(__DIR__).'/components/admin-nav.php'; ?>
+<h1><?= $escape($titles[$kind]) ?></h1>
 <nav class="content-tabs" aria-label="Виды контента"><?php foreach($titles as $key=>$label): ?><a href="<?= $escape($url(['type'=>$key])) ?>" <?= $key===$kind?'aria-current="page"':'' ?>><?= $label ?></a><?php endforeach; ?></nav>
 <?php if($data['denied']??false): ?><p role="alert">Доступ запрещён.</p><?php endif; ?>
 <?php if($data['error']??null): ?><div class="error" role="alert" tabindex="-1" autofocus><p><?= $escape($data['error']) ?></p><?php foreach($errors as $key=>$message): ?><p><?= $escape(($labels[$key]??$key).': '.$message) ?></p><?php endforeach; ?></div><?php endif; ?>
@@ -55,4 +54,4 @@ $url=static fn(array $query):string=>'/admin/content/?'.http_build_query($query)
 <?php if($data['canPublish']): ?><button name="action" value="publish">Опубликовать</button><?php if($entry['record']&&$entry['record']['published_json']!==null): ?><button name="action" value="unpublish" formnovalidate><?= in_array($kind,ContentRegistry::CUSTOM,true)?'Скрыть материал':'Вернуть исходную версию сайта' ?></button><?php endif; ?><?php endif; ?>
 </fieldset></form>
 <?php endif; ?>
-<?php endif; ?><p><a href="<?= $escape($url(['type'=>$kind])) ?>">К списку</a></p></main></body></html>
+<?php endif; ?><p><a href="<?= $escape($url(['type'=>$kind])) ?>">К списку</a></p>

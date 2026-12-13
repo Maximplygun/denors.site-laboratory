@@ -24,7 +24,7 @@ try{
     await send('Runtime.enable');await send('Page.enable');
     await navigate('/admin/products/');check(await evaluate(`location.pathname==='/admin/login/'`),'guest redirected');
     // Fixture credentials stay inside this isolated browser/local process and are never logged.
-    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('form button').click()`);
+    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('[data-login-submit]').click()`);
     await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);
     check(await evaluate(`!!document.querySelector('a[href="/admin/products/"]')&&!document.querySelector('a[href="/admin/security/"]')`),'editor catalog navigation, no audit link');
     await navigate('/admin/products/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'paginated real product list');
