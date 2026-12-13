@@ -1,0 +1,55 @@
+// Real local Chromium UI test. All test edits/accounts are restored in finally.
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdir,readFile,writeFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+const base=process.argv[2]||'http://127.0.0.1:8118';
+if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base))throw new Error('Local server only.');
+const create=spawnSync('php',['tests/admin-catalog-fixture.php','create'],{encoding:'utf8',windowsHide:true});
+if(create.status!==0)throw new Error('Cannot create private local fixture.');
+const file=create.stdout.trim();const fixture=JSON.parse(await readFile(file,'utf8'));
+const profile=resolve('storage/import',`admin-catalog-browser-${Date.now()}`);await mkdir(profile,{recursive:true});
+let browser,socket,id=0,checks=0;const pending=new Map(),errors=[];
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+const check=(ok,label)=>{if(!ok)throw new Error('FAIL: '+label);checks++;};
+try{
+    browser=spawn(process.env.CHROME_BINARY||'C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless=new','--remote-debugging-port=0',`--user-data-dir=${profile}`,'--no-first-run','--disable-extensions','--disable-background-networking','about:blank'],{windowsHide:true});
+    const endpoint=await new Promise((resolve,reject)=>{let text='';const timer=setTimeout(()=>reject(new Error('Browser timeout')),15000);browser.on('error',reject);browser.stderr.on('data',chunk=>{text+=chunk;const m=text.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timer);resolve(m[1]);}});});
+    const port=new URL(endpoint).port;const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();socket=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
+    socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id){const call=pending.get(message.id);pending.delete(message.id);message.error?call.reject(new Error(message.error.message)):call.resolve(message.result);}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.text);if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error')errors.push('console error');};
+    const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});socket.send(JSON.stringify({id:key,method,params}));});
+    const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
+    const until=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await pause(50);}throw new Error('Timeout waiting for UI state.');};
+    const navigate=async path=>{await send('Page.navigate',{url:base+path});await pause(150);await until(`document.readyState==='complete'`);};
+    await send('Runtime.enable');await send('Page.enable');
+    await navigate('/admin/products/');check(await evaluate(`location.pathname==='/admin/login/'`),'guest redirected');
+    // Fixture credentials stay inside this isolated browser/local process and are never logged.
+    await evaluate(`document.querySelector('#email').value=${JSON.stringify(fixture.email)};document.querySelector('#password').value=${JSON.stringify(fixture.password)};document.querySelector('form button').click()`);
+    await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);
+    check(await evaluate(`!!document.querySelector('a[href="/admin/products/"]')&&!document.querySelector('a[href="/admin/security/"]')`),'editor catalog navigation, no audit link');
+    await navigate('/admin/products/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'paginated real product list');
+    await navigate('/admin/manufacturers/');
+    const makerName='Тест браузера '+fixture.id;
+    await evaluate(`document.querySelector('#manufacturer-new').value=${JSON.stringify(makerName)};document.querySelector('#manufacturer-new').form.requestSubmit()`);
+    await until(`document.readyState==='complete'&&[...document.querySelectorAll('input[name="name"]')].some(e=>e.value===${JSON.stringify(makerName)})`);
+    check(true,'manufacturer created via native POST');
+    await navigate('/admin/products/?id='+fixture.product.source_id);
+    const newVersion=fixture.product.version+1;
+    await evaluate(`document.querySelector('#catalog-name').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-h1').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-price').value='2345.67';document.querySelector('#catalog-specifications').value='Напряжение = 12 В';document.querySelector('#catalog-manufacturer').value=[...document.querySelector('#catalog-manufacturer').options].find(e=>e.textContent===${JSON.stringify(makerName)}).value;document.querySelector('.catalog-form').requestSubmit()`);
+    await until(`document.readyState==='complete'&&document.querySelector('.catalog-form [name="version"]')?.value==='${newVersion}'`);
+    check(await evaluate(`document.querySelector('#catalog-price').value==='2345.67'&&document.querySelector('#catalog-specifications').value==='Напряжение = 12 В'`),'native POST saved and reloaded price/specifications');
+    for(const width of [320,360,390,768,1024,1440]){
+        await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});await pause(150);
+        check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),'edit form no overflow '+width);
+        if([390,1440].includes(width)){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(resolve(profile,`edit-${width}.png`),Buffer.from(shot.data,'base64'));}
+    }
+    await navigate(fixture.product.original_path);
+    check(await evaluate(`document.querySelector('h1').textContent==='Проверка UI ${fixture.id}'&&document.body.textContent.includes(${JSON.stringify(makerName)})&&document.body.textContent.includes('12 В')`),'same original public URL displays confirmed edits');
+    await navigate('/admin/categories/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'real category hierarchy list');
+    check(errors.length===0,'no browser console errors');
+    console.log(`PASS: ${checks} Chromium catalog/role/forms/public data/layout checks. Screenshots: ${profile}`);
+}finally{
+    if(socket?.readyState===WebSocket.OPEN)socket.close();browser?.kill();
+    const cleanup=spawnSync('php',['tests/admin-catalog-fixture.php','cleanup',file],{encoding:'utf8',windowsHide:true});
+    if(cleanup.status!==0)throw new Error('Local fixture cleanup failed; private fixture file retained.');
+}

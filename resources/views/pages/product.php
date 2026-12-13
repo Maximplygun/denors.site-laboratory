@@ -37,6 +37,7 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
             <div class="product__summary stack">
                 <p class="eyebrow muted">Оборудование</p>
                 <h1><?= $escape($product->h1 ?? $product->title) ?></h1>
+                <?php if ($product->manufacturer!==null): ?><p>Производитель: <?= $escape($product->manufacturer) ?></p><?php endif; ?>
                 <?php if ($product->stockStatus !== null): ?><p><?= $escape(['instock'=>'В наличии','outofstock'=>'Нет в наличии','onbackorder'=>'Под заказ'][$product->stockStatus]) ?></p><?php endif; ?>
                 <?php if ($product->sku !== null && $product->sku !== ''): ?><p class="muted">Артикул: <?= $escape($product->sku) ?></p><?php endif; ?>
                 <div class="product__purchase stack">

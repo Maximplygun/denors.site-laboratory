@@ -9,3 +9,18 @@ a { color: #3730a3; } nav { display: flex; flex-wrap: wrap; gap: 16px; }
 .error { color: #a92332; } :focus-visible { outline: 3px solid #b45309; outline-offset: 3px; }
 .events { overflow-x: auto; } table { width: 100%; border-collapse: collapse; } td, th { text-align: left; padding: 8px; border-bottom: 1px solid #d5dce7; }
 @media(max-width: 40rem) { body { padding: 12px; } .admin { padding: 16px; margin-block: 12px; } }
+.admin--catalog { max-width: 1100px; }
+.admin--catalog nav { margin-block: 16px; }
+.admin--catalog td, .admin--catalog th { overflow-wrap: anywhere; min-width: 100px; }
+.catalog-form { max-width: 800px; }
+.catalog-form fieldset { display: grid; gap: 10px; min-width: 0; border: 1px solid #d5dce7; padding: 16px; }
+textarea, select { font: inherit; width: 100%; min-width: 0; min-height: 44px; padding: 10px; border: 1px solid #526074; border-radius: 8px; }
+textarea { resize: vertical; }
+.catalog-form input:not([type="checkbox"]) { width: 100%; }
+.catalog-memberships { max-height: 320px; overflow-y: auto; }
+.catalog-memberships label { display: flex; align-items: flex-start; gap: 10px; min-height: 44px; font-size: .875rem; }
+.catalog-memberships input { flex: 0 0 20px; width: 20px; min-height: 20px; margin-top: 3px; }
+.catalog-form fieldset:disabled { opacity: .8; }
+.catalog-form [aria-invalid="true"] { border: 2px solid #a92332; }
+.catalog-source dd { margin: 0 0 12px; white-space: pre-wrap; }
+.catalog-source dt { font-weight: 600; }

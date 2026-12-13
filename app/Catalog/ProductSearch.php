@@ -17,7 +17,7 @@ final class ProductSearch
             }
             $seen[$item->originalPath] = true;
             $product = $item->product;
-            $haystack = mb_strtolower($product->title . ' ' . ($product->sku ?? '') . ' ' . $product->description, 'UTF-8');
+            $haystack = mb_strtolower($product->title . ' ' . ($product->sku ?? '') . ' ' . $product->description.' '.($product->manufacturer??''), 'UTF-8');
             foreach ($terms as $term) {
                 if (!str_contains($haystack, $term)) continue 2;
             }

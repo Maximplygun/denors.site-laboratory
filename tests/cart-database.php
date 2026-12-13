@@ -16,8 +16,7 @@ $checks=0;$keys=[];
 $check=static function(bool $ok)use(&$checks):void{if(!$ok)throw new RuntimeException('Commerce DB assertion failed at '.($checks+1));++$checks;};
 $hash=static function()use($pdo):string{$data=[];foreach(['denors_products','denors_product_categories','denors_categories','denors_images','denors_product_images'] as $table)$data[$table]=$pdo->query('SELECT * FROM '.$table)->fetchAll(PDO::FETCH_ASSOC);return hash('sha256',serialize($data));};
 $before=$hash();$orderCount=(int)$pdo->query('SELECT COUNT(*) FROM denors_orders')->fetchColumn();
-$priced=$pdo->query("SELECT source_id,price_kopecks FROM denors_products WHERE price_kopecks IS NOT NULL AND stock_status<>'outofstock' LIMIT 1")->fetch(PDO::FETCH_ASSOC);
-$unknown=$pdo->query("SELECT source_id FROM denors_products WHERE price_kopecks IS NULL AND stock_status<>'outofstock' LIMIT 1")->fetchColumn();
+[$priced,$unknown,$out]=(require __DIR__.'/fixtures/commerce-products.php')($pdo);
 if(!$priced||!$unknown)throw new RuntimeException('Real priced and unpriced products required.');
 $id=(string)$priced['source_id'];$nullId=(string)$unknown;$csrf=$flow->token();
 $change=static fn(array $p)=>$app->handle('POST','/cart/',$p+['csrf'=>$csrf,'action'=>'add','product_id'=>$id,'quantity'=>'1']);
@@ -34,7 +33,6 @@ try{
     $check($flow->summary()['known_total_kopecks']===(int)$priced['price_kopecks']*3);
     $check($change(['product_id'=>$nullId])->status===303&&$flow->summary()['price_pending']);
     $check($change(['product_id'=>'9999999999'])->status===422);
-    $out=$pdo->query("SELECT source_id FROM denors_products WHERE stock_status='outofstock' LIMIT 1")->fetchColumn();
     if($out)$check($change(['product_id'=>(string)$out])->status===422);
     $check($change(['action'=>'update','quantity'=>'4'])->status===303&&$flow->cart()[(int)$id]===4);
     $data=$flow->checkout();$keys[]=$data['submission_key'];

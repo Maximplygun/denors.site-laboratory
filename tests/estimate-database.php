@@ -13,8 +13,7 @@ $app=new \Denors\Application($root.'/resources/views',new \Denors\Import\Product
 $checks=0;$keys=[];$check=static function(bool $ok,string $label)use(&$checks):void{if(!$ok)throw new RuntimeException('FAIL: '.$label);++$checks;};
 $hash=static function()use($pdo):string{$data=[];foreach(['denors_products','denors_categories','denors_product_categories','denors_images','denors_product_images','denors_orders'] as $table)$data[$table]=$pdo->query('SELECT * FROM '.$table)->fetchAll(PDO::FETCH_ASSOC);return hash('sha256',serialize($data));};
 $before=$hash();$count=(int)$pdo->query('SELECT COUNT(*) FROM denors_estimates')->fetchColumn();
-$priced=$pdo->query("SELECT source_id,price_kopecks,original_path FROM denors_products WHERE price_kopecks IS NOT NULL AND stock_status<>'outofstock' LIMIT 1")->fetch(PDO::FETCH_ASSOC);
-$null=$pdo->query("SELECT source_id FROM denors_products WHERE price_kopecks IS NULL AND stock_status<>'outofstock' LIMIT 1")->fetchColumn();
+[$priced,$null,$out]=(require __DIR__.'/fixtures/commerce-products.php')($pdo);
 if(!$priced||!$null)throw new RuntimeException('Real priced/unpriced products required.');
 $id=(string)$priced['source_id'];$csrf=$flow->token();
 $change=static fn(array $p)=>$app->handle('POST','/estimate/',$p+['csrf'=>$csrf,'action'=>'add','product_id'=>$id,'quantity'=>'1']);
@@ -52,7 +51,6 @@ try{
     $check($change(['product_id'=>(string)$null])->status===303&&$flow->summary()['price_pending'],'unpriced product supported');
     $check($change(['product_id'=>'9999999999'])->status===422,'missing product rejected');
     $check($change(['quantity'=>'100'])->status===422,'quantity limit');
-    $out=$pdo->query("SELECT source_id FROM denors_products WHERE stock_status='outofstock' LIMIT 1")->fetchColumn();
     if($out)$check($change(['product_id'=>(string)$out])->status===422,'unavailable product rejected');
     $data=$flow->summary();$keys[]=$data['submission_key'];
     $post=['action'=>'submit','csrf'=>$csrf,'submission_key'=>$data['submission_key'],'snapshot'=>$data['snapshot'],'name'=>'Тестовая смета','phone'=>'+70000000001','email'=>'test@example.test','comment'=>'<script>test</script>','consent'=>'1','website'=>'','object_type'=>'Тестовый объект','object_details'=>"Проверка\nПараметры",'services'=>['installation','maintenance']];

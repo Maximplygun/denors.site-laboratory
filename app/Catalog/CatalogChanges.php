@@ -1,0 +1,58 @@
+<?php
+declare(strict_types=1);
+namespace Denors\Catalog;
+use PDO;
+
+/** Manual fields supplement the import; immutable identities/URLs never enter this layer. */
+final class CatalogChanges
+{
+    public const FIELDS=[
+        'product'=>['name','sku','h1','description_text','price_kopecks','stock_status','categories','manufacturer_id','specifications'],
+        'category'=>['name','parent_key','description_text'],
+    ];
+    private ?bool $available=null;
+    private ?array $records=null;
+    private ?array $makers=null;
+    public function __construct(private readonly PDO $pdo){}
+    public function available():bool{return $this->available??=(bool)$this->pdo->query("SHOW TABLES LIKE 'denors_catalog_changes'")->fetchColumn();}
+    public function records():array
+    {
+        if($this->records!==null)return $this->records;
+        $this->records=[];
+        if($this->available())foreach($this->pdo->query('SELECT * FROM denors_catalog_changes') as $row)$this->records[$row['entity_kind'].':'.$row['entity_key']]=$row;
+        return $this->records;
+    }
+    public function record(string $kind,string $key,bool $lock=false):?array
+    {
+        if(!$this->available())return null;
+        if(!$lock&&$this->records!==null)return $this->records[$kind.':'.$key]??null;
+        $q=$this->pdo->prepare('SELECT * FROM denors_catalog_changes WHERE entity_kind=? AND entity_key=?'.($lock?' FOR UPDATE':''));$q->execute([$kind,$key]);return $q->fetch(PDO::FETCH_ASSOC)?:null;
+    }
+    public function apply(string $kind,string $key,array $base,bool $lock=false):array
+    {
+        $record=$this->record($kind,$key,$lock);
+        if(!$record)return $base;
+        $fields=json_decode($record['fields_json'],true,flags:JSON_THROW_ON_ERROR);
+        return array_replace($base,array_intersect_key($fields,array_flip(self::FIELDS[$kind]??[])));
+    }
+    public function manufacturers():array
+    {
+        return $this->makers??=($this->available()?$this->pdo->query('SELECT id,name,version FROM denors_manufacturers ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC):[]);
+    }
+    public function manufacturerName(mixed $id):?string
+    {
+        if($id===null)return null;foreach($this->manufacturers() as $row)if((int)$row['id']===$id)return $row['name'];return null;
+    }
+    public function productIdsForCategories(array $keys):array
+    {
+        $q=$this->pdo->prepare('SELECT DISTINCT source_id FROM denors_product_categories WHERE category_key IN ('.implode(',',array_fill(0,count($keys),'?')).')');$q->execute($keys);
+        $ids=array_fill_keys($q->fetchAll(PDO::FETCH_COLUMN),true);
+        foreach($this->records() as $record){
+            if($record['entity_kind']!=='product')continue;
+            $fields=json_decode($record['fields_json'],true,flags:JSON_THROW_ON_ERROR);
+            if(!array_key_exists('categories',$fields))continue;
+            if(array_intersect($keys,$fields['categories']))$ids[$record['entity_key']]=true;else unset($ids[$record['entity_key']]);
+        }
+        return array_keys($ids);
+    }
+}
