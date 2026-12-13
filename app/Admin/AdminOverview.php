@@ -17,12 +17,14 @@ final readonly class AdminOverview
     public function requests(string $kind='',int $limit=7):array
     {
         if($kind!==''&&!isset(RequestDesk::KINDS[$kind]))$kind='';
-        $parts=[];$args=[];
+        $rows=[];
         foreach(['order'=>'denors_orders','estimate'=>'denors_estimates','inquiry'=>'denors_inquiries'] as $type=>$table){
             if($kind!==''&&$kind!==$type)continue;
-            $parts[]="(SELECT s.id,s.customer_name,s.created_at,COALESCE(w.status,'new') status,'$type' kind".($type==='inquiry'?',s.comment':",'' comment")." FROM $table s LEFT JOIN denors_request_workflow w ON w.request_kind=? AND w.request_id=s.id ORDER BY s.id DESC LIMIT $limit)";$args[]=$type;
+            $sql="SELECT s.id,s.customer_name,s.created_at,COALESCE(w.status,'new') status,'$type' kind".($type==='inquiry'?',s.comment':",'' comment")." FROM $table s LEFT JOIN denors_request_workflow w ON w.request_kind=? AND w.request_id=s.id ORDER BY s.created_at DESC,s.id DESC LIMIT $limit";
+            $q=$this->pdo->prepare($sql);$q->execute([$type]);array_push($rows,...$q->fetchAll(PDO::FETCH_ASSOC));
         }
-        $q=$this->pdo->prepare(implode(' UNION ALL ',$parts)." ORDER BY created_at DESC,id DESC LIMIT $limit");$q->execute($args);return $q->fetchAll(PDO::FETCH_ASSOC);
+        usort($rows,static fn($a,$b)=>strcmp($b['created_at'],$a['created_at'])?:((int)$b['id']<=>(int)$a['id'])?:strcmp($a['kind'],$b['kind']));
+        return array_slice($rows,0,$limit);
     }
     public function products():array
     {

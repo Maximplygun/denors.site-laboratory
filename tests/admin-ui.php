@@ -16,6 +16,25 @@ $view=new \Denors\Support\View($root.'/resources/views');$login=$view->render('p
 $check(str_contains($login,'autocomplete="username"')&&str_contains($login,'autocomplete="current-password"')&&!str_contains($login,'class="admin-sidebar"'),'login semantics');
 $check(str_contains($login,'name="csrf"')&&str_contains($login,'action="/admin/login/"'),'login endpoint retained');
 $check(!str_contains($login,'http://')&&!str_contains($login,'https://'),'no external login resources');
+$portablePdo=new class extends PDO{
+    public int $calls=0;
+    public function __construct(){}
+    public function prepare(string $query,array $options=[]):PDOStatement|false{
+        if(str_contains($query,'UNION'))throw new RuntimeException('Composite prepared statements unsupported.');
+        ++$this->calls;
+        return new class extends PDOStatement{
+            private string $kind='';
+            public function execute(?array $params=null):bool{$this->kind=$params[0];return true;}
+            public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{
+                return [['id'=>1,'kind'=>$this->kind,'created_at'=>match($this->kind){'order'=>'2026-12-13 12:00:00','estimate'=>'2026-12-13 14:00:00',default=>'2026-12-13 13:00:00'}]];
+            }
+        };
+    }
+};
+$portableOverview=new \Denors\Admin\AdminOverview($portablePdo);$recent=$portableOverview->requests('',2);
+$check(array_column($recent,'kind')===['estimate','inquiry'],'portable combined chronology and final limit');
+$check($portablePdo->calls===3,'bounded independent statements');
+$check(array_column($portableOverview->requests('order',5),'kind')===['order']&&$portablePdo->calls===4,'single type uses one statement');
 $env=\Denors\Support\Environment::load($root.'/.env');
 if($env->get('APP_ENV')==='local'&&$env->get('DENORS_DB_NAME')==='denors_local'){
     $pdo=\Denors\Import\CatalogDatabase::connect($env);$overview=new \Denors\Admin\AdminOverview($pdo);$counts=$overview->counts(true,true);
