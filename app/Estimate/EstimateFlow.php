@@ -35,7 +35,7 @@ final readonly class EstimateFlow
         }else throw new \InvalidArgumentException('Некорректное действие со сметой.');
         $this->session->set('estimate_items',$items);$this->session->set('estimate_key',null);$this->session->set('estimate_signature',null);
     }
-    public function submit(array $post):void
+    public function submit(array $post,?array $catalogContext=null):void
     {
         $key=$post['submission_key']??null;$signature=$post['snapshot']??null;
         if(!is_string($key)||!preg_match('/\A[a-f0-9]{64}\z/',$key)||!is_string($signature)||!preg_match('/\A[a-f0-9]{64}\z/',$signature))throw new \InvalidArgumentException('Форма устарела. Проверьте смету.');
@@ -47,6 +47,7 @@ final readonly class EstimateFlow
         foreach(['object_type'=>120,'object_details'=>2000] as $field=>$limit){$v=$post[$field]??'';if(!is_string($v)||!mb_check_encoding($v,'UTF-8')||mb_strlen($v)>$limit||preg_match('/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/',$v))$errors[$field]='Проверьте длину и формат поля.';else $details[$field]=trim($v);}
         if(!isset($errors['object_type'])&&mb_strlen($details['object_type'])<2)$errors['object_type']='Укажите тип объекта.';
         if($errors)throw new ValidationException($errors);
+        if($catalogContext!==null)$details['catalog_context']=$catalogContext;
         $ids=$post['services']??[];
         if(!is_array($ids)||!array_is_list($ids)||count($ids)>count($this->services))throw new \InvalidArgumentException('Проверьте выбранные услуги.');
         $selected=[];foreach($ids as $id){if(!is_string($id)||!isset($this->services[$id])||isset($selected[$id]))throw new \InvalidArgumentException('Проверьте выбранные услуги.');$selected[$id]=['id'=>$id]+$this->services[$id];}

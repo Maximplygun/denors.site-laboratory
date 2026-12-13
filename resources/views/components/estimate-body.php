@@ -1,10 +1,12 @@
 <?php
 use Denors\Commerce\Cart;
 $receipt=$data['receipt']??null;
-$values=$data['values']??[]; $errors=$data['fieldErrors']??[];
+$context=$data['catalogContext']??null;
+$values=$data['values']??($context?['services'=>[$context['service']]]:[]); $errors=$data['fieldErrors']??[];
 $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$key]:'';
 ?>
 <div class="estimate-content" data-estimate-content>
+<?php if($context): ?><p class="muted" data-catalog-context><?= $escape($context['service_name'].' · '.$context['category_name']) ?></p><input type="hidden" name="catalog_service" value="<?= $escape($context['service']) ?>" form="estimate-request"><input type="hidden" name="catalog_category" value="<?= $escape($context['category_key']) ?>" form="estimate-request"><?php endif; ?>
 <?php if ($receipt): ?>
     <div class="estimate-content__scroll" role="status" tabindex="-1" data-estimate-success>
         <h2>Тестовая смета сохранена</h2>

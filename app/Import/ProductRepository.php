@@ -20,7 +20,7 @@ final readonly class ProductRepository
     }
     public function items(array $categoryKeys=[]): array
     {
-        $sql='SELECT p.source_id,p.name,p.sku,p.description_text,p.original_path,p.price_kopecks FROM denors_products p';
+        $sql='SELECT p.source_id,p.name,p.sku,p.description_text,p.original_path,p.price_kopecks,p.stock_status FROM denors_products p';
         $changes=new \Denors\Catalog\CatalogChanges($this->pdo);$changes->records();$ids=[];
         if($categoryKeys!==[]){$ids=$changes->productIdsForCategories($categoryKeys);if($ids===[])return [];$sql.=' WHERE p.source_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';}
         $sql.=' ORDER BY p.source_id';$query=$this->pdo->prepare($sql);$query->execute($ids);$products=$query->fetchAll(PDO::FETCH_ASSOC);
@@ -28,8 +28,23 @@ final readonly class ProductRepository
         foreach($this->pdo->query("SELECT pi.source_id,i.local_path FROM denors_product_images pi JOIN denors_images i ON pi.image_key=i.image_key WHERE i.download_status='ok' ORDER BY pi.position") as $row)if(!isset($images[$row['source_id']]))$images[$row['source_id']]=$row['local_path'];
         $items=[];
         foreach($products as $p){$p=$changes->apply('product',(string)$p['source_id'],$p);
-            $items[]=new \Denors\Catalog\SearchItem(new ProductDetails($p['name'],$p['description_text'],sku:$p['sku'],priceKopecks:$p['price_kopecks']===null?null:(int)$p['price_kopecks'],images:isset($images[$p['source_id']])?[$images[$p['source_id']]]:[],manufacturer:$changes->manufacturerName($p['manufacturer_id']??null)),$p['original_path']);}
+            $items[]=new \Denors\Catalog\SearchItem(new ProductDetails($p['name'],$p['description_text'],sku:$p['sku'],priceKopecks:$p['price_kopecks']===null?null:(int)$p['price_kopecks'],images:isset($images[$p['source_id']])?[$images[$p['source_id']]]:[],specifications:$p['specifications']??[],stockStatus:$p['stock_status'],manufacturer:$changes->manufacturerName($p['manufacturer_id']??null)),$p['original_path'],(int)$p['source_id']);}
         return $items;
+    }
+    /** ID memberships only: no product text/image hydration for category counts. */
+    public function categoryOverview(array $categories):array
+    {
+        $tree=new \Denors\Catalog\CategoryTree($categories);$members=[];
+        foreach($this->pdo->query('SELECT category_key,source_id FROM denors_product_categories') as $row)$members[(int)$row['source_id']][]=$row['category_key'];
+        $changes=new \Denors\Catalog\CatalogChanges($this->pdo);
+        foreach($changes->records() as $row)if($row['entity_kind']==='product'){$fields=json_decode($row['fields_json'],true,flags:JSON_THROW_ON_ERROR);if(isset($fields['categories']))$members[(int)$row['entity_key']]=$fields['categories'];}
+        $direct=[];foreach($members as $id=>$keys)foreach($keys as $key)$direct[$key][$id]=true;
+        $images=[];foreach($this->pdo->query("SELECT pi.source_id,i.local_path FROM denors_product_images pi JOIN denors_images i ON i.image_key=pi.image_key WHERE i.download_status='ok' ORDER BY pi.source_id,pi.position,pi.role") as $row)if(!isset($images[$row['source_id']]))$images[$row['source_id']]=$row['local_path'];
+        $result=[];foreach($categories as $c){$ids=[];foreach($tree->descendants($c['key']) as $key)$ids+=($direct[$key]??[]);$image=$c['image_path']??null;$fallback=false;
+            if(!$image)foreach(array_keys($ids) as $id)if(isset($images[$id])){$image=$images[$id];$fallback=true;break;}
+            $result[$c['key']]=['count'=>count($ids),'image'=>$image,'representative'=>$fallback];
+        }
+        return $result;
     }
     public function get(int $id): ProductDetails
     {

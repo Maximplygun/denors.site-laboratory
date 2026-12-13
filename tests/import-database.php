@@ -38,7 +38,7 @@ foreach($package['products'] as $product){
     $actual=$links->fetchAll(PDO::FETCH_COLUMN);sort($actual);$expected=$product['categories'];sort($expected);
     if($actual!==$expected)throw new RuntimeException('Product category links mismatch.');++$checks;
 }
-$response=$app->handle('GET','/shop/');
+$response=$app->handle('GET','/shop/?page=1');
 if($response->status!==200 || !str_contains($response->body,'Найдено товаров: '.count($package['products'])))throw new RuntimeException('Catalog root failed.');++$checks;
 $categoryNodes=$repo->categories();$expectedNodes=array_column($package['categories'],null,'key');
 $categoryPackageFile=dirname(__DIR__).'/storage/import/categories.json';

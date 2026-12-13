@@ -5,11 +5,12 @@ if (dialog && typeof dialog.showModal === 'function') {
     const host = dialog.querySelector('[data-estimate-host]');
     const status = dialog.querySelector('[data-estimate-status]');
     const modal = createModal(dialog, dialog.querySelector('[data-modal-close]'), 250);
-    document.querySelectorAll('a[href="/estimate/"], button[formaction="/estimate/"]').forEach(trigger => {
+    document.querySelectorAll('a[href="/estimate/"], a[data-catalog-estimate], button[formaction="/estimate/"]').forEach(trigger => {
         trigger.setAttribute('aria-haspopup', 'dialog');
         trigger.setAttribute('aria-controls', dialog.id);
     });
     let busy = false, uncertain = false, savedDraft = [];
+    let catalogContext = new URLSearchParams(), freshContext = false;
     const money = value => new Intl.NumberFormat('ru-RU', { style: 'currency', currency: 'RUB' }).format(value / 100);
     const formFields = () => [...(host.querySelector('[data-estimate-submit]')?.elements || [])].filter(el => el.name && el.type !== 'hidden');
     const draft = () => formFields().map(el => ({name: el.name, value: el.value, checked: el.checked, type: el.type}));
@@ -43,8 +44,8 @@ if (dialog && typeof dialog.showModal === 'function') {
         const locked = [...host.querySelectorAll('[data-estimate-change] button:not(:disabled), [data-estimate-change] input[name="quantity"]:not(:disabled)')];
         locked.forEach(control => { control.disabled = true; });
         try {
-            if (data) data.set('presentation', 'modal');
-            const response = await fetch(data ? '/estimate/' : '/estimate/?view=modal', {
+            if (data) {data.set('presentation', 'modal');if(catalogContext.has('service')){data.set('catalog_service',catalogContext.get('service'));data.set('catalog_category',catalogContext.get('category')||'');}}
+            const response = await fetch(data ? '/estimate/' : '/estimate/?view=modal'+(catalogContext.toString()?'&'+catalogContext.toString():''), {
                 method: data ? 'POST' : 'GET', body: data ? new URLSearchParams(data) : null,
                 credentials: 'same-origin', headers: { Accept: 'application/json' }, cache: 'no-store',
                 signal: AbortSignal.timeout(20000)
@@ -57,7 +58,8 @@ if (dialog && typeof dialog.showModal === 'function') {
             if (latest.length) savedDraft = latest;
             host.innerHTML = result.html;
             if (!result.saved) restore(savedDraft);
-            else savedDraft = [];
+            else {savedDraft = [];catalogContext=new URLSearchParams();freshContext=false;}
+            if(freshContext){const input=[...host.querySelectorAll('[name="services[]"]')].find(el=>el.value===catalogContext.get('service'));if(input){input.checked=true;freshContext=false;}}
             enhance(); uncertain = false;
             status.textContent = result.saved ? 'Сохранено в тестовом режиме. Письмо менеджеру не отправлялось.' : response.ok ? '' : 'Проверьте отмеченные поля. Данные не отправлены.';
             focusResult(focusId, !response.ok, result.saved);
@@ -107,9 +109,11 @@ if (dialog && typeof dialog.showModal === 'function') {
         if (target) target.textContent = `Оборудование: ${known ? money(total) : 'цена уточняется'}`;
     }
     document.addEventListener('click', event => {
-        const link = event.target.closest('a[href="/estimate/"]');
+        const link = event.target.closest('a[href="/estimate/"],a[data-catalog-estimate]');
         if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
-        event.preventDefault(); openEstimateModal(link); request();
+        event.preventDefault();
+        if(link.hasAttribute('data-catalog-estimate')){catalogContext=new URLSearchParams(new URL(link.href).search);freshContext=true;}
+        openEstimateModal(link); request();
     });
     document.addEventListener('submit', event => {
         const form = event.target;

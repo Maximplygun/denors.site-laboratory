@@ -8,11 +8,13 @@ use Denors\Support\View;
 
 final readonly class EstimateController
 {
-    public function __construct(private View $view,private EstimateFlow $flow){}
+    public function __construct(private View $view,private EstimateFlow $flow,private ?\Denors\Import\ProductRepository $products=null){}
     public function show(string $uri=''):Response
     {
         parse_str((string)parse_url($uri,PHP_URL_QUERY),$query);
-        return ($query['view']??'')==='modal'?$this->fragment($this->flow->summary()):new Response($this->view->render('pages/estimate',$this->flow->summary()));
+        try{$context=\Denors\Estimate\CatalogContext::resolve(['catalog_service'=>$query['service']??'','catalog_category'=>$query['category']??''],$this->products);}catch(\InvalidArgumentException){return new Response('Некорректный контекст каталога.',400);}
+        $data=$this->flow->summary()+['catalogContext'=>$context];
+        return ($query['view']??'')==='modal'?$this->fragment($data):new Response($this->view->render('pages/estimate',$data));
     }
     private function fragment(array $data,int $status=200,bool $saved=false):Response
     {
@@ -22,8 +24,9 @@ final readonly class EstimateController
     {
         if(!$this->flow->validToken($post['csrf']??null))return $this->error('Сессия формы устарела. Проверьте данные и повторите действие.',$post,403);
         try{
-            if(($post['action']??'')==='submit'){$this->flow->submit($post);return ($post['presentation']??'')==='modal'?$this->fragment(['receipt'=>$this->flow->receipt()],200,true):new Response('',303,['Location'=>'/estimate-received/']);}
-            $this->flow->change($post);return ($post['presentation']??'')==='modal'?$this->fragment($this->flow->summary()):new Response('',303,['Location'=>'/estimate/']);
+            $context=\Denors\Estimate\CatalogContext::resolve($post,$this->products);
+            if(($post['action']??'')==='submit'){$this->flow->submit($post,$context);return ($post['presentation']??'')==='modal'?$this->fragment(['receipt'=>$this->flow->receipt()],200,true):new Response('',303,['Location'=>'/estimate-received/']);}
+            $this->flow->change($post);return ($post['presentation']??'')==='modal'?$this->fragment($this->flow->summary()+['catalogContext'=>$context]):new Response('',303,['Location'=>'/estimate/']);
         }catch(\InvalidArgumentException $e){return $this->error($e->getMessage(),$post,422,$e instanceof ValidationException?$e->errors:[]);}
     }
     private function error(string $message,array $values,int $status,array $fields=[]):Response

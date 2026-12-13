@@ -7,12 +7,16 @@ use Denors\Catalog\{SearchQuery,ProductSearch};
 use Denors\Http\Response;
 final readonly class CatalogController
 {
-    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl){}
+    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null){}
     public function __invoke(string $requestUri, ?string $categoryKey=null): Response
     {
         parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
         if($categoryKey!==null)unset($parameters['category']);
         $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
+        $tree=new \Denors\Catalog\CategoryTree($data['categories']);
+        $data['categoryTree']=$tree;$data['categoryMetrics']=$this->products->categoryOverview($data['categories']);
+        $data['catalogLanding']=$categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');
+        $data['siteUrl']=$this->siteUrl;$data['selectedCategory']=null;
         $keys=[];$status=200;
         try{
             $query=SearchQuery::fromArray($parameters);
@@ -32,6 +36,7 @@ final readonly class CatalogController
                         $data['action']=$node['original_path'];unset($data['extraParameters']);
                         $data['canonical']=$this->siteUrl->absolute($node['original_path']);
                     }
+                    $data['selectedCategory']=$node;
                     $data['heading']=$node['name'];
                     $data['seoTitle']=$node['seo_title']??($node['name'].' — Денорс');
                     $data['seoDescription']=$node['seo_description']??null;
@@ -41,6 +46,11 @@ final readonly class CatalogController
                 }
             }
         }catch(\InvalidArgumentException $e){$query=SearchQuery::fromArray([]);$data['error']=$e->getMessage();$status=400;}
+        if($data['catalogLanding']){
+            $data['query']=$query;$data['result']=['items'=>[],'total'=>0,'page'=>1,'pages'=>1];
+            return new Response($this->view->render('pages/search',$data),$status);
+        }
+        $data['csrf']=$this->commerce?->token();$data['estimateCsrf']=$this->estimates?->token();
         $items=$this->products->items($keys);
         $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}

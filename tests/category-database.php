@@ -25,9 +25,9 @@ foreach($package['categories'] as $category){
         if($image->length!==1 || $image->item(0)->getAttribute('src')!==$expected['path'] || $image->item(0)->getAttribute('alt')!==$category['name'] || hash_file('sha256',$root.'/public'.$expected['path'])!==$expected['sha256'])throw new RuntimeException('Category image mismatch.');
     }++$checks;
     $children=array_values(array_filter($package['categories'],static fn($node)=>$node['parent_key']===$category['key']));
-    $section=$xpath->query('//section[@aria-labelledby="category-children-title"]');
+    $section=$xpath->query('//section[@aria-labelledby="catalog-sections-title"]');
     if(count($children)===0 ? $section->length!==0 : $section->length!==1)throw new RuntimeException('Subcategory section visibility mismatch.');++$checks;
-    $links=$xpath->query('//section[@aria-labelledby="category-children-title"]//a');
+    $links=$xpath->query('//section[@aria-labelledby="catalog-sections-title"]//a[@class="catalog-category__main"]');
     if($links->length!==count($children))throw new RuntimeException('Subcategory link count mismatch.');++$checks;
     $expected=array_column($children,null,'key');
     foreach($links as $link){
@@ -51,7 +51,7 @@ foreach($package['categories'] as $category){
         if(str_contains($page2->body,'Страница 2 из') && ($xp2->query('//p[@class="search__category-description"]')->length!==0 || $xp2->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href')!==$siteUrl->absolute($category['original_path']).'?page=2'))throw new RuntimeException('Category pagination SEO failed.');++$checks;
     }
 }
-$response=$app->handle('GET','/shop/');if(!str_contains($response->body,'Категории и подкатегории: 54') || !str_contains($response->body,'Найдено товаров: 452'))throw new RuntimeException('Catalog counts changed.');++$checks;
+$response=$app->handle('GET','/shop/?page=1');if(!str_contains($response->body,'Найдено товаров: 452'))throw new RuntimeException('Catalog counts changed.');++$checks;
 if((int)$pdo->query('SELECT COUNT(*) FROM denors_category_content')->fetchColumn()!==54)throw new RuntimeException('Duplicate category content.');++$checks;
 if($package['version']===2)foreach(['https://denors.site-laboratory.ru','https://denors.ru'] as $origin){
     $configuredApp=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo),$origin);

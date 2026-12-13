@@ -1,0 +1,6 @@
+<form class="catalog-filter-form" id="catalog-filter-form" action="<?= $escape($action) ?>" method="get" role="search" aria-label="Поиск и фильтры оборудования">
+<?php foreach($data['extraParameters']??[] as $key=>$extra): ?><input type="hidden" name="<?= $escape($key) ?>" value="<?= $escape($extra) ?>"><?php endforeach; ?>
+<div class="field"><label class="field__label" for="search-q">Поиск оборудования</label><input class="field__control" id="search-q" name="q" type="search" maxlength="120" value="<?= $escape($value('q')) ?>" placeholder="Название или артикул"></div>
+<?php if(!($data['hidePriceFilters']??false)): ?><fieldset class="catalog-price-filter"><legend>Цена, ₽</legend><div class="field"><label for="search-min">От</label><input class="field__control" id="search-min" name="min" inputmode="decimal" value="<?= $escape($value('min')) ?>"></div><div class="field"><label for="search-max">До</label><input class="field__control" id="search-max" name="max" inputmode="decimal" value="<?= $escape($value('max')) ?>"></div></fieldset><?php endif; ?>
+<div id="catalog-sort-mobile"></div>
+<div class="catalog-filter-actions"><button class="button" type="submit">Показать товары</button><a class="button button--secondary" href="<?= $escape($action) ?>">Сбросить</a></div></form>

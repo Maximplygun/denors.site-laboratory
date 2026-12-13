@@ -34,3 +34,5 @@ img, svg { max-width: 100%; height: auto; }
 @media (forced-colors: active) {
     :focus-visible { outline-color: Highlight; }
 }
+
+@media (min-width:64rem) { .container { width:min(var(--container-width),calc(100% - 4rem)); } }

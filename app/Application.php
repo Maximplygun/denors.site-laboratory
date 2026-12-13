@@ -78,7 +78,7 @@ final readonly class Application
             });
         }
         if ($products !== null) {
-            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl);
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates);
             $this->router->add('GET','/shop/',$catalog(...));
             foreach($products->categories() as $row)if(!empty($row['original_path'])){
                 $key=$row['key'];
@@ -99,7 +99,7 @@ final readonly class Application
                 });
             }
             if ($estimates!==null) {
-                $estimate=new \Denors\Controllers\EstimateController($this->view,$estimates);
+                $estimate=new \Denors\Controllers\EstimateController($this->view,$estimates,$products);
                 $this->router->add('GET','/estimate/',fn(string $uri):Response=>$estimate->show($uri));
                 $this->router->add('POST','/estimate/',fn(string $uri,array $post):Response=>$estimate->change($post));
                 $this->router->add('GET','/estimate-received/',$estimate->receipt(...));
