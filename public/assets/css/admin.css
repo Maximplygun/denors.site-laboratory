@@ -24,3 +24,11 @@ textarea { resize: vertical; }
 .catalog-form [aria-invalid="true"] { border: 2px solid #a92332; }
 .catalog-source dd { margin: 0 0 12px; white-space: pre-wrap; }
 .catalog-source dt { font-weight: 600; }
+.content-check { display: flex; gap: 10px; align-items: flex-start; min-height: 44px; }
+.content-check input { flex: 0 0 20px; min-height: 20px; width: 20px; margin-top: 3px; }
+.content-preview { padding: 20px; border: 1px solid #d5dce7; border-radius: 10px; }
+.content-preview p { white-space: pre-line; }
+.content-preview h3 { font-size: 1.1rem; }
+.admin--catalog nav.content-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 12px; padding: 4px; }
+.content-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
+.content-tabs a[aria-current="page"] { font-weight: 600; }

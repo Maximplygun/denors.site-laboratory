@@ -7,14 +7,19 @@ $root=dirname(__DIR__,2);$env=\Denors\Support\Environment::load($root.'/.env');
 if(!in_array($env->get('APP_ENV','local'),['local','staging'],true))throw new RuntimeException('Audit restricted to local/staging.');
 $pdo=\Denors\Import\CatalogDatabase::connect($env);$repo=new \Denors\Import\ProductRepository($pdo);
 $origin=$env->get('APP_URL','https://denors.site-laboratory.ru');$site=new \Denors\Support\SiteUrl($origin);
-$app=new \Denors\Application($root.'/resources/views',$repo,$origin);
+$content=$env->get('CONTENT_ENABLED','0')==='1'?new \Denors\Content\ContentStore($pdo):null;
+// Reflect real feature flags without creating browser sessions or submitting anything.
+$session=new class implements \Denors\Commerce\SessionStore{private array $data=[];public function get(string $key,mixed $default=null):mixed{return $this->data[$key]??$default;}public function set(string $key,mixed $value):void{$this->data[$key]=$value;}};
+$commerce=$env->get('COMMERCE_ENABLED','0')==='1'?new \Denors\Commerce\CartFlow($session,new \Denors\Commerce\OrderRepository($pdo)):null;
+$estimates=$env->get('ESTIMATES_ENABLED','0')==='1'?new \Denors\Estimate\EstimateFlow($session,new \Denors\Estimate\EstimateRepository($pdo),require $root.'/config/estimate-services.php'):null;
+$app=new \Denors\Application($root.'/resources/views',$repo,$origin,commerce:$commerce,estimates:$estimates,content:$content);
 $paths=['/','/shop/'];foreach($repo->paths() as $p)$paths[]=$p['original_path'];
 $contentPending=[];
 foreach(require $root.'/config/information-pages.php' as $page){
     $paths[]=$page->originalPath;
-    if($page->contentPending)$contentPending[]=$page->originalPath;
+    if(($content?->information($page)??$page)->contentPending)$contentPending[]=$page->originalPath;
 }
-$blog=new \Denors\Content\BlogCatalog($root.'/resources/content/blog.json');
+$blog=new \Denors\Content\BlogCatalog($root.'/resources/content/blog.json',$content);
 foreach($blog->paths() as $path)$paths[]=$path;
 foreach($repo->categories() as $c)if(!empty($c['original_path']))$paths[]=$c['original_path'];
 if(count($paths)!==count(array_unique($paths)))throw new RuntimeException('Duplicate published paths.');

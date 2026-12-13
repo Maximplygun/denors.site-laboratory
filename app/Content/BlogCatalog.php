@@ -11,11 +11,12 @@ final readonly class BlogCatalog
     public array $categories;
     public array $posts;
 
-    public function __construct(string $file)
+    public function __construct(string $file, ?ContentStore $content=null)
     {
         $data = json_decode(file_get_contents($file), true, flags: JSON_THROW_ON_ERROR);
         $categories = []; $posts = []; $paths = ['/blog/'];
         foreach ($data['categories'] as $category) {
+            if($content!==null)$category=$content->blogCategory($category);
             self::slug($category['slug']);
             if ($category['path'] !== '/blog/'.$category['slug'].'/' || isset($categories[$category['slug']])) {
                 throw new InvalidArgumentException('Duplicate/invalid blog category.');
@@ -26,6 +27,7 @@ final readonly class BlogCatalog
             $paths[] = $category['path'];
         }
         foreach ($data['posts'] as $post) {
+            if($content!==null)$post=$content->post($post);
             self::slug($post['slug']);
             if (!isset($categories[$post['category_slug']]) || $post['path'] !== '/blog/'.$post['category_slug'].'/'.$post['slug'].'/') {
                 throw new InvalidArgumentException('Invalid post category/path.');

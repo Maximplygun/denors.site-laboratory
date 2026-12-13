@@ -26,6 +26,7 @@ $canonical = $siteUrl->absolute($page->originalPath);
     <?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/information.css?v=day13">
+    <?php if($data['publishedReviews']??[]): ?><link rel="stylesheet" href="/assets/css/content-collections.css?v=day18"><?php endif; ?>
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -64,6 +65,7 @@ $canonical = $siteUrl->absolute($page->originalPath);
                 </div>
             </div>
             <?php endif; ?>
+            <?php if($data['publishedReviews']??[]): ?><section class="information__section stack" aria-labelledby="published-reviews-title"><h2 id="published-reviews-title">Отзывы клиентов</h2><?php $data['contentItems']=$data['publishedReviews'];$data['collectionKind']='review';require dirname(__DIR__).'/components/content-collection.php'; ?></section><?php endif; ?>
         </article>
     </main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>

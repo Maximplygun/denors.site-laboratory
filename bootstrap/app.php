@@ -20,12 +20,16 @@ if (!in_array($settings['environment'], ['local', 'staging'], true)) {
 date_default_timezone_set('UTC');
 $pdo=$environment->get('CATALOG_ENABLED','0')==='1'?\Denors\Import\CatalogDatabase::connect($environment):null;
 $products=$pdo?new \Denors\Import\ProductRepository($pdo):null;
+$database=$pdo;
+if($database===null&&($environment->get('ADMIN_ENABLED','0')==='1'||$environment->get('CONTENT_ENABLED','0')==='1'))$database=\Denors\Import\CatalogDatabase::connect($environment);
 $session=new \Denors\Commerce\NativeSession($root.'/storage/sessions',parse_url($settings['url'],PHP_URL_SCHEME)==='https');
 $commerce=$pdo && $environment->get('COMMERCE_ENABLED','0')==='1'
     ? new \Denors\Commerce\CartFlow($session,new \Denors\Commerce\OrderRepository($pdo)) : null;
 $estimates=$pdo && $environment->get('ESTIMATES_ENABLED','0')==='1'
     ? new \Denors\Estimate\EstimateFlow($session,new \Denors\Estimate\EstimateRepository($pdo),require $root.'/config/estimate-services.php') : null;
 $admin=$environment->get('ADMIN_ENABLED','0')==='1'
-    ? new \Denors\Admin\AdminAuth(new \Denors\Admin\AdminSession($root.'/storage/sessions/admin',$settings['environment']==='staging'||parse_url($settings['url'],PHP_URL_SCHEME)==='https'),new \Denors\Admin\AdminRepository($pdo??\Denors\Import\CatalogDatabase::connect($environment))) : null;
+    ? new \Denors\Admin\AdminAuth(new \Denors\Admin\AdminSession($root.'/storage/sessions/admin',$settings['environment']==='staging'||parse_url($settings['url'],PHP_URL_SCHEME)==='https'),new \Denors\Admin\AdminRepository($database)) : null;
 $catalogEditor=$admin!==null&&$pdo!==null&&$environment->get('ADMIN_CATALOG_ENABLED','0')==='1'?new \Denors\Admin\CatalogEditor($pdo):null;
-return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment),estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor);
+$content=$database!==null&&$environment->get('CONTENT_ENABLED','0')==='1'?new \Denors\Content\ContentStore($database):null;
+$contentEditor=$admin!==null&&$content!==null&&$environment->get('ADMIN_CONTENT_ENABLED','0')==='1'?new \Denors\Admin\ContentEditor($database,$content):null;
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment),estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor);

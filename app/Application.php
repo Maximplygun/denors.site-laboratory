@@ -13,10 +13,11 @@ final readonly class Application
     private Router $router;
     private View $view;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null)
     {
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
-        $this->view = new View($viewDirectory, ['adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$informationPages,'contactChannels'=>$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
+        $this->view = new View($viewDirectory, ['adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         if($admin!==null){
@@ -26,6 +27,11 @@ final readonly class Application
             $this->router->add('POST','/admin/login/',fn(string $uri,array $post):Response=>$controller->login($post,true));
             $this->router->add('POST','/admin/logout/',fn(string $uri,array $post):Response=>$controller->logout($post));
             $this->router->add('GET','/admin/security/',fn():Response=>$controller->dashboard(true));
+            if($contentEditor!==null){
+                $editor=new \Denors\Controllers\AdminContentController($this->view,$admin,$contentEditor);
+                $this->router->add('GET','/admin/content/',fn(string $uri):Response=>$editor->handle($uri));
+                $this->router->add('POST','/admin/content/',fn(string $uri,array $post):Response=>$editor->handle($uri,$post,true));
+            }
             if($catalogEditor!==null){
                 $catalog=new \Denors\Controllers\AdminCatalogController($this->view,$admin,$catalogEditor);
                 foreach(['products','categories','manufacturers'] as $section){
@@ -34,14 +40,14 @@ final readonly class Application
                 }
             }
         }
-        $home = new HomeController($this->view,$siteUrl);
-        $this->router->add('GET', '/', $home(...));
+        $homeController = new HomeController($this->view,$siteUrl,$content);
+        $this->router->add('GET', '/', $homeController(...));
         foreach ($informationPages as $page) {
             $this->router->add('GET', $page->originalPath, fn (): Response => new Response(
-                $this->view->render('pages/information', ['page'=>$page, 'siteUrl'=>$siteUrl])
+                $this->view->render('pages/information', ['page'=>$content?->information($page)??$page, 'siteUrl'=>$siteUrl,'publishedReviews'=>$page->originalPath==='/reviews/'?($content?->collection('review')??[]):[]])
             ));
         }
-        $blogCatalog = new \Denors\Content\BlogCatalog(dirname(__DIR__).'/resources/content/blog.json');
+        $blogCatalog = new \Denors\Content\BlogCatalog(dirname(__DIR__).'/resources/content/blog.json',$content);
         $blog = new \Denors\Controllers\BlogController($this->view, $siteUrl, $blogCatalog);
         $this->router->add('GET', '/blog/', fn(string $uri): Response => $blog->listing(null,$uri));
         foreach ($blogCatalog->categories as $category) {

@@ -49,6 +49,7 @@ foreach ($breadcrumbs as $index=>$breadcrumb) {
         <span aria-current="page"><?= $escape($data['heading']) ?></span>
     </nav>
     <h1 class="blog__heading"><?= $escape($data['heading']) ?></h1>
+    <?php if(!$post&&($category['content_blocks']??[])): ?><div class="stack"><?php $data['contentBlocks']=$category['content_blocks'];$data['contentHeadingLevel']=2;require dirname(__DIR__).'/components/content-blocks.php'; ?></div><?php endif; ?>
     <?php if ($post): ?>
     <article class="blog__article stack" aria-label="<?= $escape($post['h1']) ?>">
         <p class="muted"><time datetime="<?= $escape($post['published_at']) ?>"><?= $escape(gmdate('d.m.Y', strtotime($post['published_at']))) ?></time></p>

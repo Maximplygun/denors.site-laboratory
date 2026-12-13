@@ -1,3 +1,9 @@
+<?php
+$defaults=require dirname(__DIR__,3).'/config/home-content.php';
+$homeContent=$data['homeContent']??($defaults+['services'=>[],'projects'=>[],'reviews'=>[]]);$hero=$homeContent['hero'];$layout=$homeContent['layout'];
+$targets=['contact'=>'#site-contacts','solutions'=>$layout['solutions']?'#solutions':null,'catalog'=>($data['catalogEnabled']??false)?'/shop/':null,'estimate'=>($data['estimatesEnabled']??false)?'/estimate/':null,'blog'=>'/blog/'];
+$primary=$targets[$hero['primary_target']]??null;$secondary=$targets[$hero['secondary_target']]??null;
+?>
 <!doctype html>
 <html lang="ru">
 <head>
@@ -16,6 +22,7 @@
     <meta name="twitter:description" content="Оборудование, монтаж и техническое обслуживание систем безопасности.">
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/home.css?v=day7">
+    <?php if($homeContent['services']||$homeContent['projects']||$homeContent['reviews']): ?><link rel="stylesheet" href="/assets/css/content-collections.css?v=day18"><?php endif; ?>
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -24,12 +31,11 @@
         <section class="container home-hero" aria-labelledby="home-title">
             <div class="home-hero__content">
                 <p class="eyebrow">Денорс · Донецк</p>
-                <h1 id="home-title">Системы безопасности<span class="home-hero__accent">для вашего объекта.</span></h1>
-                <p class="home-hero__lead">Видеонаблюдение, сигнализация и контроль доступа.
-                    От оборудования до монтажа и технического обслуживания.</p>
+                <h1 id="home-title"><?= $escape($hero['title']) ?><?php if($hero['accent']!==''): ?> <span class="home-hero__accent"><?= $escape($hero['accent']) ?></span><?php endif; ?></h1>
+                <p class="home-hero__lead"><?= $escape($hero['lead']) ?></p>
                 <div class="home__actions">
-                    <a class="button" href="#site-contacts">Обсудить задачу <span aria-hidden="true">↗</span></a>
-                    <a class="button button--secondary" href="#solutions">Направления работы</a>
+                    <?php if($primary!==null): ?><a class="button" href="<?= $escape($primary) ?>"><?= $escape($hero['primary_label']) ?> <span aria-hidden="true">↗</span></a><?php endif; ?>
+                    <?php if($secondary!==null): ?><a class="button button--secondary" href="<?= $escape($secondary) ?>"><?= $escape($hero['secondary_label']) ?></a><?php endif; ?>
                 </div>
                 <p class="home-hero__note">Для дома, бизнеса и учреждений</p>
             </div>
@@ -39,7 +45,7 @@
                 <div class="home-hero__visual-caption"><span>Оборудование</span><span>Монтаж</span><span>Обслуживание</span></div>
             </div>
         </section>
-        <section class="container home-section" id="solutions" aria-labelledby="solutions-title" tabindex="-1">
+        <?php if($layout['solutions']): ?><section class="container home-section" id="solutions" aria-labelledby="solutions-title" tabindex="-1">
             <div class="home-section__heading">
                 <div class="stack">
                     <p class="eyebrow muted">Направления</p>
@@ -70,7 +76,8 @@
                 </article>
             </div>
         </section>
-        <section class="home-service" aria-labelledby="services-title">
+        <?php endif; ?>
+        <?php if($layout['service']): ?><section class="home-service" aria-labelledby="services-title">
             <div class="container home-service__inner">
                 <div class="home-service__intro stack">
                     <p class="eyebrow">Оборудование и услуги</p>
@@ -86,7 +93,11 @@
                 </ol>
             </div>
         </section>
-        <section class="container home-section" aria-labelledby="contact-prompt-title">
+        <?php endif; ?>
+        <?php foreach(['services'=>['service','Услуги'],'projects'=>['project','Проекты'],'reviews'=>['review','Отзывы клиентов']] as $key=>[$kind,$heading]): if(!$layout[$key]||!$homeContent[$key])continue; ?>
+        <section class="container home-section" aria-labelledby="home-content-<?= $key ?>"><h2 id="home-content-<?= $key ?>"><?= $escape($heading) ?></h2><div class="content-collection"><?php $data['contentItems']=$homeContent[$key];$data['collectionKind']=$kind;require dirname(__DIR__).'/components/content-collection.php'; ?></div></section>
+        <?php endforeach; ?>
+        <?php if($layout['contact']): ?><section class="container home-section" aria-labelledby="contact-prompt-title">
             <div class="home-contact">
                 <div class="stack"><p class="eyebrow muted">Начнём с вашей задачи</p>
                     <h2 id="contact-prompt-title">Что нужно защитить?</h2>
@@ -95,6 +106,7 @@
                 <a class="button" href="#site-contacts">Контакты Денорс <span aria-hidden="true">↗</span></a>
             </div>
         </section>
+        <?php endif; ?>
     </main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
 </body>
