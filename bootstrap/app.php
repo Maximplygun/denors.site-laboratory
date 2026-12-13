@@ -32,4 +32,7 @@ $admin=$environment->get('ADMIN_ENABLED','0')==='1'
 $catalogEditor=$admin!==null&&$pdo!==null&&$environment->get('ADMIN_CATALOG_ENABLED','0')==='1'?new \Denors\Admin\CatalogEditor($pdo):null;
 $content=$database!==null&&$environment->get('CONTENT_ENABLED','0')==='1'?new \Denors\Content\ContentStore($database):null;
 $contentEditor=$admin!==null&&$content!==null&&$environment->get('ADMIN_CONTENT_ENABLED','0')==='1'?new \Denors\Admin\ContentEditor($database,$content):null;
-return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,\Denors\Support\ContactChannels::fromEnvironment($environment),estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor);
+$contacts=\Denors\Support\ContactChannels::fromEnvironment($environment);
+$requestDesk=$admin!==null&&$environment->get('ADMIN_REQUESTS_ENABLED','0')==='1'?new \Denors\Admin\RequestDesk($database):null;
+$contactSettings=$requestDesk!==null?new \Denors\Admin\ContactSettings($database,$contacts):null;
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,$contacts,estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor,requestDesk:$requestDesk,contactSettings:$contactSettings);

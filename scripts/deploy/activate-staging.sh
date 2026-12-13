@@ -75,6 +75,9 @@ fi
 if [[ -f "$release/tests/content-blocks.php" ]]; then
     "$php" "$release/tests/content-blocks.php"
 fi
+if [[ -f "$release/tests/admin-requests.php" ]]; then
+    "$php" "$release/tests/admin-requests.php"
+fi
 [[ -f "$release/public/.htaccess" ]]
 # Owner postponed Basic Auth for this technical domain on 2026-10-29.
 # Keep HTTPS, private runtime and noindex; do not consume old smoke credentials.

@@ -35,5 +35,5 @@
     </div>
 </footer>
 
-<?php require __DIR__.'/mobile-bar.php'; ?>
+<?php if($data['mobilePanelEnabled']??true)require __DIR__.'/mobile-bar.php'; ?>
 <?php if (!($data['estimatePage']??false)) require __DIR__.'/estimate-modal.php'; ?>

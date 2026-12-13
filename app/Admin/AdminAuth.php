@@ -21,7 +21,7 @@ final readonly class AdminAuth
     public function allowed(array $user,string $permission):bool
     {
         // Deny by default. Future modules must explicitly declare their permissions.
-        return match($permission){'dashboard','catalog.read','content.read'=>in_array($user['role']??'',self::ROLES,true),'security.audit','content.publish'=>($user['role']??'')==='administrator','catalog.write','content.write'=>in_array($user['role']??'',['administrator','editor'],true),default=>false};
+        return match($permission){'dashboard','catalog.read','content.read'=>in_array($user['role']??'',self::ROLES,true),'requests.read','requests.write'=>in_array($user['role']??'',['administrator','manager'],true),'security.audit','content.publish','contacts.write'=>($user['role']??'')==='administrator','catalog.write','content.write'=>in_array($user['role']??'',['administrator','editor'],true),default=>false};
     }
     /** Returns HTTP status; account existence is never disclosed. */
     public function login(mixed $email,mixed $password,string $ip):int

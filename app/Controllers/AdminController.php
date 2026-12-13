@@ -8,7 +8,7 @@ use Denors\Support\View;
 final readonly class AdminController
 {
     public const HEADERS=['Content-Security-Policy'=>"default-src 'self'; style-src 'self'; img-src 'self'; script-src 'none'; form-action 'self'; frame-ancestors 'none'; base-uri 'none'",'X-Frame-Options'=>'DENY'];
-    public function __construct(private View $view,private AdminAuth $auth){}
+    public function __construct(private View $view,private AdminAuth $auth,private ?\Denors\Admin\RequestDesk $desk=null){}
     private function page(array $data=[],int $status=200):Response{return new Response($this->view->render('pages/admin',$data+['csrf'=>$this->auth->token()]),$status,self::HEADERS);}
     public function login(array $post=[],bool $submitted=false):Response
     {
@@ -25,7 +25,7 @@ final readonly class AdminController
     {
         $user=$this->auth->user();if(!$user)return new Response('',303,['Location'=>'/admin/login/']);
         if(!$this->auth->allowed($user,$audit?'security.audit':'dashboard')){$this->auth->denied($user);return $this->page(['user'=>$user,'denied'=>true],403);}
-        return $this->page(['user'=>$user,'events'=>$audit?$this->auth->audit():null]);
+        return $this->page(['user'=>$user,'events'=>$audit?$this->auth->audit():null,'requestSummary'=>!$audit&&$this->desk!==null&&$this->auth->allowed($user,'requests.read')?$this->desk->summary():null]);
     }
     public function logout(array $post):Response
     {

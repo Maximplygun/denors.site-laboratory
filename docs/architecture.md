@@ -122,3 +122,15 @@ ContentStore передаётся существующим HomeController/BlogCa
 из публичных коллекций; неподтверждённые материалы не публикуются.
 CONTENT_ENABLED и ADMIN_CONTENT_ENABLED разделяют публичное чтение и редактор.
 [Схема, права, проверка и rollback](day18-admin-content.md).
+
+## День 19: обработка заявок
+
+RequestDesk читает существующие orders/estimates и отдельные ручные inquiries.
+Workflow и append-only события вынесены из исходных снимков; смена статуса,
+комментарий и аудит атомарны, version защищает от затирания. Серверный guard
+проверяет текущую роль/active в транзакции. AdminRequestsController: SSR/POST/303,
+CSRF, administrator/manager; editor без PII. ContactSettings валидирует фиксированные
+каналы, хранит version/revisions, подключается к ContactChannels и mobile-bar.
+Контакты — только administrator. ADMIN_REQUESTS_ENABLED включается после схемы.
+Receipt и публичные URL не меняются, SMTP не включается.
+[Схема, роли, тесты и откат](day19-admin-requests.md).

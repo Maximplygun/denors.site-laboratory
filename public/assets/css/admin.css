@@ -32,3 +32,7 @@ textarea { resize: vertical; }
 .admin--catalog nav.content-tabs { flex-wrap: nowrap; overflow-x: auto; gap: 12px; padding: 4px; }
 .content-tabs a { flex: none; display: inline-flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .content-tabs a[aria-current="page"] { font-weight: 600; }
+.request-summary { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,200px),1fr)); gap: 16px; margin-block: 20px; }
+.request-summary section, .request-event { padding: 16px; border: 1px solid #d5dce7; border-radius: 10px; }
+.request-event + .request-event { margin-top: 12px; }
+.request-text { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }

@@ -162,3 +162,6 @@ Hero/кнопки проверять с включёнными каталого�
   admin-content-fixture}.php, tests/admin-content-browser.mjs, tests/browser-session.mjs.
 - README.md, docs/architecture.md, project-spec.md, requirements-update-2026.md,
   roadmap.md, day17-admin-catalog.md и этот отчёт.
+
+
+13.12.2026 владелец разрешил переход к [Дню 19](day19-admin-requests.md). Локальный результат сохранён коммитом ddcde24; полная staging-приёмка Дня 18 не подтверждена и автоматически завершённой не считается.
