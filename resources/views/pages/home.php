@@ -3,6 +3,7 @@ $defaults=require dirname(__DIR__,3).'/config/home-content.php';
 $homeContent=$data['homeContent']??($defaults+['services'=>[],'projects'=>[],'reviews'=>[]]);$hero=$homeContent['hero'];$layout=$homeContent['layout'];
 $targets=['contact'=>'#site-contacts','solutions'=>$layout['solutions']?'#solutions':null,'catalog'=>($data['catalogEnabled']??false)?'/shop/':null,'estimate'=>($data['estimatesEnabled']??false)?'/estimate/':null,'blog'=>'/blog/'];
 $primary=$targets[$hero['primary_target']]??null;$secondary=$targets[$hero['secondary_target']]??null;
+$seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Системы безопасности в Донецке — Денорс','Денорс: системы видеонаблюдения, сигнализации и контроля доступа в Донецке. Продажа оборудования, монтаж и техническое обслуживание.');
 ?>
 <!doctype html>
 <html lang="ru">
@@ -11,15 +12,15 @@ $primary=$targets[$hero['primary_target']]??null;$secondary=$targets[$hero['seco
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
-    <title>Системы безопасности в Донецке — Денорс</title>
-    <meta name="description" content="Денорс: системы видеонаблюдения, сигнализации и контроля доступа в Донецке. Продажа оборудования, монтаж и техническое обслуживание.">
+    <title><?= $escape($seo['title']) ?></title>
+    <meta name="description" content="<?= $escape($seo['description']) ?>">
     <meta property="og:type" content="website">
-    <meta property="og:title" content="Системы безопасности в Донецке — Денорс">
-    <meta property="og:description" content="Оборудование, монтаж и техническое обслуживание систем безопасности.">
+    <meta property="og:title" content="<?= $escape($seo['title']) ?>">
+    <meta property="og:description" content="<?= $escape($seo['overridden']?$seo['description']:'Оборудование, монтаж и техническое обслуживание систем безопасности.') ?>">
     <meta property="og:locale" content="ru_RU">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Системы безопасности в Донецке — Денорс">
-    <meta name="twitter:description" content="Оборудование, монтаж и техническое обслуживание систем безопасности.">
+    <meta name="twitter:title" content="<?= $escape($seo['title']) ?>">
+    <meta name="twitter:description" content="<?= $escape($seo['overridden']?$seo['description']:'Оборудование, монтаж и техническое обслуживание систем безопасности.') ?>">
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/home.css?v=day7">
     <?php if($homeContent['services']||$homeContent['projects']||$homeContent['reviews']): ?><link rel="stylesheet" href="/assets/css/content-collections.css?v=day18"><?php endif; ?>
@@ -107,7 +108,8 @@ $primary=$targets[$hero['primary_target']]??null;$secondary=$targets[$hero['seco
             </div>
         </section>
         <?php endif; ?>
-    </main>
+    <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
+</main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
 </body>
 </html>

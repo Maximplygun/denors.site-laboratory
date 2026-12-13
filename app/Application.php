@@ -13,11 +13,11 @@ final readonly class Application
     private Router $router;
     private View $view;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null)
     {
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
-        $this->view = new View($viewDirectory, ['adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $this->view = new View($viewDirectory, ['seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         if($admin!==null){
@@ -27,6 +27,11 @@ final readonly class Application
             $this->router->add('POST','/admin/login/',fn(string $uri,array $post):Response=>$controller->login($post,true));
             $this->router->add('POST','/admin/logout/',fn(string $uri,array $post):Response=>$controller->logout($post));
             $this->router->add('GET','/admin/security/',fn():Response=>$controller->dashboard(true));
+            if($seoEditor!==null){
+                $seoController=new \Denors\Controllers\AdminSeoController($this->view,$admin,$seoEditor,$siteUrl);
+                $this->router->add('GET','/admin/seo/',fn(string $uri):Response=>$seoController->handle($uri));
+                $this->router->add('POST','/admin/seo/',fn(string $uri,array $post):Response=>$seoController->handle($uri,$post,true));
+            }
             if($requestDesk!==null&&$contactSettings!==null){
                 $requests=new \Denors\Controllers\AdminRequestsController($this->view,$admin,$requestDesk,$contactSettings);
                 foreach(['requests'=>'/admin/requests/','settings'=>'/admin/contact-settings/'] as $section=>$path){

@@ -14,7 +14,8 @@ $commerce=$env->get('COMMERCE_ENABLED','0')==='1'?new \Denors\Commerce\CartFlow(
 $estimates=$env->get('ESTIMATES_ENABLED','0')==='1'?new \Denors\Estimate\EstimateFlow($session,new \Denors\Estimate\EstimateRepository($pdo),require $root.'/config/estimate-services.php'):null;
 $contacts=\Denors\Support\ContactChannels::fromEnvironment($env);
 $contactSettings=$env->get('ADMIN_REQUESTS_ENABLED','0')==='1'?new \Denors\Admin\ContactSettings($pdo,$contacts):null;
-$app=new \Denors\Application($root.'/resources/views',$repo,$origin,commerce:$commerce,estimates:$estimates,content:$content,contacts:$contacts,contactSettings:$contactSettings);
+$seo=$env->get('SEO_ENABLED','0')==='1'?new \Denors\Seo\SeoStore($pdo):null;
+$app=new \Denors\Application($root.'/resources/views',$repo,$origin,commerce:$commerce,estimates:$estimates,content:$content,contacts:$contacts,contactSettings:$contactSettings,seo:$seo);
 $paths=['/','/shop/'];foreach($repo->paths() as $p)$paths[]=$p['original_path'];
 $contentPending=[];
 foreach(require $root.'/config/information-pages.php' as $page){

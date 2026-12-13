@@ -20,6 +20,7 @@ elseif($mode==='admin')$updates=['ADMIN_ENABLED'=>'1'];
 elseif($mode==='admin-catalog')$updates=['ADMIN_CATALOG_ENABLED'=>'1'];
 elseif($mode==='admin-content')$updates=['CONTENT_ENABLED'=>'1','ADMIN_CONTENT_ENABLED'=>'1'];
 elseif($mode==='admin-requests')$updates=['ADMIN_REQUESTS_ENABLED'=>'1'];
+elseif($mode==='admin-seo')$updates=['SEO_ENABLED'=>'1','ADMIN_SEO_ENABLED'=>'1'];
 else throw new RuntimeException('Unknown mode.');
 $old=is_file($file)?file_get_contents($file):"APP_ENV=staging\n";
 if(is_file($file)){$backup=$file.'.before-import-'.gmdate('YmdHis').'-'.bin2hex(random_bytes(3));if(file_put_contents($backup,$old)!==strlen($old))throw new RuntimeException('Backup write failed.');chmod($backup,0600);}

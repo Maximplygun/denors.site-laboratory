@@ -11,6 +11,7 @@ $breadcrumbItems = [];
 foreach ($breadcrumbs as $index=>$breadcrumb) {
     $breadcrumbItems[] = ['@type'=>'ListItem', 'position'=>$index+1]+$breadcrumb;
 }
+$seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical'],$data['title'],$post['description']??null);
 ?>
 <!doctype html>
 <html lang="ru">
@@ -18,17 +19,15 @@ foreach ($breadcrumbs as $index=>$breadcrumb) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= $escape($data['title']) ?></title>
+    <title><?= $escape($seo['title']) ?></title>
     <link rel="canonical" href="<?= $escape($data['canonical']) ?>">
     <meta property="og:type" content="<?= $post ? 'article' : 'website' ?>">
-    <meta property="og:title" content="<?= $escape($data['title']) ?>">
+    <meta property="og:title" content="<?= $escape($seo['title']) ?>">
     <meta property="og:url" content="<?= $escape($data['canonical']) ?>">
     <meta name="twitter:card" content="<?= $post ? 'summary_large_image' : 'summary' ?>">
-    <meta name="twitter:title" content="<?= $escape($data['title']) ?>">
+    <meta name="twitter:title" content="<?= $escape($seo['title']) ?>">
+    <?php if($seo['description']!==null): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php if ($post): ?>
-    <meta name="description" content="<?= $escape($post['description']) ?>">
-    <meta property="og:description" content="<?= $escape($post['description']) ?>">
-    <meta name="twitter:description" content="<?= $escape($post['description']) ?>">
     <meta property="article:published_time" content="<?= $escape($post['published_at']) ?>">
     <meta property="og:image" content="<?= $escape($data['imageUrl']) ?>">
     <meta name="twitter:image" content="<?= $escape($data['imageUrl']) ?>">
@@ -88,6 +87,7 @@ foreach ($breadcrumbs as $index=>$breadcrumb) {
     </nav>
     <?php endif; ?>
     <?php endif; ?>
+<?php require dirname(__DIR__).'/components/seo-content.php'; ?>
 </main>
 <?php require dirname(__DIR__).'/components/site-footer.php'; ?>
 </body>

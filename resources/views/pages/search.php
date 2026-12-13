@@ -12,6 +12,7 @@ $pageUrl = static function(int $page)use($action,$query,$data):string{
     if($page>1)$parameters['page']=$page;
     return $action.($parameters===[]?'':'?'.http_build_query($parameters,'','&',PHP_QUERY_RFC3986));
 };
+$seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTitle']??(($data['heading']??'Поиск оборудования').' — Денорс'),$data['seoDescription']??null);
 ?>
 <!doctype html>
 <html lang="ru">
@@ -19,9 +20,10 @@ $pageUrl = static function(int $page)use($action,$query,$data):string{
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= $escape($data['seoTitle'] ?? (($data['heading'] ?? 'Поиск оборудования').' — Денорс')) ?></title>
-    <?php if (!empty($data['seoDescription'])): ?><meta name="description" content="<?= $escape($data['seoDescription']) ?>"><?php endif; ?>
+    <title><?= $escape($seo['title']) ?></title>
+    <?php if (!empty($seo['description'])): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
+    <?php if($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/search.css?v=category-urls1">
 </head>
@@ -63,7 +65,8 @@ $pageUrl = static function(int $page)use($action,$query,$data):string{
                 <p class="search__category-description"><?= $escape($data['categoryDescription']) ?></p>
             </section>
         <?php endif; ?>
-    </main>
+    <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
+</main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
 </body>
 </html>

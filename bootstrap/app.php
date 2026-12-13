@@ -21,7 +21,7 @@ date_default_timezone_set('UTC');
 $pdo=$environment->get('CATALOG_ENABLED','0')==='1'?\Denors\Import\CatalogDatabase::connect($environment):null;
 $products=$pdo?new \Denors\Import\ProductRepository($pdo):null;
 $database=$pdo;
-if($database===null&&($environment->get('ADMIN_ENABLED','0')==='1'||$environment->get('CONTENT_ENABLED','0')==='1'))$database=\Denors\Import\CatalogDatabase::connect($environment);
+if($database===null&&($environment->get('ADMIN_ENABLED','0')==='1'||$environment->get('CONTENT_ENABLED','0')==='1'||$environment->get('SEO_ENABLED','0')==='1'))$database=\Denors\Import\CatalogDatabase::connect($environment);
 $session=new \Denors\Commerce\NativeSession($root.'/storage/sessions',parse_url($settings['url'],PHP_URL_SCHEME)==='https');
 $commerce=$pdo && $environment->get('COMMERCE_ENABLED','0')==='1'
     ? new \Denors\Commerce\CartFlow($session,new \Denors\Commerce\OrderRepository($pdo)) : null;
@@ -35,4 +35,6 @@ $contentEditor=$admin!==null&&$content!==null&&$environment->get('ADMIN_CONTENT_
 $contacts=\Denors\Support\ContactChannels::fromEnvironment($environment);
 $requestDesk=$admin!==null&&$environment->get('ADMIN_REQUESTS_ENABLED','0')==='1'?new \Denors\Admin\RequestDesk($database):null;
 $contactSettings=$requestDesk!==null?new \Denors\Admin\ContactSettings($database,$contacts):null;
-return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,$contacts,estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor,requestDesk:$requestDesk,contactSettings:$contactSettings);
+$seo=$database!==null&&$environment->get('SEO_ENABLED','0')==='1'?new \Denors\Seo\SeoStore($database):null;
+$seoEditor=$admin!==null&&$pdo!==null&&$seo!==null&&$environment->get('ADMIN_SEO_ENABLED','0')==='1'?new \Denors\Admin\SeoEditor($database,new \Denors\Seo\SeoRegistry($database,$content),$seo):null;
+return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,$contacts,estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor,requestDesk:$requestDesk,contactSettings:$contactSettings,seo:$seo,seoEditor:$seoEditor);

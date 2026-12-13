@@ -134,3 +134,16 @@ CSRF, administrator/manager; editor без PII. ContactSettings валидиру
 Контакты — только administrator. ADMIN_REQUESTS_ENABLED включается после схемы.
 Receipt и публичные URL не меняются, SMTP не включается.
 [Схема, роли, тесты и откат](day19-admin-requests.md).
+
+## День 20: SEO-публикации
+
+SeoRegistry собирает существующие пути из каталога, CMS и блога. SeoStore хранит
+отдельные draft/published snapshots по SHA256 точного пути. SeoEditor валидирует
+уникальность относительно эффективных метаданных и сохраняет version/revision/audit
+в транзакции под общим SEO write lock. AdminSeoController: SSR/POST/303, CSRF,
+роль editor для черновика и administrator для публикации. SeoMetadata подключён
+к пяти существующим шаблонам, сохраняет canonical/H1 и исходное поведение при
+отсутствии публикации. Пагинация не повторяет дополнительный текст.
+SEO_ENABLED/ADMIN_SEO_ENABLED разделяют чтение и редактор; SEO-аудит учитывает
+публикации. Нет автоматического создания URL и массовой перезаписи импорта.
+[Схема, права, проверки и откат](day20-admin-seo.md).

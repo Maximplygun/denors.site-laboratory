@@ -119,3 +119,6 @@ DROP таблиц ради отката не требуется. День 19 IN 
   tests/admin-requests-browser.mjs.
 - README.md, docs/{roadmap,project-spec,architecture,requirements-update-2026,
   day18-admin-content,day19-admin-requests}.md.
+
+
+13.12.2026 владелец разрешил переход к [Дню 20](day20-admin-seo.md). Локальный результат сохранён коммитом 1d383a0; полная staging-приёмка Дня 19 не подтверждена и автоматически завершённой не считается.

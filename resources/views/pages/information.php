@@ -5,6 +5,7 @@ if (!$page instanceof \Denors\Content\InformationPage || !$siteUrl instanceof \D
     throw new \InvalidArgumentException('Information page and site origin required.');
 }
 $canonical = $siteUrl->absolute($page->originalPath);
+$seo=\Denors\Seo\SeoMetadata::resolve($data,$canonical,$page->title,$page->description);
 ?>
 <!doctype html>
 <html lang="ru">
@@ -12,17 +13,17 @@ $canonical = $siteUrl->absolute($page->originalPath);
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= $escape($page->title) ?></title>
+    <title><?= $escape($seo['title']) ?></title>
     <link rel="canonical" href="<?= $escape($canonical) ?>">
-    <?php if ($page->description !== null): ?><meta name="description" content="<?= $escape($page->description) ?>"><?php endif; ?>
+    <?php if ($seo['description'] !== null): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <meta property="og:type" content="website">
-    <meta property="og:title" content="<?= $escape($page->title) ?>">
+    <meta property="og:title" content="<?= $escape($seo['title']) ?>">
     <meta property="og:url" content="<?= $escape($canonical) ?>">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="<?= $escape($page->title) ?>">
-    <?php if ($page->description !== null): ?>
-    <meta property="og:description" content="<?= $escape($page->description) ?>">
-    <meta name="twitter:description" content="<?= $escape($page->description) ?>">
+    <meta name="twitter:title" content="<?= $escape($seo['title']) ?>">
+    <?php if ($seo['description'] !== null): ?>
+    <meta property="og:description" content="<?= $escape($seo['description']) ?>">
+    <meta name="twitter:description" content="<?= $escape($seo['description']) ?>">
     <?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/information.css?v=day13">
@@ -67,7 +68,8 @@ $canonical = $siteUrl->absolute($page->originalPath);
             <?php endif; ?>
             <?php if($data['publishedReviews']??[]): ?><section class="information__section stack" aria-labelledby="published-reviews-title"><h2 id="published-reviews-title">Отзывы клиентов</h2><?php $data['contentItems']=$data['publishedReviews'];$data['collectionKind']='review';require dirname(__DIR__).'/components/content-collection.php'; ?></section><?php endif; ?>
         </article>
-    </main>
+    <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
+</main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
 </body>
 </html>

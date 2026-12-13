@@ -3,6 +3,7 @@ $product = $data['product'] ?? null;
 if (!$product instanceof \Denors\Catalog\ProductDetails) {
     throw new \InvalidArgumentException('Product presentation is required.');
 }
+$seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $product->seoTitle??$product->title,$product->seoDescription);
 ?>
 <!doctype html>
 <html lang="ru">
@@ -10,9 +11,10 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title><?= $escape($product->seoTitle ?? $product->title) ?></title>
+    <title><?= $escape($seo['title']) ?></title>
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
-    <?php if ($product->seoDescription !== null): ?><meta name="description" content="<?= $escape($product->seoDescription) ?>"><?php endif; ?>
+    <?php if ($seo['description'] !== null): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
+    <?php if($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
     <link rel="stylesheet" href="/assets/css/product.css?v=day10">
 </head>
@@ -66,7 +68,8 @@ if (!$product instanceof \Denors\Catalog\ProductDetails) {
                 <dl class="product__specifications"><?php foreach ($product->specifications as $name => $value): ?><div><dt><?= $escape($name) ?></dt><dd><?= $escape($value) ?></dd></div><?php endforeach; ?></dl>
             </section>
         <?php endif; ?>
-    </main>
+    <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
+</main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
 </body>
 </html>
