@@ -44,3 +44,18 @@
     .home__actions .button { width: 100%; }
     .home-hero__visual-caption { justify-content: flex-start; gap: var(--space-3); }
 }
+.home-hero__visual {background:radial-gradient(ellipse at 68% 32%,white,#e4ebff);border-radius:26px}
+.home-hero__visual img {max-height:23rem;object-fit:contain}
+.home-hero h1 {font-size:clamp(2rem,4vw,3.8rem);text-wrap:balance}
+.home-solution {display:flex;flex-direction:column;align-items:flex-start;border-radius:18px;transition:transform var(--motion-base),box-shadow var(--motion-base)}
+.home-solution__number {margin-bottom:1rem}
+.solution-link {order:1;margin-top:auto;padding-top:.75rem}
+.all-equipment {display:inline-flex;align-items:center;min-height:48px;margin-top:1rem}
+.home-service {background:radial-gradient(ellipse at 88% 18%,#6366f152,transparent 48%),radial-gradient(ellipse at 12% 95%,#4338ca47,transparent 50%),radial-gradient(ellipse at 72% 110%,#f59e0b15,transparent 40%),linear-gradient(115deg,#0b1228,#151d43 34%,#25236a 70%,#312e81)}
+.home-service__intro .eyebrow::before {content:"";display:inline-block;width:2rem;height:2px;vertical-align:middle;margin-right:.75rem;background:var(--color-accent)}
+.home-service__list li {border-color:#ffffff30}
+.home-service__link {width:fit-content;padding:.6rem 1rem;border:1px solid #ffffff70;border-radius:12px}
+.home-contact {background:linear-gradient(115deg,white,#eef2ff);border:1px solid var(--color-border)}
+@media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){.home-solution:hover{transform:translateY(-3px);box-shadow:var(--shadow-panel)}}
+@media(prefers-reduced-motion:no-preference){.home-arrived{animation:home-arrive var(--motion-slow) var(--motion-easing)}@keyframes home-arrive{from{opacity:.65;transform:translateY(8px)}to{opacity:1;transform:none}}}
+.home-icon {flex:none}.home-solution .home-icon {box-sizing:content-box;padding:.75rem;border-radius:14px;color:var(--color-brand);background:var(--color-brand-soft)}.home-service__list .home-icon{color:#bdcbff}.home-service__intro .button{width:fit-content}.home__actions .button--secondary{color:var(--color-brand);border-color:currentColor}

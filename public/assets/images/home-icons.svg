@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="camera" viewBox="0 0 24 24"><path d="m3 6 14 2-1 8-14-2zM17 10l5-2-1 8-5-3M8 16v4H3"/></symbol>
+<symbol id="alarm" viewBox="0 0 24 24"><path d="M4 17h16l-2-3v-4a6 6 0 0 0-12 0v4zM10 20h4M12 2v2"/></symbol>
+<symbol id="access" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><circle cx="12" cy="8" r="2"/><path d="M8 15h8m-8 3h4"/></symbol>
+<symbol id="intercom" viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><circle cx="12" cy="8" r="3"/><path d="M9 15h6m-6 3h6"/></symbol>
+<symbol id="calc" viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M7 6h10v4H7zM8 14h2m4 0h2m-8 4h2m4 0h2"/></symbol>
+</defs></svg>

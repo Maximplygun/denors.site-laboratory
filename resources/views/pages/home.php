@@ -22,7 +22,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
     <meta name="twitter:title" content="<?= $escape($seo['title']) ?>">
     <meta name="twitter:description" content="<?= $escape($seo['overridden']?$seo['description']:'Оборудование, монтаж и техническое обслуживание систем безопасности.') ?>">
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/home.css?v=day7">
+    <link rel="stylesheet" href="/assets/css/home.css?v=home-shell2">
     <?php if($homeContent['services']||$homeContent['projects']||$homeContent['reviews']): ?><link rel="stylesheet" href="/assets/css/content-collections.css?v=day18"><?php endif; ?>
 </head>
 <body class="site-page">
@@ -35,14 +35,14 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
                 <h1 id="home-title"><?= $escape($hero['title']) ?><?php if($hero['accent']!==''): ?> <span class="home-hero__accent"><?= $escape($hero['accent']) ?></span><?php endif; ?></h1>
                 <p class="home-hero__lead"><?= $escape($hero['lead']) ?></p>
                 <div class="home__actions">
-                    <?php if($primary!==null): ?><a class="button" href="<?= $escape($primary) ?>"><?= $escape($hero['primary_label']) ?> <span aria-hidden="true">↗</span></a><?php endif; ?>
+                    <?php if($primary!==null): ?><a class="button" href="<?= $escape($primary) ?>"><?php if($primary==='/estimate/'): ?><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#calc"/></svg><?php endif; ?> <?= $escape($hero['primary_label']) ?> <span aria-hidden="true">↗</span></a><?php endif; ?>
                     <?php if($secondary!==null): ?><a class="button button--secondary" href="<?= $escape($secondary) ?>"><?= $escape($hero['secondary_label']) ?></a><?php endif; ?>
                 </div>
-                <p class="home-hero__note">Для дома, бизнеса и учреждений</p>
+                <p class="home-hero__note"><a href="#site-contacts">Обсудить задачу с менеджером →</a></p>
             </div>
             <div class="home-hero__visual">
                 <span class="home-hero__visual-label">Безопасность в деталях</span>
-                <img src="/assets/images/security-system.svg" alt="" width="640" height="520" fetchpriority="high">
+                <img src="/assets/images/security-system.svg?v=indigo" alt="" width="640" height="520" fetchpriority="high">
                 <div class="home-hero__visual-caption"><span>Оборудование</span><span>Монтаж</span><span>Обслуживание</span></div>
             </div>
         </section>
@@ -50,32 +50,33 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
             <div class="home-section__heading">
                 <div class="stack">
                     <p class="eyebrow muted">Направления</p>
-                    <h2 id="solutions-title">Разные задачи.<br>Общая цель — безопасность.</h2>
+                    <h2 id="solutions-title">Направления безопасности</h2>
                 </div>
                 <p class="home-section__intro">От наблюдения за объектом до управления доступом — выбираем решение под задачу.</p>
             </div>
             <div class="home-solutions">
                 <article class="home-solution stack">
-                    <span class="home-solution__number" aria-hidden="true">01 / ВИДЕО</span>
-                    <h3>Видеонаблюдение</h3>
+                    <svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#camera"/></svg>
+                    <h3>Видеонаблюдение</h3><?php foreach ($data['navigationCategories'] ?? [] as $category): if ($category['name'] !== 'Системы видеонаблюдения' || !$category['original_path']) continue; ?><a class="solution-link" href="<?= $escape($category['original_path']) ?>">В раздел →</a><?php break; endforeach; ?>
                     <p class="muted">Видеокамеры и регистраторы для наблюдения за помещениями и территорией.</p>
                 </article>
                 <article class="home-solution stack">
-                    <span class="home-solution__number" aria-hidden="true">02 / ОПОВЕЩЕНИЕ</span>
-                    <h3>Охранная и пожарная сигнализация</h3>
+                    <svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#alarm"/></svg>
+                    <h3>Охранная и пожарная сигнализация</h3><?php foreach ($data['navigationCategories'] ?? [] as $category): if ($category['name'] !== 'Системы охранно-пожарной сигнализации (ОПС)' || !$category['original_path']) continue; ?><a class="solution-link" href="<?= $escape($category['original_path']) ?>">В раздел →</a><?php break; endforeach; ?>
                     <p class="muted">Извещатели и оповещатели для обнаружения угроз и передачи сигнала.</p>
                 </article>
                 <article class="home-solution stack">
-                    <span class="home-solution__number" aria-hidden="true">03 / ДОСТУП</span>
-                    <h3>Контроль доступа</h3>
+                    <svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#access"/></svg>
+                    <h3>Контроль доступа</h3><?php foreach ($data['navigationCategories'] ?? [] as $category): if ($category['name'] !== 'Системы контроля и управления доступом' || !$category['original_path']) continue; ?><a class="solution-link" href="<?= $escape($category['original_path']) ?>">В раздел →</a><?php break; endforeach; ?>
                     <p class="muted">Контроллеры, считыватели и замки для управления входом на объект.</p>
                 </article>
                 <article class="home-solution stack">
-                    <span class="home-solution__number" aria-hidden="true">04 / СВЯЗЬ</span>
-                    <h3>Домофония</h3>
+                    <svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#intercom"/></svg>
+                    <h3>Домофония</h3><?php foreach ($data['navigationCategories'] ?? [] as $category): if ($category['name'] !== 'Домофоны' || !$category['original_path']) continue; ?><a class="solution-link" href="<?= $escape($category['original_path']) ?>">В раздел →</a><?php break; endforeach; ?>
                     <p class="muted">Вызывные панели и мониторы для связи с посетителями.</p>
                 </article>
             </div>
+            <?php if($data['catalogEnabled']??false): ?><a class="all-equipment" href="/shop/">Весь каталог оборудования →</a><?php endif; ?>
         </section>
         <?php endif; ?>
         <?php if($layout['service']): ?><section class="home-service" aria-labelledby="services-title">
@@ -85,12 +86,13 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
                     <h2 id="services-title">Система работает,<br>когда продуманы детали.</h2>
                     <p>ООО «ДЕНОРС» занимается техническим обеспечением безопасности объектов:
                         поставкой оборудования, установкой и обслуживанием систем.</p>
-                    <a class="home-service__link" href="#site-contacts">Связаться с компанией <span aria-hidden="true">↗</span></a>
+                    <?php if($data['estimatesEnabled']??false): ?><a class="button estimate-action" href="/estimate/">Рассчитать стоимость →</a><?php endif; ?>
+                    <a class="home-service__link" href="#site-contacts">Получить консультацию <span aria-hidden="true">↗</span></a>
                 </div>
                 <ol class="home-service__list" role="list">
-                    <li><span aria-hidden="true">01</span><div><h3>Оборудование</h3><p>Подбор компонентов системы с учётом задач объекта.</p></div></li>
-                    <li><span aria-hidden="true">02</span><div><h3>Монтаж и настройка</h3><p>Установка и подготовка оборудования к работе.</p></div></li>
-                    <li><span aria-hidden="true">03</span><div><h3>Техническое обслуживание</h3><p>Поддержка установленных систем безопасности.</p></div></li>
+                    <li><span aria-hidden="true">01</span><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#camera"/></svg><div><h3>Оборудование</h3><p>Подбор компонентов системы с учётом задач объекта.</p></div></li>
+                    <li><span aria-hidden="true">02</span><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#access"/></svg><div><h3>Монтаж и настройка</h3><p>Установка и подготовка оборудования к работе.</p></div></li>
+                    <li><span aria-hidden="true">03</span><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#alarm"/></svg><div><h3>Техническое обслуживание</h3><p>Поддержка установленных систем безопасности.</p></div></li>
                 </ol>
             </div>
         </section>
@@ -101,15 +103,17 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
         <?php if($layout['contact']): ?><section class="container home-section" aria-labelledby="contact-prompt-title">
             <div class="home-contact">
                 <div class="stack"><p class="eyebrow muted">Начнём с вашей задачи</p>
-                    <h2 id="contact-prompt-title">Что нужно защитить?</h2>
-                    <p class="muted">Расскажите об объекте и задачах — обсудим оборудование и работы.</p>
+                    <h2 id="contact-prompt-title">Рассчитайте стоимость вашей системы безопасности</h2>
+                    <p class="muted">Выберите оборудование и услуги для ориентировочной сметы.</p>
                 </div>
-                <a class="button" href="#site-contacts">Контакты Денорс <span aria-hidden="true">↗</span></a>
+                <?php if($data['estimatesEnabled']??false): ?><a class="button estimate-action" href="/estimate/"><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#calc"/></svg> Рассчитать смету</a><?php endif; ?>
+                <a class="button button--secondary" href="#site-contacts">Связаться с менеджером <span aria-hidden="true">↗</span></a>
             </div>
         </section>
         <?php endif; ?>
     <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
 </main>
     <?php require dirname(__DIR__) . '/components/site-footer.php'; ?>
+<script type="module" src="/assets/js/home-motion.js"></script>
 </body>
 </html>

@@ -4,23 +4,19 @@
             <?php require __DIR__ . '/site-brand.php'; ?>
             <p class="muted">ООО «ДЕНОРС»</p>
             <p class="muted">Продажа, монтаж и техническое обслуживание систем безопасности объектов!</p>
-            <nav class="site-footer__nav" aria-label="Навигация в подвале">
-                <a href="/">На главную</a>
-                <?php foreach ($data['informationPages'] ?? [] as $informationPage): ?>
-                <?php if ($informationPage->originalPath === '/contacts/'): ?><a href="/blog/">Блог</a><?php endif; ?>
-                <a href="<?= $escape($informationPage->originalPath) ?>"><?= $escape($informationPage->h1) ?></a>
-                <?php endforeach; ?>
-                <a href="#main">К содержимому</a>
-            </nav>
         </div>
+        <section class="stack"><h2 class="site-footer__title">Каталог</h2><nav class="footer-links" aria-label="Каталог оборудования">
+        <?php foreach (array_slice(array_filter($data['navigationCategories'] ?? [], static fn($c)=>!$c['parent_key'] && $c['original_path'] && $c['name']!=='Без категории'),0,4) as $category): ?><a href="<?= $escape($category['original_path']) ?>"><?= $escape($category['name']) ?></a><?php endforeach; ?>
+        <?php if ($data['catalogEnabled'] ?? false): ?><a href="/shop/">Весь каталог</a><?php endif; ?>
+        <?php if ($data['estimatesEnabled'] ?? false): ?><a href="/estimate/">Рассчитать смету</a><?php endif; ?></nav></section>
+        <section class="stack"><h2 class="site-footer__title">Информация</h2><nav class="footer-links" aria-label="Информация"><?php require __DIR__.'/information-links.php'; ?></nav></section>
         <section class="site-footer__contacts stack" id="site-contacts" aria-labelledby="site-contacts-title" tabindex="-1">
             <h2 class="site-footer__title" id="site-contacts-title">Связаться с нами</h2>
             <address class="site-footer__address">
                 <?php require __DIR__.'/contact-links.php'; ?>
                 <p>ДНР, г. Донецк,<br>ул. Университетская, 28</p>
             </address>
-        </section>
-        <section class="stack" aria-labelledby="site-hours-title">
+
             <h2 class="site-footer__title" id="site-hours-title">Время работы</h2>
             <dl class="site-footer__hours">
                 <div><dt>Понедельник — пятница</dt><dd>09:30–16:30</dd></div>
@@ -30,8 +26,8 @@
         </section>
     </div>
     <div class="container site-footer__bottom">
-        <span>Денорс · тестовое окружение</span>
-        <span>Сайт находится в разработке</span>
+        <span>© <?= date('Y') ?> ООО «ДЕНОРС»</span>
+        <a href="#site-top">Наверх ↑</a>
     </div>
 </footer>
 

@@ -19,7 +19,8 @@ final readonly class Application
         $this->adminUi=new \Denors\Admin\AdminUi($adminOverview);
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
-        $this->view = new View($viewDirectory, ['adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $navigationCategories = $products?->categories() ?? [];
+        $this->view = new View($viewDirectory, ['navigationCategories'=>$navigationCategories,'cartCount'=>static fn()=>array_sum($commerce?->cart() ?? []),'adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         if($admin!==null){
@@ -80,7 +81,7 @@ final readonly class Application
         if ($products !== null) {
             $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates);
             $this->router->add('GET','/shop/',$catalog(...));
-            foreach($products->categories() as $row)if(!empty($row['original_path'])){
+            foreach($navigationCategories as $row)if(!empty($row['original_path'])){
                 $key=$row['key'];
                 $this->router->add('GET',$row['original_path'],fn(string $uri):Response=>$catalog($uri,$key));
             }

@@ -30,3 +30,9 @@
     --shadow-panel: 0 8px 32px rgb(15 23 42 / 5%);
     --container-width: 88rem;
 }
+:root {
+    --motion-fast: 160ms;
+    --motion-base: 240ms;
+    --motion-slow: 420ms;
+    --motion-easing: cubic-bezier(.22,1,.36,1);
+}
