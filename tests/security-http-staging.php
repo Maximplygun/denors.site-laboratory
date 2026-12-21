@@ -12,10 +12,19 @@ curl_setopt_array($client, [
 foreach (['/cart/', '/checkout/', '/estimate/?view=modal', '/admin/login/'] as $path) {
     curl_setopt($client, CURLOPT_URL, 'https://denors.site-laboratory.ru'.$path);
     $response = curl_exec($client);
-    if ($response === false || curl_getinfo($client, CURLINFO_RESPONSE_CODE) !== 200) {
-        throw new RuntimeException("Unexpected response for $path");
+    if ($response === false) {
+        throw new RuntimeException("GET $path failed: ".curl_error($client));
     }
     $headers = substr($response, 0, curl_getinfo($client, CURLINFO_HEADER_SIZE));
+    // Each request starts a fresh session. Empty checkout returns to the cart.
+    $expectedStatus = $path === '/checkout/' ? 303 : 200;
+    $status = curl_getinfo($client, CURLINFO_RESPONSE_CODE);
+    if ($status !== $expectedStatus) {
+        throw new RuntimeException("GET $path returned HTTP $status, expected $expectedStatus");
+    }
+    if ($status === 303 && curl_getinfo($client, CURLINFO_REDIRECT_URL) !== 'https://denors.site-laboratory.ru/cart/') {
+        throw new RuntimeException("Expected empty checkout to redirect to /cart/");
+    }
     foreach (['Cache-Control: no-store', 'X-Frame-Options: DENY', 'Referrer-Policy: same-origin',
               "form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'"] as $rule) {
         if (stripos($headers, $rule) === false) throw new RuntimeException("Missing $rule on $path");
