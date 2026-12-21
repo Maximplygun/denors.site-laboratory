@@ -33,3 +33,13 @@
 @media (prefers-reduced-motion: reduce) {
     .mobile-navigation__panel, .mobile-navigation::backdrop { transition: none; }
 }
+
+/* Reserve the drawer trigger while the navigation module moves the links. */
+@media (max-width: 40rem) and (scripting: enabled) {
+    .site-header__inner > .site-header__nav { display: none; }
+    .site-header__inner > .mobile-navigation__toggle[hidden] {
+        display: inline-flex !important;
+        visibility: hidden;
+        margin-inline-start: auto;
+    }
+}

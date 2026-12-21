@@ -12,12 +12,24 @@
 .contact-sheet__links a { display: flex; align-items: center; min-height: 48px; padding: var(--space-3); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 @media (max-width: 40rem) {
     .site-page { padding-block-end: calc(6rem + env(safe-area-inset-bottom)); }
-    .mobile-bar { display: flex; gap: var(--space-2); position: fixed; z-index: 20; inset: auto 16px calc(12px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid rgb(255 255 255 / 90%); border-radius: 24px; background: rgb(255 255 255 / 96%); box-shadow: 0 4px 20px rgb(24 44 41 / 12%); }
+    .mobile-bar { display: flex; gap: var(--space-2); position: fixed; z-index: 20; inset: auto 16px calc(12px + env(safe-area-inset-bottom)); padding: 6px; border: 1px solid rgb(255 255 255 / 90%); border-radius: 24px; background: var(--color-surface); box-shadow: 0 4px 20px rgb(24 44 41 / 12%); }
     .mobile-bar__item { display: flex; flex: 1; min-width: 0; min-height: 52px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 4px; border: 0; border-radius: 18px; background: transparent; color: var(--color-text); text-decoration: none; font-size: .75rem; cursor: pointer; }
     .mobile-bar__item[aria-current] { background: var(--color-brand-soft); color: var(--color-brand); }
     @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-        .mobile-bar { background: rgb(255 255 255 / 82%); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
-        .contact-sheet__panel { background: rgb(255 255 255 / 94%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .mobile-bar { background: rgb(255 255 255 / 82%); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+        .site-page:has(dialog[open]) .mobile-bar {
+            background: var(--color-surface);
+            -webkit-backdrop-filter: none;
+            backdrop-filter: none;
+        }
     }
 }
 @media (prefers-reduced-motion: reduce) { .contact-sheet::backdrop, .contact-sheet__panel { transition: none; } }
+
+@media (prefers-reduced-transparency: reduce), (forced-colors: active) {
+    .mobile-bar {
+        background: var(--color-surface);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
