@@ -11,7 +11,14 @@ final readonly class CartController
     public function change(array $post):Response
     {
         if(!$this->flow->validToken($post['csrf']??null))return new Response($this->view->render('pages/commerce',$this->flow->summary()+['screen'=>'cart','error'=>'Сессия формы устарела. Проверьте корзину и повторите действие.']),403);
-        try{$this->flow->change($post);return new Response('',303,['Location'=>'/cart/']);}
+        try {
+            $this->flow->change($post);
+            if (($post['presentation'] ?? '') === 'product' && ($post['action'] ?? '') === 'add') {
+                $result = json_encode(['count'=>array_sum($this->flow->cart())], JSON_THROW_ON_ERROR);
+                return new Response($result, 200, ['Content-Type'=>'application/json; charset=UTF-8']);
+            }
+            return new Response('',303,['Location'=>'/cart/']);
+        }
         catch(\InvalidArgumentException $e){return new Response($this->view->render('pages/commerce',$this->flow->summary()+['screen'=>'cart','error'=>$e->getMessage()]),422);}
     }
     public function checkout():Response

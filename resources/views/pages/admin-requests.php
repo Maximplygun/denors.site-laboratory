@@ -19,6 +19,16 @@ $field=static function(string $key,string $label,string $default='',bool $area=f
 <p>Пустые каналы скрываются. Указывайте только действующие контакты компании. Настройка почты здесь меняет публичную ссылку, отправку писем не включает.</p>
 <form class="catalog-form" method="post" action="/admin/contact-settings/"><input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="version" value="<?= $escape($version) ?>">
 <?php foreach(ContactSettings::LABELS as $key=>$label)$field($key,$label); ?>
+<?php $options = (is_array($values['product_page'] ?? null) ? array_filter($values['product_page'], 'is_scalar') : []) + \Denors\Admin\ContactSettings::PRODUCT_DEFAULTS; ?>
+<fieldset><legend>Страница товара</legend>
+<?php foreach (['help_title'=>'Заголовок консультации','help_text'=>'Текст консультации','banner_title'=>'Заголовок баннера','banner_text'=>'Текст баннера','estimate_label'=>'Кнопка сметы','contact_label'=>'Кнопка связи'] as $key=>$label): ?>
+<label><?= $label ?><input name="product_page[<?= $key ?>]" value="<?= $escape($options[$key]) ?>" maxlength="<?= str_ends_with($key,'_label') ? 48 : 300 ?>"></label>
+<?php endforeach; ?>
+<?php foreach (['show_help'=>'Показывать консультацию','show_banner'=>'Показывать баннер'] as $key=>$label): ?>
+<label class="content-check"><input type="checkbox" name="product_page[<?= $key ?>]" value="1" <?= !empty($options[$key])?'checked':'' ?>> <?= $label ?></label>
+<?php endforeach; ?>
+<label>Рекомендации (0 — скрыть)<input type="number" name="product_page[related_count]" min="0" max="4" required value="<?= (int)$options['related_count'] ?>"></label>
+</fieldset>
 <label class="content-check"><input type="checkbox" name="mobile_panel" value="1"<?= (($values['mobile_panel']??false)===true||($values['mobile_panel']??'')==='1')?' checked':'' ?>> Показывать мобильную Glass-панель</label>
 <button>Сохранить контакты и панель</button></form>
 <h2>История настроек · UTC</h2><?php foreach($data['revisions'] as $revision): ?><details><summary><?= $escape($revision['created_at']) ?> · сотрудник #<?= $escape((string)$revision['actor_id']) ?></summary><h3>До изменения</h3><pre class="request-text"><?= $escape(json_encode(json_decode($revision['before_json']??'null',true),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)) ?></pre><h3>После изменения</h3><pre class="request-text"><?= $escape(json_encode(json_decode($revision['after_json'],true),JSON_PRETTY_PRINT|JSON_UNESCAPED_UNICODE)) ?></pre></details><?php endforeach; ?>

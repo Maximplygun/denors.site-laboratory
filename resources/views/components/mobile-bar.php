@@ -11,4 +11,4 @@
         <p class="muted">Обработка обращений — в рабочее время.</p>
     </section>
 </dialog>
-<script type="module" src="/assets/js/mobile-bar.js?v=day15"></script>
+<script type="module" src="/assets/js/mobile-bar.js?v=product2"></script>

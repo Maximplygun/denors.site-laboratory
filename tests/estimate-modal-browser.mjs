@@ -52,11 +52,11 @@ try {
     await send('Page.navigate', {url:base+'/product/kontroller-stemax-fx210/'});
     await until(`document.readyState === 'complete' && document.querySelector('#estimate-modal')`);
     await wait(300);
-    await evaluate(`document.querySelector('#product-quantity').value='7'; const b=document.querySelector('button[formaction="/estimate/"]'); b.click(); b.click(); b.click();`);
+    await evaluate(`const b=document.querySelector('button[formaction="/estimate/"]'); b.click(); b.click(); b.click();`);
     await until(`document.querySelector('#estimate-modal').open && document.querySelector('[data-estimate-item]') && !document.querySelector('[data-estimate-host]').hasAttribute('aria-busy')`);
     check(await evaluate(`location.pathname === '/product/kontroller-stemax-fx210/'`), 'product adds without navigation');
     check(await evaluate(`document.querySelectorAll('#estimate-request').length === 1`), 'one request form');
-    check(await evaluate(`document.querySelector('[name="quantity"][id^="estimate-"]').value==='1'`), 'A: new estimate starts at one, independent from cart input');
+    check(await evaluate(`document.querySelector('[name="quantity"][id^="estimate-"]').value==='1'`), 'A: new estimate uses default product quantity');
     check(mutations.length===1, 'rapid repeated CTA sends one request');
     await evaluate(`document.querySelector('#estimate-name').value='Тест браузера'; document.querySelector('#estimate-object_type').value='Офис'; document.querySelector('input[value="installation"]').checked=true; document.querySelector('[data-step="1"]').click()`);
     await until(`document.querySelector('[name="quantity"][id^="estimate-"]')?.value === '2' && !document.querySelector('[data-estimate-host]').hasAttribute('aria-busy')`);

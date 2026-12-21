@@ -25,6 +25,11 @@ try{
     $check($fragment->status===200&&str_starts_with($fragment->headers['Content-Type'],'application/json')&&!$json['saved']&&str_contains($json['html'],'Смета пока пуста'),'empty modal JSON and truthful state');
     $check(!str_contains($json['html'],'<!doctype')&&str_contains($json['html'],'disabled'),'fragment only, empty submit disabled');
     $check($change(['csrf'=>'bad'])->status===403&&$flow->selection()===[],'CSRF failure is read-only');
+    $change(['quantity_source'=>'product','quantity'=>'3']);
+    $check($flow->selection()[(int)$id]===3,'product quantity selected explicitly');
+    $change(['quantity_source'=>'product','quantity'=>'5']);
+    $check($flow->selection()[(int)$id]===3,'reopening preserves estimate quantity');
+    $change(['action'=>'remove']);
     $check($change(['quantity'=>'3','price_kopecks'=>'1'])->status===303,'add real product');
     $check($flow->selection()[(int)$id]===1,'new CTA product starts at one regardless of shared cart quantity');
     $first=$flow->summary();
@@ -88,7 +93,7 @@ try{
     $product=$app->handle('GET',$priced['original_path'])->body;
     $check(str_contains($product,'>Купить</button>')&&str_contains($product,'>Рассчитать смету</button>'),'both independent actions');
     $d=new DOMDocument();@$d->loadHTML('<?xml encoding="UTF-8">'.$product);$x=new DOMXPath($d);
-    $check($x->query('//form[.//button[@formaction="/cart/"] and .//button[@formaction="/estimate/"]]//input[@name="quantity"]')->length===1,'both actions share selected quantity');
+    $check($x->query('//form[@class="product-order" and .//button[@formaction="/cart/"] and .//button[@formaction="/estimate/"]]//input[@name="quantity"]')->length===1,'both actions share selected quantity');
     $check($hash()===$before,'catalog and orders unchanged');
 }finally{foreach($keys as $key){$q=$pdo->prepare("DELETE FROM denors_estimates WHERE submission_key=? AND status='test_new'");$q->execute([$key]);}}
 $check((int)$pdo->query('SELECT COUNT(*) FROM denors_estimates')->fetchColumn()===$count,'test estimates removed');

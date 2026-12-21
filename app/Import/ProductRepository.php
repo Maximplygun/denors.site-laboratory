@@ -46,6 +46,33 @@ final readonly class ProductRepository
         }
         return $result;
     }
+    public function productContext(int $id, array $categories, int $limit): array
+    {
+        $query = $this->pdo->prepare('SELECT category_key FROM denors_product_categories WHERE source_id=? ORDER BY category_key');
+        $query->execute([$id]);
+        $changes = new \Denors\Catalog\CatalogChanges($this->pdo);
+        $fields = $changes->apply('product', (string)$id, ['categories'=>$query->fetchAll(PDO::FETCH_COLUMN)]);
+        $nodes = array_column($categories, null, 'key');
+        $category = null;
+        foreach ($fields['categories'] as $key) {
+            if (empty($nodes[$key]['original_path'])) continue;
+            $category = $nodes[$key];
+            if ($category['parent_key']) break;
+        }
+        $related = [];
+        if ($category && $limit > 0) {
+            $items = $this->items([$category['key']]);
+            foreach (['instock','onbackorder'] as $status) {
+                foreach ($items as $item) {
+                    if ($item->sourceId === $id || $item->product->stockStatus !== $status) continue;
+                    $related[$item->sourceId] = $item;
+                    if (count($related) >= $limit) break 2;
+                }
+            }
+        }
+        return compact('category', 'related');
+    }
+
     public function get(int $id): ProductDetails
     {
         $query=$this->pdo->prepare('SELECT * FROM denors_products WHERE source_id=?'); $query->execute([$id]); $p=$query->fetch(PDO::FETCH_ASSOC);

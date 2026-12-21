@@ -8,6 +8,18 @@ use PDO;
 
 final readonly class ContactSettings
 {
+    public const PRODUCT_COPY = [
+        'help_title' => 'Нужна помощь с подбором оборудования?',
+        'help_text' => 'Поможем подобрать оборудование для вашего объекта и подготовим ориентировочную смету с учётом необходимых услуг.',
+        'banner_title' => 'Нужна система безопасности под ключ?',
+        'banner_text' => 'Подберём оборудование, подготовим смету, согласуем монтаж и техническое обслуживание.',
+        'estimate_label' => 'Рассчитать смету',
+        'contact_label' => 'Связаться с менеджером',
+    ];
+    public const PRODUCT_DEFAULTS = self::PRODUCT_COPY + [
+        'show_help' => true, 'show_banner' => true, 'related_count' => 4,
+    ];
+
     public const LABELS=['phone1'=>'Основной телефон','phone2'=>'Второй телефон','email'=>'Почта','telegram'=>'Telegram','max'=>'MAX','vk'=>'ВКонтакте'];
     public function __construct(private PDO $pdo,private ContactChannels $defaults){}
     public function current():array
@@ -58,6 +70,22 @@ final readonly class ContactSettings
             $this->pdo->beginTransaction();$q=$this->pdo->prepare('SELECT role,active FROM denors_admin_users WHERE id=? FOR UPDATE');$q->execute([$actor]);$user=$q->fetch(PDO::FETCH_ASSOC);
             if(!$user||!(int)$user['active']||$user['role']!=='administrator')throw new \UnexpectedValueException('Изменение контактов доступно администратору.');
             $old=$this->current();if($old['version']!==$version)throw new \DomainException('Настройки уже изменены. Откройте актуальную форму.');
+            $options = ($old['values']['product_page'] ?? []) + self::PRODUCT_DEFAULTS;
+            if (isset($post['product_page'])) {
+                $input = $post['product_page'];
+                if (!is_array($input)) throw new \DomainException('Проверьте параметры карточки.');
+                foreach (self::PRODUCT_COPY as $key => $default) {
+                    $text = RequestDesk::text($input, $key, str_ends_with($key, '_label') ? 48 : 300);
+                    $options[$key] = $text === '' ? $default : $text;
+                }
+                $count = $input['related_count'] ?? null;
+                if (!in_array($count, ['0','1','2','3','4'], true)) throw new \DomainException('Допустимо от 0 до 4 рекомендаций.');
+                $options['related_count'] = (int)$count;
+                foreach (['show_help', 'show_banner'] as $key) $options[$key] = ($input[$key] ?? '') === '1';
+                $values['product_page'] = $options;
+            } elseif (isset($old['values']['product_page'])) {
+                $values['product_page'] = $options;
+            }
             $json=json_encode($values,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR);
             $q=$this->pdo->prepare('INSERT INTO denors_contact_settings (id,settings_json,version,actor_id,updated_at) VALUES (1,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE settings_json=VALUES(settings_json),version=VALUES(version),actor_id=VALUES(actor_id),updated_at=VALUES(updated_at)');$q->execute([$json,$version+1,$actor]);
             $q=$this->pdo->prepare('INSERT INTO denors_contact_revisions (actor_id,before_json,after_json,created_at) VALUES (?,?,?,UTC_TIMESTAMP())');$q->execute([$actor,json_encode($old['values'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$json]);

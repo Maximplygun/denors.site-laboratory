@@ -26,8 +26,10 @@ final readonly class EstimateFlow
         if($action==='remove')unset($items[$id]);
         elseif(in_array($action,['add','update'],true)){
             $quantity=Cart::quantity($post['quantity']??null);
-            // Product CTA means ensure one position exists, never increment it.
-            if($action==='add')$quantity=$items[$id]??1;
+            if ($action === 'add') {
+                $initial = ($post['quantity_source'] ?? '') === 'product' ? $quantity : 1;
+                $quantity = $items[$id] ?? $initial;
+            }
             $item=$this->repository->items([$id=>$quantity])[0];
             if(in_array($item['stock_status'],['missing','outofstock'],true))throw new \InvalidArgumentException('Товар сейчас недоступен.');
             if($action==='add'&&isset($items[$id]))return;

@@ -21,5 +21,12 @@ if (dialog && opener && typeof dialog.showModal === 'function') {
     document.querySelector('[data-contact-fallback]').hidden = true;
     opener.hidden = false;
     opener.addEventListener('click', () => {if (mobile.matches) modal.open();});
+    document.querySelectorAll('[data-product-contact]').forEach(link => {
+        link.setAttribute('aria-haspopup', 'dialog');
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            modal.open(link);
+        });
+    });
     mobile.addEventListener('change', () => {if (!mobile.matches) modal.close(true, false);});
 }

@@ -86,7 +86,7 @@ if (dialog && typeof dialog.showModal === 'function') {
     async function addProductToEstimate(form, trigger) {
         if (busy) return;
         const data = new FormData(form);
-        data.set('quantity', '1');
+        if (data.get('quantity_source') !== 'product') data.set('quantity', '1');
         trigger.disabled = true;
         openEstimateModal(trigger);
         try { await request(data); } finally {

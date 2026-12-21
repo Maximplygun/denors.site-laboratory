@@ -19,6 +19,7 @@ final readonly class Application
         $this->adminUi=new \Denors\Admin\AdminUi($adminOverview);
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
+        $productOptions = ($contactSettings?->current()['values']['product_page'] ?? []) + \Denors\Admin\ContactSettings::PRODUCT_DEFAULTS;
         $navigationCategories = $products?->categories() ?? [];
         $this->view = new View($viewDirectory, ['navigationCategories'=>$navigationCategories,'cartCount'=>static fn()=>array_sum($commerce?->cart() ?? []),'adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
@@ -89,7 +90,7 @@ final readonly class Application
             foreach ($productRows as $row) {
                 $id = (int)$row['source_id'];
                 $canonical=$siteUrl->absolute($row['original_path']);
-                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', ['product'=>$products->get($id),'canonical'=>$canonical,'productId'=>$id,'csrf'=>$commerce?->token(),'estimateCsrf'=>$estimates?->token()])));
+                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', $products->productContext($id, $navigationCategories, $productOptions['related_count']) + ['productOptions'=>$productOptions,'product'=>$products->get($id),'canonical'=>$canonical,'productId'=>$id,'csrf'=>$commerce?->token(),'estimateCsrf'=>$estimates?->token()])));
             }
             $productPaths=array_column($productRows,'original_path');
             foreach(require dirname(__DIR__).'/config/legacy-redirects.php' as $source=>$target){

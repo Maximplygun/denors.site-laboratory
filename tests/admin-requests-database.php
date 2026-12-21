@@ -69,7 +69,10 @@ try{
     $homeHtml=$app()->handle('GET','/')->body;$check(!str_contains($homeHtml,'class="mobile-bar"')&&str_contains($homeHtml,'mailto:sale@denors.ru'),'panel hidden, real contact remains');
     $check(!str_contains($homeHtml,'PRIVATE-NOTE-'.$run)&&!str_contains($homeHtml,'COMMENT-'.$run)&&!str_contains($homeHtml,'REQUEST-'.$run),'no PII/note on public home');
     $check($settings->history()[0]['actor_id']==$actor,'settings attributed history');
+    $contacts['product_page']=['related_count'=>'2','show_help'=>'1','help_title'=>'Подбор оборудования'];
     $contacts['version']=(string)$settings->current()['version'];$contacts['mobile_panel']='1';$check($send('/admin/contact-settings/',$contacts)->status===303,'panel restored');
+    $page=$settings->current()['values']['product_page'];
+    $check($page['related_count']===2 && $page['show_help'] && !$page['show_banner'] && $page['help_title']==='Подбор оборудования','product page settings saved');
     $check(str_contains($app()->handle('GET','/')->body,'class="mobile-bar"'),'panel rendered');
     $check($hash()===$catalogBefore&&$sourceHash()===$before,'catalog/snapshots invariant');
     $session->clear();$check($app()->handle('GET','/admin/requests/')->status===303,'anonymous requests');$check($app()->handle('GET','/admin/contact-settings/')->status===303,'anonymous settings');
