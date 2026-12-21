@@ -122,10 +122,7 @@ final readonly class Application
         $headers = [
             'Content-Type' => 'text/html; charset=UTF-8',
             'X-Robots-Tag' => 'noindex, nofollow, noarchive',
-            'Cache-Control' => 'no-store',
-            'X-Content-Type-Options' => 'nosniff',
-            'Referrer-Policy' => 'strict-origin-when-cross-origin',
-        ];
+        ] + Response::SECURITY_HEADERS;
         $response = $this->router->dispatch($method, $requestUri,$post);
         $body = $response->status === 404
             ? $this->view->render('errors/not-found')

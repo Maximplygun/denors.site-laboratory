@@ -52,6 +52,14 @@ try {
     $assert(!str_contains($log, 'DO_NOT_LOG_THIS'), 'secret exception message excluded from log');
     $record = json_decode($log, true, flags: JSON_THROW_ON_ERROR);
     $assert($record['reference'] === 'test-reference', 'log correlation preserved');
+    foreach ([$home, $app->handle('GET', '/missing/'), $app->handle('POST', '/')] as $response) {
+        $policy = $response->headers['Content-Security-Policy'] ?? '';
+        foreach (["form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "script-src 'self'"] as $rule) {
+            $assert(str_contains($policy, $rule), 'response protection ' . $rule);
+        }
+        $assert($response->headers['Cache-Control'] === 'no-store', 'private response caching disabled');
+        $assert($response->headers['Referrer-Policy'] === 'same-origin', 'no external referrer');
+    }
     $child = $directory . '/error-child.php';
     $code = '<?php require ' . var_export(dirname(__DIR__) . '/bootstrap/autoload.php', true)
         . '; Denors\\Support\\ErrorHandler::register(new Denors\\Support\\Logger('

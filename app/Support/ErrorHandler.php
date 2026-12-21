@@ -28,7 +28,9 @@ final class ErrorHandler
             if (!headers_sent()) {
                 http_response_code(500);
                 header('Content-Type: text/plain; charset=UTF-8');
-                header('Cache-Control: no-store');
+                foreach (\Denors\Http\Response::SECURITY_HEADERS as $name => $value) {
+                    header($name . ': ' . $value);
+                }
                 header('X-Robots-Tag: noindex, nofollow');
             }
             echo 'Внутренняя ошибка. Код обращения: ' . $reference;
