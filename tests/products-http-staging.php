@@ -12,6 +12,7 @@ $products = $package['products'];
 if (count($products) !== 452 || count(array_unique(array_column($products, 'original_path'))) !== 452) {
     throw new RuntimeException('Expected 452 distinct product pages.');
 }
+$manifest = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/images.json'), true, flags: JSON_THROW_ON_ERROR);
 $client = curl_init();
 curl_setopt_array($client, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true, CURLOPT_TIMEOUT => 25, CURLOPT_FOLLOWLOCATION => false]);
 foreach ($products as $index => $product) {
@@ -38,6 +39,19 @@ foreach ($products as $index => $product) {
         $nodes = $xpath->query($selector);
         if ($nodes->length !== ($expected === null ? 0 : 1) || $nodes->item(0)?->textContent !== $expected) {
             throw new RuntimeException("Mismatch $path $selector");
+        }
+    }
+    $gallery = $xpath->query('//figure[@class="product__photo"]/img');
+    $expectedPaths = [];
+    foreach ($product['images'] as $image) {
+        $expectedPaths[] = $manifest[hash('sha256', $image['url'])]['path'];
+    }
+    $expectedPaths = array_values(array_unique($expectedPaths));
+    if ($gallery->length !== count($expectedPaths)) throw new RuntimeException("Gallery size mismatch: $path");
+    foreach ($gallery as $position => $photo) {
+        if ($photo->getAttribute('src') !== $expectedPaths[$position] ||
+            $photo->getAttribute('alt') !== $product['name'].' — изображение '.($position + 1)) {
+            throw new RuntimeException("Gallery mismatch: $path");
         }
     }
     if (($index + 1) % 50 === 0) echo ($index + 1)." pages checked\n";

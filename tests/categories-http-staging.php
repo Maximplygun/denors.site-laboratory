@@ -11,6 +11,7 @@ $children = [];
 foreach ($categories as $category) {
     $children[$category['parent_key'] ?? ''][$category['original_path']] = $category['name'];
 }
+$manifest = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/images.json'), true, flags: JSON_THROW_ON_ERROR);
 $client = curl_init();
 curl_setopt_array($client, [
     CURLOPT_RETURNTRANSFER => true,
@@ -37,6 +38,18 @@ foreach ($categories as $category) {
     if ($headings->length !== 1 || trim($headings->item(0)->textContent) !== $category['name'] ||
         $canonicals->length !== 1 || $canonicals->item(0)->getAttribute('href') !== $origin.$path) {
         throw new RuntimeException("Unexpected H1 or canonical on $path");
+    }
+    $fields = [
+        '//head/title' => $category['seo_title'] ?? $category['name'].' — Денорс',
+        '//head/meta[@name="description"]/@content' => $category['seo_description'],
+        '//img[@class="search__category-image"]/@src' => $category['image_url'] === null ? null : $manifest[hash('sha256', $category['image_url'])]['path'],
+        '//img[@class="search__category-image"]/@alt' => $category['image_url'] === null ? null : $category['name'],
+    ];
+    foreach ($fields as $selector => $expectedValue) {
+        $nodes = $xpath->query($selector);
+        if ($nodes->length !== ($expectedValue === null ? 0 : 1) || $nodes->item(0)?->textContent !== $expectedValue) {
+            throw new RuntimeException("Mismatch $path $selector");
+        }
     }
     $expected = $children[$category['key']] ?? [];
     $links = $xpath->query('//section[@aria-labelledby="catalog-sections-title"]//a[@class="catalog-category__main"]');
