@@ -52,6 +52,9 @@ try {
     $assert(!str_contains($log, 'DO_NOT_LOG_THIS'), 'secret exception message excluded from log');
     $record = json_decode($log, true, flags: JSON_THROW_ON_ERROR);
     $assert($record['reference'] === 'test-reference', 'log correlation preserved');
+    foreach (['Выезд специалиста','Заказать звонок'] as $topic) {
+        $assert(str_contains($home->body, 'data-contact-topic="'.$topic.'"') && str_contains($home->body, '?subject='.rawurlencode($topic)), 'home contact action '.$topic);
+    }
     foreach ([$home, $app->handle('GET', '/missing/'), $app->handle('POST', '/')] as $response) {
         $policy = $response->headers['Content-Security-Policy'] ?? '';
         foreach (["form-action 'self'", "frame-ancestors 'none'", "base-uri 'none'", "script-src 'self'"] as $rule) {

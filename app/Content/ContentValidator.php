@@ -16,7 +16,7 @@ final class ContentValidator
         if($kind==='layout'){$out=[];foreach(array_keys((require dirname(__DIR__,2).'/config/home-content.php')['layout']) as $key)$out[$key]=($post[$key]??null)==='1';return $out;}
         if($kind==='hero'){
             $out=[];foreach(['title'=>255,'accent'=>255,'lead'=>3000,'primary_label'=>80,'secondary_label'=>80] as $key=>$limit)$out[$key]=self::text($post,$key,$limit,$publish&&$key!=='accent');
-            foreach(['primary_target','secondary_target'] as $key){$v=$post[$key]??'';if(!is_string($v)||!in_array($v,['contact','solutions','catalog','estimate','blog'],true))throw new ValidationException([$key=>'Выберите существующее действие.']);$out[$key]=$v;}return $out;
+            foreach(['primary_target','secondary_target'] as $key){$v=$post[$key]??'';if(!is_string($v)||!in_array($v,['visit','callback','contact','solutions','catalog','estimate','blog'],true))throw new ValidationException([$key=>'Выберите существующее действие.']);$out[$key]=$v;}return $out;
         }
         $out=['title'=>self::text($post,'title',500,$publish),'body_text'=>self::text($post,'body_text',60000)];
         try{$blocks=ContentBlocks::parse($out['body_text']);}catch(\InvalidArgumentException $e){throw new ValidationException(['body_text'=>$e->getMessage()]);}

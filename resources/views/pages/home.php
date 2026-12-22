@@ -2,6 +2,16 @@
 $defaults=require dirname(__DIR__,3).'/config/home-content.php';
 $homeContent=$data['homeContent']??($defaults+['services'=>[],'projects'=>[],'reviews'=>[]]);$hero=$homeContent['hero'];$layout=$homeContent['layout'];
 $targets=['contact'=>'#site-contacts','solutions'=>$layout['solutions']?'#solutions':null,'catalog'=>($data['catalogEnabled']??false)?'/shop/':null,'estimate'=>($data['estimatesEnabled']??false)?'/estimate/':null,'blog'=>'/blog/'];
+$topics = ['visit'=>'Выезд специалиста', 'callback'=>'Заказать звонок'];
+foreach ($topics as $key => $topic) {
+    $targets[$key] = '#site-contacts';
+    foreach (($data['contactChannels'] ?? \Denors\Support\ContactChannels::defaults())->channels as $channel) {
+        if (!str_starts_with($channel['href'], 'mailto:')) continue;
+        $body = $key === 'visit' ? 'Хочу согласовать выезд специалиста. Мой телефон: ' : 'Прошу перезвонить мне по номеру: ';
+        $targets[$key] = $channel['href'].'?subject='.rawurlencode($topic).'&body='.rawurlencode($body);
+        break;
+    }
+}
 $primary=$targets[$hero['primary_target']]??null;$secondary=$targets[$hero['secondary_target']]??null;
 $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Системы безопасности в Донецке — Денорс','Денорс: системы видеонаблюдения, сигнализации и контроля доступа в Донецке. Продажа оборудования, монтаж и техническое обслуживание.');
 ?>
@@ -35,10 +45,10 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
                 <h1 id="home-title"><?= $escape($hero['title']) ?><?php if($hero['accent']!==''): ?> <span class="home-hero__accent"><?= $escape($hero['accent']) ?></span><?php endif; ?></h1>
                 <p class="home-hero__lead"><?= $escape($hero['lead']) ?></p>
                 <div class="home__actions">
-                    <?php if($primary!==null): ?><a class="button" href="<?= $escape($primary) ?>"><?php if($primary==='/estimate/'): ?><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#calc"/></svg><?php endif; ?> <?= $escape($hero['primary_label']) ?> <span aria-hidden="true">↗</span></a><?php endif; ?>
-                    <?php if($secondary!==null): ?><a class="button button--secondary" href="<?= $escape($secondary) ?>"><?= $escape($hero['secondary_label']) ?></a><?php endif; ?>
+                    <?php if($primary!==null): ?><a class="button" href="<?= $escape($primary) ?>"<?php if(isset($topics[$hero['primary_target']])): ?> data-contact-topic="<?= $escape($topics[$hero['primary_target']]) ?>"<?php endif; ?>><?php if($primary==='/estimate/'): ?><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#calc"/></svg><?php endif; ?> <?= $escape($hero['primary_label']) ?> <span aria-hidden="true">↗</span></a><?php endif; ?>
+                    <?php if($secondary!==null): ?><a class="button button--secondary" href="<?= $escape($secondary) ?>"<?php if(isset($topics[$hero['secondary_target']])): ?> data-contact-topic="<?= $escape($topics[$hero['secondary_target']]) ?>"<?php endif; ?>><?= $escape($hero['secondary_label']) ?></a><?php endif; ?>
                 </div>
-                <p class="home-hero__note"><a href="#site-contacts">Обсудить задачу с менеджером →</a></p>
+                <p class="home-hero__note"><?php if(($data['catalogEnabled']??false) && !in_array('/shop/', [$primary,$secondary], true)): ?><a href="/shop/">Каталог оборудования →</a><?php else: ?><a href="#site-contacts" data-contact-topic="">Обсудить задачу с менеджером →</a><?php endif; ?></p>
             </div>
             <div class="home-hero__visual">
                 <span class="home-hero__visual-label">Безопасность в деталях</span>
@@ -87,7 +97,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
                     <p>ООО «ДЕНОРС» занимается техническим обеспечением безопасности объектов:
                         поставкой оборудования, установкой и обслуживанием систем.</p>
                     <?php if($data['estimatesEnabled']??false): ?><a class="button estimate-action" href="/estimate/">Рассчитать стоимость →</a><?php endif; ?>
-                    <a class="home-service__link" href="#site-contacts">Получить консультацию <span aria-hidden="true">↗</span></a>
+                    <a class="home-service__link" href="#site-contacts" data-contact-topic="">Получить консультацию <span aria-hidden="true">↗</span></a>
                 </div>
                 <ol class="home-service__list" role="list">
                     <li><span aria-hidden="true">01</span><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#camera"/></svg><div><h3>Оборудование</h3><p>Подбор компонентов системы с учётом задач объекта.</p></div></li>
@@ -107,7 +117,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', 'Систе�
                     <p class="muted">Выберите оборудование и услуги для ориентировочной сметы.</p>
                 </div>
                 <?php if($data['estimatesEnabled']??false): ?><a class="button estimate-action" href="/estimate/"><svg class="home-icon" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><use href="/assets/images/home-icons.svg#calc"/></svg> Рассчитать смету</a><?php endif; ?>
-                <a class="button button--secondary" href="#site-contacts">Связаться с менеджером <span aria-hidden="true">↗</span></a>
+                <a class="button button--secondary" href="#site-contacts" data-contact-topic="">Связаться с менеджером <span aria-hidden="true">↗</span></a>
             </div>
         </section>
         <?php endif; ?>
