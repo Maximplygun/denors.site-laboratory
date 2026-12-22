@@ -1,10 +1,14 @@
 // Shared by the existing menu and the contact sheet. One active modal/scroll lock.
 let active = null;
-export function createModal(dialog, opener, duration = 220) {
+export function createModal(dialog, opener, duration = 220, slidingPanel = null) {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
     const properties = ['position', 'top', 'left', 'width', 'paddingRight'];
     let saved, scroll, timer, frame, closing = false, restore = true;
+    const onSlideEnd = event => {
+        if (closing && event.target === slidingPanel && event.propertyName === 'transform') finish();
+    };
     const finish = () => {
+        slidingPanel?.removeEventListener('transitionend', onSlideEnd);
         clearTimeout(timer); cancelAnimationFrame(frame);
         dialog.classList.remove('is-open');
         if (dialog.open) dialog.close();
@@ -22,12 +26,24 @@ export function createModal(dialog, opener, duration = 220) {
         restore = restoreFocus; closing = true;
         cancelAnimationFrame(frame); dialog.classList.remove('is-open');
         if (immediate || reduced.matches) finish();
-        else timer = setTimeout(finish, duration);
+        else if (slidingPanel) {
+            slidingPanel.addEventListener('transitionend', onSlideEnd);
+            // Fallback when interrupted before the first painted frame.
+            timer = setTimeout(finish, duration + 65);
+        } else timer = setTimeout(finish, duration);
     };
     const api = {
         close,
         open(trigger = opener) {
-            if (dialog.open) return;
+            if (dialog.open) {
+                if (slidingPanel && closing) {
+                    clearTimeout(timer);
+                    slidingPanel.removeEventListener('transitionend', onSlideEnd);
+                    closing = false;
+                    dialog.classList.add('is-open');
+                }
+                return;
+            }
             active?.close(true, false);
             opener = trigger;
             restore = true; scroll = window.scrollY;
@@ -37,7 +53,10 @@ export function createModal(dialog, opener, duration = 220) {
             Object.assign(document.body.style, { position: 'fixed', top: `-${scroll}px`, left: '0', width: '100%', paddingRight: `${padding + scrollbar}px` });
             dialog.showModal(); active = api; opener.setAttribute('aria-expanded', 'true');
             dialog.getBoundingClientRect();
-            frame = requestAnimationFrame(() => dialog.classList.add('is-open'));
+            const reveal = () => dialog.classList.add('is-open');
+            if (slidingPanel && !reduced.matches) {
+                frame = requestAnimationFrame(() => { frame = requestAnimationFrame(reveal); });
+            } else frame = requestAnimationFrame(reveal);
         }
     };
     dialog.querySelector('[data-modal-close]')?.addEventListener('click', () => close());

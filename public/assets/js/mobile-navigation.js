@@ -4,7 +4,7 @@ const opener = document.querySelector('[aria-controls="mobile-menu"]');
 const nav = document.querySelector('.site-header__nav');
 if (dialog && opener && nav && typeof dialog.showModal === 'function') {
     const mobile = matchMedia('(max-width: 1023px)');
-    const modal = createModal(dialog, opener);
+    const modal = createModal(dialog, opener, 270, dialog.querySelector('.mobile-navigation__panel'));
     const catalog = nav.querySelector('.catalog-menu');
     const sections = nav.querySelector('#header-sections');
     const tabs = dialog.querySelectorAll('.drawer-tabs button');

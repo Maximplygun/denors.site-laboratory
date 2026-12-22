@@ -13,9 +13,9 @@ $renderBranch = static function (array $nodes, int $depth = 0) use (&$renderBran
         <div class="<?= $depth ? 'catalog-node' : 'catalog-menu__group' ?>">
             <a href="<?= $path ?>"><?= $name ?></a>
             <?php if (!empty($branches[$key])): ?>
-                <details class="catalog-branch">
-                    <summary aria-label="Подкатегории: <?= $name ?>">›</summary>
-                    <div class="catalog-children">
+                <details class="catalog-branch" name="catalog-level-<?= $escape($category['parent_key'] ?? 'root') ?>">
+                    <summary aria-controls="branch-<?= $escape($key) ?>" aria-label="Подкатегории: <?= $name ?>">›</summary>
+                    <div class="catalog-children" id="branch-<?= $escape($key) ?>">
                         <?php $renderBranch($branches[$key], $depth + 1); ?>
                     </div>
                 </details>

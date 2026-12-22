@@ -3,7 +3,44 @@ const desktop = matchMedia('(min-width:1024px)');
 if (menu) {
     const trigger = menu.querySelector('summary');
     const rows = [...menu.querySelectorAll('.catalog-menu__group')];
-    let intent, leave, change;
+    let intent, leave, change, activeCategory = null;
+    const branches = [...menu.querySelectorAll('.catalog-branch')];
+    function expand(branch, open) {
+        branch.open = open;
+        branch.querySelector('summary').setAttribute('aria-expanded', String(open));
+        if (!open) {
+            for (const child of branch.querySelectorAll('.catalog-branch[open]')) {
+                child.open = false;
+                child.querySelector('summary').setAttribute('aria-expanded', 'false');
+            }
+        }
+    }
+    function activate(branch) {
+        if (activeCategory && activeCategory !== branch) expand(activeCategory, false);
+        activeCategory = branch;
+        if (branch) expand(branch, true);
+    }
+    function reset() {
+        clearTimeout(change);
+        activate(null);
+    }
+    for (const branch of branches) {
+        const arrow = branch.querySelector('summary');
+        arrow.setAttribute('aria-expanded', String(branch.open));
+        branch.addEventListener('toggle', () => {
+            arrow.setAttribute('aria-expanded', String(branch.open));
+        });
+        arrow.addEventListener('click', event => {
+            event.preventDefault();
+            clearTimeout(change);
+            if (branch.parentElement.classList.contains('catalog-menu__group')) {
+                activate(activeCategory === branch ? null : branch);
+            } else {
+                expand(branch, !branch.open);
+            }
+        });
+    }
+    menu.closest('header').querySelector('#mobile-menu').addEventListener('close', reset);
     function close() {
         clearTimeout(intent); clearTimeout(leave); clearTimeout(change);
         if (desktop.matches) menu.open = false;
@@ -26,19 +63,22 @@ if (menu) {
     menu.addEventListener('toggle', () => {
         if (!desktop.matches) return;
         if (menu.open) document.dispatchEvent(new Event('catalogopen'));
-        else menu.querySelectorAll('.catalog-branch[open]').forEach(branch => branch.open = false);
+        else reset();
     });
     for (const row of rows) {
         const branch = row.querySelector('details');
-        if (!branch) continue;
-        row.addEventListener('pointerenter', event => {
+        // A layout change can place another row under a stationary mouse.
+        // Only actual pointer movement may initiate a new hover.
+        let inside = false;
+        row.addEventListener('pointermove', event => {
+            if (inside) return;
+            inside = true;
             if (desktop.matches && event.pointerType === 'mouse') {
                 clearTimeout(change);
-                change = setTimeout(() => { branch.open = true; }, 160);
+                change = setTimeout(() => activate(branch), 140);
             }
         });
-        row.addEventListener('pointerleave', () => clearTimeout(change));
-        branch.querySelector('summary').addEventListener('click', () => clearTimeout(change));
+        row.addEventListener('pointerleave', () => { inside = false; clearTimeout(change); });
     }
     function outside(event) {
         if (desktop.matches && !menu.contains(event.target)) close();
@@ -50,6 +90,6 @@ if (menu) {
     });
     desktop.addEventListener('change', () => {
         close();
-        menu.querySelectorAll('.catalog-branch').forEach(item => item.open = false);
+        reset();
     });
 }

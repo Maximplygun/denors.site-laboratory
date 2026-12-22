@@ -46,7 +46,7 @@ try {
             await click('.mobile-navigation__toggle');
             await click('.drawer-tabs button');
             await click('.mobile-navigation__close');
-            await pause(300);
+            await until("!document.querySelector('#mobile-menu').open && document.activeElement===document.querySelector('.mobile-navigation__toggle')");
         } else {
             assert(await e("!document.querySelector('.drawer-only').offsetWidth"),'no duplicate navigation');
             await e("document.activeElement.blur(); document.querySelector('.shell-search input').value=''");
@@ -55,6 +55,7 @@ try {
             assert(await e("document.querySelectorAll('.site-utility nav a').length===5 && !document.querySelector('.site-utility a[href^=tel],.site-header__notice') && document.querySelectorAll('.shell-phones a[href^=tel]').length===2 && document.querySelector('.shell-phones a:last-child').offsetTop>document.querySelector('.shell-phones a').offsetTop && !document.querySelector('#header-sections a[href^=\"/estimate/\"]').offsetWidth"),'desktop links');
             await click('.catalog-branch summary');
             await pause(220);
+            assert(await e("document.querySelector('.shell-email').getAttribute('href')==='mailto:sale@denors.ru' && document.querySelector('.shell-services').textContent==='Услуги монтажа и сервиса' && document.querySelector('.shell-services').offsetHeight===44 && document.querySelector('.shell-email').offsetHeight===44"),'service and email '+width);
             if(width===1280) await shot('desktop');
             assert(await e("(()=>{const row=document.querySelector('.catalog-menu__group:has(details[open])'), parent=row.querySelector('a').getBoundingClientRect(),child=row.querySelector('.catalog-node a').getBoundingClientRect();return child.top>=parent.bottom && child.right<=parent.right+1 && row.nextElementSibling.getBoundingClientRect().top>=child.bottom})()"),'inline category');
             const dims=await e("(()=>{const d=document.querySelector('.catalog-menu__body');return [d.clientWidth,d.scrollWidth,d.clientHeight,d.scrollHeight]})()");
@@ -85,16 +86,68 @@ try {
         assert(await e("document.querySelector('.shell-search input').value==='52' && !document.querySelector('.shell-query').offsetWidth"),'retain query');
         console.log('PASS',width);
     }
+    await size(390);
+    const panel = '.mobile-navigation__panel';
+    const offset = () => e(q(panel)+'.getBoundingClientRect().left');
+    await click('.mobile-navigation__toggle');
+    await until("document.querySelector('#mobile-menu.is-open')");
+    await pause(70);
+    const opening = await offset();
+    await pause(300);
+    const opened = await offset();
+    assert(opening > opened && opening < 390,'slide in');
+    await click('.mobile-navigation__close');
+    await pause(100);
+    const closing = await offset();
+    assert(closing > opened && closing < 390,'slide out');
+    await until("!document.querySelector('#mobile-menu').open");
+    for (let i=0; i<3; i++) {
+        await click('.mobile-navigation__toggle');
+        await pause(50);
+        await click('.mobile-navigation__close');
+        await click('.mobile-navigation__close');
+        await pause(40);
+    }
+    await until("!document.querySelector('#mobile-menu').open && document.body.style.position!=='fixed'");
+    await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+    await click('.mobile-navigation__toggle');
+    await click('.mobile-navigation__close');
+    assert(await e("!document.querySelector('#mobile-menu').open"),'reduced motion');
+    await send('Emulation.setEmulatedMedia',{features:[]});
     await size(768);
     await send('Emulation.setTouchEmulationEnabled',{enabled:true});
     await tap('.mobile-navigation__toggle');
     await pause(350);
     await tap('.catalog-branch summary');
     await until("document.querySelector('.catalog-branch[open]')");
+    await tap('.catalog-menu__group:has(details[open]) + .catalog-menu__group summary');
+    assert(await e("document.querySelectorAll('.catalog-branch[open]').length===1 && !document.querySelector('.catalog-branch').open"),'touch exclusive');
     await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:20,y:150}]});
     await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
     await until("!document.querySelector('#mobile-menu').open");
     await send('Emulation.setTouchEmulationEnabled',{enabled:false});
+    await size(1280);
+    await pause(250);
+    await hover('.catalog-menu>summary');
+    const roots = await e("Array.from(document.querySelectorAll('.catalog-menu__group > details > summary'),s=>s.getAttribute('aria-controls'))");
+    const selector = id => 'summary[aria-controls="'+id+'"]';
+    for (const id of roots.slice(0,3)) {
+        await hover(selector(id));
+        assert(await e("document.querySelectorAll('.catalog-branch[open]').length===1 && document.querySelectorAll('.catalog-branch summary[aria-expanded=true]').length===1 && "+q(selector(id))+".getAttribute('aria-expanded')==='true'"),'exclusive hover '+id);
+    }
+    await hover('.catalog-branch[open] .catalog-node a');
+    assert(await e(q(selector(roots[2]))+".getAttribute('aria-expanded')==='true'"),'hover child');
+    await e(q(selector(roots[0]))+'.focus()');
+    // Native summary activation needs a printable Enter event in CDP.
+    await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Enter',code:'Enter',windowsVirtualKeyCode:13,text:'\r'});
+    await send('Input.dispatchKeyEvent',{type:'keyUp',key:'Enter',code:'Enter',windowsVirtualKeyCode:13});
+    assert(await e(q(selector(roots[0]))+".getAttribute('aria-expanded')==='true' && document.querySelectorAll('.catalog-branch[open]').length===1"),'keyboard accordion');
+    await key('Tab',9);
+    assert(await e("document.activeElement.closest('.catalog-branch[open]')!==null"),'tab into branch');
+    await key('Escape',27);
+    await pause(100);
+    assert(await e("!document.querySelector('.catalog-branch[open]')"),'reset on close');
+    await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:10,y:15});
     await size(1280,450);
     await e("document.activeElement.blur()");
     await hover('.catalog-menu>summary');

@@ -16,8 +16,15 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
         <nav class="site-header__nav" aria-label="Основная навигация">
             <?php require __DIR__ . '/site-nav-links.php'; ?>
         </nav>
+        <?php $headerChannels = ($data['contactChannels'] ?? \Denors\Support\ContactChannels::defaults())->channels; ?>
+        <?php foreach ($headerChannels as $contact): if (str_starts_with($contact['href'], 'mailto:')): ?>
+            <a class="shell-email" href="<?= $escape($contact['href']) ?>">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 6 9 7 9-7"/></svg>
+                <?= $escape($contact['label']) ?>
+            </a>
+        <?php break; endif; endforeach; ?>
         <div class="shell-phones">
-            <?php foreach (($data['contactChannels'] ?? \Denors\Support\ContactChannels::defaults())->channels as $phone): ?>
+            <?php foreach ($headerChannels as $phone): ?>
                 <?php if (str_starts_with($phone['href'],'tel:')): ?>
                     <a href="<?= $escape($phone['href']) ?>"><?= $escape($phone['label']) ?></a>
                 <?php endif; ?>
@@ -48,8 +55,8 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
         </dialog>
     </div>
 </header>
-<script type="module" src="/assets/js/mobile-navigation.js?v=refine1"></script>
+<script type="module" src="/assets/js/mobile-navigation.js?v=ux2"></script>
 <?php if ($hasCatalog): ?>
-<script type="module" src="/assets/js/catalog-menu.js?v=refine1"></script>
-<script type="module" src="/assets/js/header-search.js?v=refine1"></script>
+<script type="module" src="/assets/js/catalog-menu.js?v=ux2"></script>
+<script type="module" src="/assets/js/header-search.js?v=ux2"></script>
 <?php endif; ?>

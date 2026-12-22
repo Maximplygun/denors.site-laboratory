@@ -1,6 +1,6 @@
 .catalog-menu__body {inset:calc(100% - 4px) 0 auto;margin:auto;width:min(1100px,100%);padding:22px}
 .catalog-all {display:block;font-weight:650;padding:8px 10px}
-.catalog-menu__group,.catalog-node {position:relative}
+.catalog-menu__group,.catalog-node {position:relative;transition:background-color 170ms ease}
 .catalog-menu__group>a,.catalog-node>a {display:flex;align-items:center;padding:7px 10px;min-height:40px;color:var(--color-text);overflow-wrap:anywhere}
 .catalog-branch summary {display:grid;place-items:center;min-width:36px;min-height:40px;color:var(--color-brand);font-size:1.3rem}
 .catalog-menu__group,.catalog-node {border-radius:10px}
