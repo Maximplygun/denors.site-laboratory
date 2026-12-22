@@ -14,13 +14,14 @@
             <h2 class="site-footer__title" id="site-contacts-title">Связаться с нами</h2>
             <address class="site-footer__address">
                 <?php require __DIR__.'/contact-links.php'; ?>
-                <p>ДНР, г. Донецк,<br>ул. Университетская, 28</p>
+                <p><?= \Denors\Support\ContactChannels::ADDRESS ?></p>
             </address>
 
             <h2 class="site-footer__title" id="site-hours-title">Время работы</h2>
             <dl class="site-footer__hours">
-                <div><dt>Понедельник — пятница</dt><dd>09:30–16:30</dd></div>
-                <div><dt>Суббота — воскресенье</dt><dd>Выходной</dd></div>
+                <?php foreach (\Denors\Support\ContactChannels::HOURS as $days=>$hours): ?>
+                <div><dt><?= $days ?></dt><dd><?= $hours ?></dd></div>
+                <?php endforeach; ?>
             </dl>
             <p class="muted">Обработка онлайн-заказов — в рабочее время.</p>
         </section>

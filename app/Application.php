@@ -21,7 +21,15 @@ final readonly class Application
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
         $productOptions = ($contactSettings?->current()['values']['product_page'] ?? []) + \Denors\Admin\ContactSettings::PRODUCT_DEFAULTS;
         $navigationCategories = $products?->categories() ?? [];
-        $this->view = new View($viewDirectory, ['navigationCategories'=>$navigationCategories,'cartCount'=>static fn()=>array_sum($commerce?->cart() ?? []),'adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
+        $this->view = new View($viewDirectory, ['navigationCategories'=>$navigationCategories,
+            'headerSections'=>static function () use ($content): array {
+                $layout = ($content?->published('layout', \Denors\Content\ContentRegistry::key('layout','home')) ?? [])
+                    + (require dirname(__DIR__).'/config/home-content.php')['layout'];
+                return [
+                    'services'=>$layout['service'] ? '/#services-title' : ($layout['services'] && $content?->collection('service',1) ? '/#home-content-services' : null),
+                    'projects'=>$layout['projects'] && $content?->collection('project',1) ? '/#home-content-projects' : null,
+                ];
+            },'cartCount'=>static fn()=>array_sum($commerce?->cart() ?? []),'adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
         $siteUrl=new \Denors\Support\SiteUrl($baseUrl);
         $this->router = new Router();
         if($admin!==null){
@@ -80,8 +88,9 @@ final readonly class Application
             });
         }
         if ($products !== null) {
-            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates);
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates,$navigationCategories);
             $this->router->add('GET','/shop/',$catalog(...));
+            $this->router->add('GET','/shop/suggest/', $catalog->suggest(...));
             foreach($navigationCategories as $row)if(!empty($row['original_path'])){
                 $key=$row['key'];
                 $this->router->add('GET',$row['original_path'],fn(string $uri):Response=>$catalog($uri,$key));

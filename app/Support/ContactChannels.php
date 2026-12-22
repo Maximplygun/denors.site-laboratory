@@ -4,6 +4,9 @@ namespace Denors\Support;
 
 final readonly class ContactChannels
 {
+    public const ADDRESS = 'ДНР, г. Донецк, ул. Университетская, 28';
+    public const HOURS = ['Понедельник — пятница'=>'09:30–16:30','Суббота — воскресенье'=>'Выходной'];
+
     public function __construct(public array $channels)
     {
         foreach($channels as $channel){

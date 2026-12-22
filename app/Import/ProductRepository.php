@@ -18,14 +18,32 @@ final readonly class ProductRepository
         foreach($rows as &$row){$row=$changes->apply('category',$row['category_key'],$row);$row['key']=$row['category_key'];unset($row['category_key']);}unset($row);
         return $rows;
     }
-    public function items(array $categoryKeys=[]): array
+    public function items(array $categoryKeys=[], string $suggestion=""): array
     {
         $sql='SELECT p.source_id,p.name,p.sku,p.description_text,p.original_path,p.price_kopecks,p.stock_status FROM denors_products p';
         $changes=new \Denors\Catalog\CatalogChanges($this->pdo);$changes->records();$ids=[];
         if($categoryKeys!==[]){$ids=$changes->productIdsForCategories($categoryKeys);if($ids===[])return [];$sql.=' WHERE p.source_id IN ('.implode(',',array_fill(0,count($ids),'?')).')';}
+        if ($suggestion !== '' && !$categoryKeys) {
+            // Use one literal term as a coarse filter. Admin overrides (including manufacturers)
+            // must still pass through the same normalization and matching as /shop/.
+            $term = explode(' ', $suggestion)[0];
+            $like = '%'.strtr($term, ['!'=>'!!','%'=>'!%','_'=>'!_']).'%';
+            $sql .= " WHERE p.sku LIKE ? ESCAPE '!' OR p.name LIKE ? ESCAPE '!' OR p.description_text LIKE ? ESCAPE '!'";
+            $ids = [$like, $like, $like];
+            if ($changes->available()) {
+                $sql .= " OR p.source_id IN (SELECT CAST(entity_key AS UNSIGNED) FROM denors_catalog_changes WHERE entity_kind='product')";
+            }
+        }
         $sql.=' ORDER BY p.source_id';$query=$this->pdo->prepare($sql);$query->execute($ids);$products=$query->fetchAll(PDO::FETCH_ASSOC);
-        $images=[];
-        foreach($this->pdo->query("SELECT pi.source_id,i.local_path FROM denors_product_images pi JOIN denors_images i ON pi.image_key=i.image_key WHERE i.download_status='ok' ORDER BY pi.position") as $row)if(!isset($images[$row['source_id']]))$images[$row['source_id']]=$row['local_path'];
+        if (!$products) return [];
+        $images = [];
+        $imageSql = "SELECT pi.source_id,i.local_path FROM denors_product_images pi
+            JOIN denors_images i ON pi.image_key=i.image_key WHERE i.download_status='ok'";
+        $imageIds = $suggestion === '' ? [] : array_column($products,'source_id');
+        if ($imageIds) $imageSql .= ' AND pi.source_id IN ('.implode(',',array_fill(0,count($imageIds),'?')).')';
+        $imageQuery = $this->pdo->prepare($imageSql.' ORDER BY pi.position, pi.role');
+        $imageQuery->execute($imageIds);
+        foreach ($imageQuery as $row) $images[$row['source_id']] ??= $row['local_path'];
         $items=[];
         foreach($products as $p){$p=$changes->apply('product',(string)$p['source_id'],$p);
             $items[]=new \Denors\Catalog\SearchItem(new ProductDetails($p['name'],$p['description_text'],sku:$p['sku'],priceKopecks:$p['price_kopecks']===null?null:(int)$p['price_kopecks'],images:isset($images[$p['source_id']])?[$images[$p['source_id']]]:[],specifications:$p['specifications']??[],stockStatus:$p['stock_status'],manufacturer:$changes->manufacturerName($p['manufacturer_id']??null)),$p['original_path'],(int)$p['source_id']);}

@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS denors_products (
  description_text MEDIUMTEXT NOT NULL, source_description_html MEDIUMTEXT NOT NULL,
  original_url TEXT NOT NULL, original_path TEXT NOT NULL, path_hash CHAR(64) CHARACTER SET ascii NOT NULL UNIQUE,
  stock_status VARCHAR(32) NOT NULL, price_kopecks BIGINT UNSIGNED NULL,
- source_payload MEDIUMTEXT NOT NULL, import_hash CHAR(64) CHARACTER SET ascii NOT NULL
+ source_payload MEDIUMTEXT NOT NULL, import_hash CHAR(64) CHARACTER SET ascii NOT NULL,
+ INDEX denors_product_sku (sku(128)), INDEX denors_product_name (name(128))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS denors_categories (
  category_key CHAR(64) CHARACTER SET ascii PRIMARY KEY, name VARCHAR(255) NOT NULL,

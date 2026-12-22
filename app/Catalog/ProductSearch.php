@@ -6,7 +6,7 @@ final class ProductSearch
 {
     public const PAGE_SIZE = 12;
     /** In-memory reference engine for local fixtures; replace data access after export analysis. */
-    public function search(array $items, SearchQuery $query): array
+    public function search(array $items, SearchQuery $query, bool $suggestions = false): array
     {
         $matches = [];
         $seen = [];
@@ -17,7 +17,7 @@ final class ProductSearch
             }
             $seen[$item->originalPath] = true;
             $product = $item->product;
-            $haystack = mb_strtolower($product->title . ' ' . ($product->sku ?? '') . ' ' . $product->description.' '.($product->manufacturer??''), 'UTF-8');
+            $haystack = mb_strtolower($product->title . ' ' . ($product->sku ?? '') . ' ' . $product->description.' '.($product->manufacturer??'').' '.implode(' ', $product->specifications), 'UTF-8');
             foreach ($terms as $term) {
                 if (!str_contains($haystack, $term)) continue 2;
             }
@@ -26,7 +26,17 @@ final class ProductSearch
             if ($query->maximum !== null && $product->priceKopecks > $query->maximum) continue;
             $matches[] = $item;
         }
-        if ($query->sort !== 'default') {
+        if ($suggestions) {
+            $needle = mb_strtolower($query->text);
+            $rank = static function (SearchItem $item) use ($needle): int {
+                $sku = mb_strtolower($item->product->sku ?? '');
+                $title = mb_strtolower($item->product->title);
+                if ($sku === $needle || $title === $needle) return 0;
+                if (str_starts_with($sku, $needle) || str_starts_with($title, $needle)) return 1;
+                return str_contains($title, $needle) ? 2 : 3;
+            };
+            usort($matches, static fn(SearchItem $a, SearchItem $b) => $rank($a) <=> $rank($b));
+        } elseif ($query->sort !== 'default') {
             usort($matches, static function (SearchItem $a, SearchItem $b) use ($query): int {
                 if ($query->sort === 'name') {
                     $comparison = strcmp(mb_strtolower($a->product->title, 'UTF-8'), mb_strtolower($b->product->title, 'UTF-8'));

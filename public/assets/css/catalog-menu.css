@@ -1,0 +1,30 @@
+.catalog-menu__body {inset:calc(100% - 4px) 0 auto;margin:auto;width:min(1100px,100%);padding:22px}
+.catalog-all,.branch-title {display:block;font-weight:650;padding:8px 10px}
+.catalog-menu__group,.catalog-node {display:flex;align-items:center}
+.catalog-menu__group>a,.catalog-node>a {flex:1;min-width:0;display:flex;align-items:center;padding:7px 10px;min-height:40px;color:var(--color-text);overflow-wrap:anywhere}
+.catalog-branch summary {display:grid;place-items:center;min-width:36px;min-height:40px;color:var(--color-brand);font-size:1.3rem}
+.catalog-menu__group,.catalog-node {border-radius:10px}
+.catalog-menu__group:has(>.catalog-branch[open]),.catalog-menu__group:hover,.catalog-node:hover {background:var(--color-brand-soft)}
+.catalog-menu__group>a:hover,.catalog-node>a:hover {color:var(--color-brand)}
+.catalog-children {background:white}
+@media(min-width:1024px){
+ .catalog-roots {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;width:59%;font-size:.9rem}
+ .catalog-menu__group>.catalog-branch>.catalog-children,.catalog-preview {position:absolute;inset:22px 22px auto 61%;padding-left:16px;border-left:1px solid var(--color-border);min-height:calc(100% - 44px)}
+ .catalog-menu__group>.catalog-branch>.catalog-children {display:grid;grid-template-columns:1fr 1fr;align-content:start}
+ .branch-title,.catalog-children:not(:has(>.catalog-node:nth-child(6)))>.catalog-node {grid-column:1/-1}
+ .catalog-node {display:block;position:relative}
+ .catalog-node:has(>.catalog-branch)>a {padding-right:36px}
+ .catalog-node>.catalog-branch>summary {position:absolute;right:0;top:0}
+ .catalog-node .catalog-children {width:100%;padding-left:10px}
+ .catalog-node>.catalog-branch[open]>summary {transform:rotate(90deg)}
+ .catalog-preview img,.branch-image {display:block;width:100%;height:156px;object-fit:contain;margin-bottom:12px}
+ .branch-image {grid-column:1/-1;order:1;margin-top:24px}
+ @media(scripting:none){
+    .catalog-menu__body .catalog-roots {width:100%;grid-template-columns:repeat(3,minmax(0,1fr))}
+    .catalog-menu__group {display:block;position:relative}
+    .catalog-menu__group>a {padding-right:36px}
+    .catalog-menu__group>.catalog-branch>summary {position:absolute;top:0;right:0}
+    .catalog-menu__group>.catalog-branch>.catalog-children {position:static;display:block;padding:0;min-height:0}
+    .catalog-menu__group>.catalog-branch>.catalog-children .branch-title {display:none}
+ }
+}

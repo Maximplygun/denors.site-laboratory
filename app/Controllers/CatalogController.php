@@ -7,12 +7,61 @@ use Denors\Catalog\{SearchQuery,ProductSearch};
 use Denors\Http\Response;
 final readonly class CatalogController
 {
-    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null){}
+    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null,private ?array $navigationCategories=null){}
+    public function suggest(string $uri): Response
+    {
+        $headers = ['Content-Type'=>'application/json; charset=UTF-8','X-Robots-Tag'=>'noindex, nofollow, noarchive'];
+        parse_str(explode('?', $uri, 2)[1] ?? '', $params);
+        try {
+            $query = SearchQuery::fromArray(['q'=>$params['q'] ?? '']);
+            if (mb_strlen($query->text) < 2) return new Response('[]', 200, $headers);
+        } catch (\InvalidArgumentException) {
+            return new Response('[]', 400, $headers);
+        }
+        try {
+            if (!$this->allowSuggestions()) return new Response('[]', 429, $headers + ['Retry-After'=>'10']);
+            $items = $this->products->items([], $query->text);
+            $matches = (new ProductSearch())->search($items, $query, true);
+            $result = [];
+            foreach (array_slice($matches['items'], 0, 7) as $item) {
+                $p = $item->product;
+                $result[] = ['url'=>$item->originalPath,'name'=>$p->title,'sku'=>$p->sku,
+                    'image'=>$p->images[0] ?? null,'price'=>$p->formattedPrice(),'stock'=>$p->stockStatus];
+            }
+            return new Response(json_encode($result, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR), 200, $headers);
+        } catch (\Throwable $error) {
+            error_log('Catalog suggestions unavailable: '.get_class($error));
+            return new Response('[]', 503, $headers);
+        }
+    }
+
+    private function allowSuggestions(): bool
+    {
+        // Bounded buckets outside public/, shared across workers. Never store raw IPs or queries.
+        $bucket = substr(hash('sha256', $_SERVER['REMOTE_ADDR'] ?? 'local'), 0, 3);
+        $dir = dirname(__DIR__,2).'/storage/cache';
+        if (!is_dir($dir) && !mkdir($dir,0700,true) && !is_dir($dir)) return false;
+        $file = fopen($dir.'/suggest-'.$bucket, 'c+');
+        if (!$file) return false;
+        try {
+            if (!flock($file, LOCK_EX)) return false;
+            $window = intdiv(time(), 10);
+            [$previous, $count] = array_pad(explode(':', stream_get_contents($file)), 2, 0);
+            $next = (int)$previous === $window ? (int)$count + 1 : 1;
+            if ($next > 40) return false;
+            rewind($file);
+            ftruncate($file, 0);
+            return fwrite($file, "$window:$next") !== false;
+        } finally {
+            fclose($file);
+        }
+    }
+
     public function __invoke(string $requestUri, ?string $categoryKey=null): Response
     {
         parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
         if($categoryKey!==null)unset($parameters['category']);
-        $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
+        $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->navigationCategories ?? $this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
         $tree=new \Denors\Catalog\CategoryTree($data['categories']);
         $data['categoryTree']=$tree;$data['categoryMetrics']=$this->products->categoryOverview($data['categories']);
         $data['catalogLanding']=$categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');

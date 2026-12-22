@@ -1,4 +1,8 @@
-<div id="site-top" class="site-utility"><div class="container"><span>Донецк · Пн–Пт 09:30–16:30</span><nav aria-label="Информация о компании"><?php require __DIR__.'/information-links.php'; ?></nav></div></div>
+<?php
+$sections = isset($data['headerSections']) ? $data['headerSections']() : ['services'=>'/#services-title','projects'=>null];
+$hasCatalog = $data['catalogEnabled'] ?? false;
+?>
+<div id="site-top" class="site-utility"><div class="container"><?php require __DIR__.'/header-contacts.php'; ?></div></div>
 <header class="site-header">
     <div class="site-header__notice">
         <div class="container"><?= ($data['commerceEnabled']??false)?'Тестовый сайт · заявки не отправляются':'Тестовый сайт · оформление заказов пока недоступно' ?></div>
@@ -6,10 +10,8 @@
     <div class="container site-header__inner">
         <?php require __DIR__ . '/site-brand.php'; ?>
         <p class="visually-hidden">Продажа, монтаж и техническое обслуживание систем безопасности объектов!</p>
-        <?php if ($data['catalogEnabled'] ?? false): ?>
-        <form class="shell-search" role="search" action="/shop/"><input type="search" name="q" maxlength="120" placeholder="Поиск оборудования" aria-label="Поиск оборудования"><button aria-label="Искать"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg></button></form>
-        <?php endif; ?>
-        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="Корзина, товаров <?= (int)$cartCount ?>" href="/cart/">Корзина <b><?= (int)$cartCount ?></b></a><?php endif; ?>
+        <?php if ($hasCatalog) require __DIR__.'/header-search.php'; ?>
+        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="Корзина, товаров <?= (int)$cartCount ?>" href="/cart/"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><b><?= (int)$cartCount ?></b></a><?php endif; ?>
         <nav class="site-header__nav" aria-label="Основная навигация">
             <?php require __DIR__ . '/site-nav-links.php'; ?>
         </nav>
@@ -24,11 +26,21 @@
                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
                     </button>
                 </div>
-                <div class="mobile-navigation__links"><nav class="drawer-information" aria-label="О компании"><?php require __DIR__.'/information-links.php'; ?></nav></div>
-                <div class="mobile-navigation__footer"><a class="button" href="#site-contacts">Связаться с нами</a></div>
+                <?php if ($hasCatalog): ?>
+                <div class="drawer-tabs" role="group" aria-label="Содержимое меню">
+                    <button type="button" aria-controls="header-catalog" aria-pressed="true">Каталог</button>
+                    <button type="button" aria-controls="header-sections" aria-pressed="false">Разделы сайта</button>
+                </div>
+                <?php endif; ?>
+                <div class="mobile-navigation__links">
+                    <div class="mobile-navigation__footer"><?php require __DIR__.'/header-contacts.php'; ?></div>
+                </div>
             </div>
         </dialog>
     </div>
 </header>
-<script type="module" src="/assets/js/mobile-navigation.js?v=day15modal"></script>
-<script type="module" src="/assets/js/catalog-menu.js"></script>
+<script type="module" src="/assets/js/mobile-navigation.js?v=mega1"></script>
+<?php if ($hasCatalog): ?>
+<script type="module" src="/assets/js/catalog-menu.js?v=mega1"></script>
+<script type="module" src="/assets/js/header-search.js?v=mega1"></script>
+<?php endif; ?>

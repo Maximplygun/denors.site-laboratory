@@ -49,7 +49,7 @@ export function createModal(dialog, opener, duration = 220) {
     dialog.addEventListener('keydown', event => {
         if (event.key === 'Escape') { event.preventDefault(); close(); return; }
         if (event.key !== 'Tab') return;
-        const controls = [...dialog.querySelectorAll('button:not(:disabled), a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')].filter(el => el.getClientRects().length);
+        const controls = [...dialog.querySelectorAll('button:not(:disabled), summary, a[href], input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')].filter(el => el.getClientRects().length);
         const first = controls[0], last = controls.at(-1);
         if (first && event.shiftKey && document.activeElement === first) {event.preventDefault(); last.focus();}
         else if (last && !event.shiftKey && document.activeElement === last) {event.preventDefault(); first.focus();}

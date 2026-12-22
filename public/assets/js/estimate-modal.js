@@ -113,7 +113,9 @@ if (dialog && typeof dialog.showModal === 'function') {
         if (!link || event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || link.target || link.hasAttribute('download')) return;
         event.preventDefault();
         if(link.hasAttribute('data-catalog-estimate')){catalogContext=new URLSearchParams(new URL(link.href).search);freshContext=true;}
-        openEstimateModal(link); request();
+        // The drawer closes when this dialog opens. Return focus to its visible trigger.
+        const origin = link.closest('#mobile-menu') ? document.querySelector('[aria-controls="mobile-menu"]') : link;
+        openEstimateModal(origin ?? link); request();
     });
     document.addEventListener('submit', event => {
         const form = event.target;
