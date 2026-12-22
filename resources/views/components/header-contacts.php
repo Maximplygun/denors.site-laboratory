@@ -5,6 +5,6 @@
 <span class="shell-hours">
     <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>
     <?php [$weekday,$weekend]=array_values(\Denors\Support\ContactChannels::HOURS); ?>
-    Пн–Пт <?= $weekday ?> · Сб–Вс <?= mb_strtolower($weekend) ?>
+    Пн–Пт <?= $weekday ?><?php if (!$compactContacts): ?> · Сб–Вс <?= mb_strtolower($weekend) ?><?php endif; ?>
 </span>
-<?php require __DIR__.'/contact-links.php'; ?>
+<?php if (!$compactContacts) require __DIR__.'/contact-links.php'; ?>

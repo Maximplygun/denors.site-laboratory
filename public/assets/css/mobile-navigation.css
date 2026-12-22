@@ -27,13 +27,16 @@
 @media(max-width:1023px){
  .site-header__inner>.mobile-navigation__toggle:not([hidden]) {display:inline-flex;flex:none;width:44px}
  .mobile-navigation #header-sections {display:block}
- .mobile-navigation .shell-more>summary,.mobile-navigation .catalog-menu>summary,.branch-title {display:none}
- .mobile-navigation .shell-more>div,.site-header .mobile-navigation .catalog-menu__body {position:static;width:auto;max-height:none;box-shadow:none;border:0;padding:0;overflow:visible}
- .mobile-navigation #header-sections a,.mobile-navigation .catalog-all {display:flex;align-items:center;min-height:48px;padding:8px;color:var(--color-text);border-bottom:1px solid var(--color-border)}
- .mobile-navigation #header-sections .site-header__link {margin:12px 0;border-radius:12px;justify-content:center}
+ .mobile-navigation .catalog-menu>summary {display:none}
+ .site-header .mobile-navigation .catalog-menu__body {position:static;width:auto;max-height:none;box-shadow:none;border:0;padding:0;overflow:visible}
+ .mobile-navigation #header-sections a,.mobile-navigation .catalog-all {
+    display:flex;align-items:center;min-height:50px;padding:12px;gap:10px;border-radius:10px;
+    color:var(--color-text);font-size:1rem;font-weight:500;line-height:1.45;overflow-wrap:anywhere
+ }
+ .mobile-navigation #header-sections a:is(:hover,:focus-visible,:active,[aria-current=page]) {background:var(--color-brand-soft);color:var(--color-brand)}
+ .mobile-navigation #header-sections a:active {background:var(--color-border)}
  .site-header :is(.catalog-menu__group,.catalog-node) {display:block;position:relative}
  .site-header :is(.catalog-menu__group,.catalog-node):has(>.catalog-branch)>a {padding-right:46px}
- .mobile-navigation .branch-title,.mobile-navigation .branch-image {display:none}
  .site-header .catalog-branch {display:block}
  .site-header .catalog-branch summary {position:absolute;top:0;right:0;width:44px;min-height:46px;transition:transform .18s}
  .site-header .catalog-branch[open]>summary {transform:rotate(90deg)}

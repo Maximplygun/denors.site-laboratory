@@ -7,7 +7,6 @@ if (dialog && opener && nav && typeof dialog.showModal === 'function') {
     const modal = createModal(dialog, opener);
     const catalog = nav.querySelector('.catalog-menu');
     const sections = nav.querySelector('#header-sections');
-    const more = nav.querySelector('.shell-more');
     const tabs = dialog.querySelectorAll('.drawer-tabs button');
     const links = dialog.querySelector('.mobile-navigation__links');
     function showTab(button) {
@@ -31,28 +30,18 @@ if (dialog && opener && nav && typeof dialog.showModal === 'function') {
         if (mobile.matches) {
             links.prepend(nav);
             if (catalog) catalog.open = true;
-            more.open = true;
             showTab(tabs[0]);
             opener.hidden = false;
         } else {
             if (catalog) catalog.open = catalog.hidden = false;
-            sections.hidden = more.open = false;
+            sections.hidden = false;
             slot.after(nav); opener.hidden = true;
             if (focused) nav.querySelector('a')?.focus({preventScroll: true});
         }
     };
-    more.addEventListener('keydown', event => {
-        if (!mobile.matches && event.key === 'Escape') {
-            more.open = false;
-            more.querySelector('summary').focus();
-        }
-    });
-    const dismiss = event => {
-        if (!mobile.matches && !more.contains(event.target)) more.open = false;
-    };
-    document.addEventListener('click', dismiss);
-    document.addEventListener('focusin', dismiss);
-    if (location.pathname === '/') nav.querySelector('a[href="/"]')?.setAttribute('aria-current', 'page');
+    for (const link of sections.querySelectorAll('a')) {
+        if (!link.hash && link.pathname === location.pathname) link.setAttribute('aria-current', 'page');
+    }
     mobile.addEventListener('change', synchronize);
     synchronize();
 }

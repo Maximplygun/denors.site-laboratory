@@ -2,19 +2,28 @@
 $sections = isset($data['headerSections']) ? $data['headerSections']() : ['services'=>'/#services-title','projects'=>null];
 $hasCatalog = $data['catalogEnabled'] ?? false;
 ?>
-<div id="site-top" class="site-utility"><div class="container"><?php require __DIR__.'/header-contacts.php'; ?></div></div>
-<header class="site-header">
-    <div class="site-header__notice">
-        <div class="container"><?= ($data['commerceEnabled']??false)?'Тестовый сайт · заявки не отправляются':'Тестовый сайт · оформление заказов пока недоступно' ?></div>
+<div id="site-top" class="site-utility">
+    <div class="container">
+        <?php $compactContacts=true; require __DIR__.'/header-contacts.php'; ?>
+        <nav aria-label="Информация о компании"><?php require __DIR__.'/information-links.php'; ?></nav>
     </div>
+</div>
+<header class="site-header">
     <div class="container site-header__inner">
         <?php require __DIR__ . '/site-brand.php'; ?>
         <p class="visually-hidden">Продажа, монтаж и техническое обслуживание систем безопасности объектов!</p>
         <?php if ($hasCatalog) require __DIR__.'/header-search.php'; ?>
-        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="Корзина, товаров <?= (int)$cartCount ?>" href="/cart/"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><b><?= (int)$cartCount ?></b></a><?php endif; ?>
         <nav class="site-header__nav" aria-label="Основная навигация">
             <?php require __DIR__ . '/site-nav-links.php'; ?>
         </nav>
+        <div class="shell-phones">
+            <?php foreach (($data['contactChannels'] ?? \Denors\Support\ContactChannels::defaults())->channels as $phone): ?>
+                <?php if (str_starts_with($phone['href'],'tel:')): ?>
+                    <a href="<?= $escape($phone['href']) ?>"><?= $escape($phone['label']) ?></a>
+                <?php endif; ?>
+            <?php endforeach; ?>
+        </div>
+        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="Корзина, товаров <?= (int)$cartCount ?>" href="/cart/"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><b><?= (int)$cartCount ?></b></a><?php endif; ?>
         <button class="mobile-navigation__toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobile-menu" hidden>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -33,14 +42,14 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
                 </div>
                 <?php endif; ?>
                 <div class="mobile-navigation__links">
-                    <div class="mobile-navigation__footer"><?php require __DIR__.'/header-contacts.php'; ?></div>
+                    <div class="mobile-navigation__footer"><?php $compactContacts=false; require __DIR__.'/header-contacts.php'; ?></div>
                 </div>
             </div>
         </dialog>
     </div>
 </header>
-<script type="module" src="/assets/js/mobile-navigation.js?v=mega1"></script>
+<script type="module" src="/assets/js/mobile-navigation.js?v=refine1"></script>
 <?php if ($hasCatalog): ?>
-<script type="module" src="/assets/js/catalog-menu.js?v=mega1"></script>
-<script type="module" src="/assets/js/header-search.js?v=mega1"></script>
+<script type="module" src="/assets/js/catalog-menu.js?v=refine1"></script>
+<script type="module" src="/assets/js/header-search.js?v=refine1"></script>
 <?php endif; ?>

@@ -1,7 +1,9 @@
 const form = document.querySelector('.shell-search');
 if (form) {
     const input = form.elements.q;
-    const button = form.querySelector('button');
+    const button = form.querySelector('.shell-search-open');
+    const dismiss = form.querySelector('.shell-search-close');
+    button.type = 'button';
     const panel = form.querySelector('.shell-results');
     const list = panel.querySelector('[role=listbox]');
     const status = panel.querySelector('[role=status]');
@@ -24,6 +26,7 @@ if (form) {
     function close() {
         reset();
         form.classList.remove('is-searching');
+        button.setAttribute('aria-expanded','false');
     }
     function render(item, index) {
         const link = document.createElement('a');
@@ -75,18 +78,15 @@ if (form) {
         const query = input.value.trim();
         if (query.length >= 2) timer = setTimeout(() => suggest(query), 300);
     }
-    input.addEventListener('focus', () => {
+    input.addEventListener('input',schedule);
+    button.addEventListener('click', () => {
+        if (form.classList.contains('is-searching')) return close();
         form.classList.add('is-searching');
+        button.setAttribute('aria-expanded','true');
+        input.focus();
         schedule();
     });
-    input.addEventListener('input',schedule);
-    button.addEventListener('click', event => {
-        if (!form.classList.contains('is-searching')) {
-            event.preventDefault();
-            form.classList.add('is-searching');
-            input.focus();
-        }
-    });
+    dismiss.addEventListener('click', () => { close(); button.focus(); });
     form.addEventListener('keydown', event => {
         if (event.key === 'Escape') {
             event.preventDefault();

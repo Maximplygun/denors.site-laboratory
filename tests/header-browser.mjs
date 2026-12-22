@@ -38,6 +38,8 @@ try {
             assert(await e("document.querySelector('.catalog-node a').offsetWidth>0 && document.querySelector('.mobile-navigation__links').scrollWidth<=document.querySelector('.mobile-navigation__links').clientWidth+1"),'drawer '+width);
             await click('.catalog-branch summary');
             await click('.drawer-tabs button:last-child');
+            if (width===390) await shot('sections');
+            assert(await e("new Set([...document.querySelectorAll('#header-sections a')].map(a=>[a.offsetHeight,a.getBoundingClientRect().left,a.offsetWidth,getComputedStyle(a).lineHeight].join(':'))).size===1"),'section alignment '+width);
             assert(await e("document.querySelector('#header-sections a').offsetWidth>0 && document.querySelectorAll('.mobile-navigation__footer a[href^=tel]').length===2 && document.querySelector('.mobile-navigation__footer a[href^=mailto]').offsetWidth>0"));
             await key('Escape',27);
             await until("document.activeElement===document.querySelector('.mobile-navigation__toggle')");
@@ -50,7 +52,11 @@ try {
             await e("document.activeElement.blur(); document.querySelector('.shell-search input').value=''");
             await click('.catalog-menu>summary');
             await pause(300);
+            assert(await e("document.querySelectorAll('.site-utility nav a').length===5 && !document.querySelector('.site-utility a[href^=tel],.site-header__notice') && document.querySelectorAll('.shell-phones a[href^=tel]').length===2 && document.querySelector('.shell-phones a:last-child').offsetTop>document.querySelector('.shell-phones a').offsetTop && !document.querySelector('#header-sections a[href^=\"/estimate/\"]').offsetWidth"),'desktop links');
+            await click('.catalog-branch summary');
+            await pause(220);
             if(width===1280) await shot('desktop');
+            assert(await e("(()=>{const row=document.querySelector('.catalog-menu__group:has(details[open])'), parent=row.querySelector('a').getBoundingClientRect(),child=row.querySelector('.catalog-node a').getBoundingClientRect();return child.top>=parent.bottom && child.right<=parent.right+1 && row.nextElementSibling.getBoundingClientRect().top>=child.bottom})()"),'inline category');
             const dims=await e("(()=>{const d=document.querySelector('.catalog-menu__body');return [d.clientWidth,d.scrollWidth,d.clientHeight,d.scrollHeight]})()");
             console.log(width,dims);
             assert(dims[0]>=dims[1] && dims[2]>=dims[3]-1,'mega dimensions');
@@ -58,15 +64,25 @@ try {
             assert(await e("!document.querySelector('.catalog-menu').open"));
         }
         if(width===390) await shot('phone');
+        assert(await e("!document.querySelector('.shell-query').offsetWidth"),'collapsed search');
+        const positions = "['.site-brand','.shell-phones','.shell-cart'].map(s=>document.querySelector(s).getBoundingClientRect().x)";
+        const before = await e(positions);
+        await click('.shell-search-open');
+        assert.deepEqual(await e(positions),before);
+        await click('.shell-search-close');
+        assert(await e("document.activeElement.getAttribute('aria-expanded')==='false'"),'close button');
         await click('.shell-search button');
         await e("document.querySelector('.shell-search input').value='52';document.querySelector('.shell-search input').dispatchEvent(new Event('input'))");
         await until("document.querySelector('#shell-options a')?.pathname==='/product/kontroller-stemax-fx210/'");
         assert(await e("document.documentElement.scrollWidth<=innerWidth && document.activeElement.name==='q'"));
         await key('ArrowDown',40);
         assert(await e("document.activeElement.getAttribute('aria-activedescendant')==='suggestion-0'"));
-        await key('ArrowUp',38);
         if(width===375) await shot('search');
+        if(width===1280) await shot('search-wide');
+        await key('ArrowUp',38);
+        assert(await e("document.querySelector('#shell-options a:last-child').getAttribute('aria-selected')==='true'"));
         await key('Escape',27);
+        assert(await e("document.querySelector('.shell-search input').value==='52' && !document.querySelector('.shell-query').offsetWidth"),'retain query');
         console.log('PASS',width);
     }
     await size(768);
@@ -84,8 +100,8 @@ try {
     await hover('.catalog-menu>summary');
     await hover('.catalog-menu__group:has(details) a');
     assert(await e("document.querySelector('.catalog-menu[open] .catalog-branch[open] .catalog-node a').offsetWidth>0"));
-    await e("document.querySelector('.catalog-menu__group:last-child>a').scrollIntoView({block:'nearest'})");
-    assert(await e("document.querySelector('.catalog-menu__group:last-child>a').getBoundingClientRect().bottom<=innerHeight"));
+    await e("document.querySelector('.catalog-column:last-child .catalog-menu__group:last-child>a').scrollIntoView({block:'nearest'})");
+    assert(await e("document.querySelector('.catalog-column:last-child .catalog-menu__group:last-child>a').getBoundingClientRect().bottom<=innerHeight"));
     await e("document.querySelector('.catalog-all').focus()");
     await click('.shell-search button');
     await e("document.querySelector('.shell-search input').value='STEMAX';document.querySelector('.shell-search input').dispatchEvent(new Event('input'))");
