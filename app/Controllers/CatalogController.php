@@ -7,7 +7,7 @@ use Denors\Catalog\{SearchQuery,ProductSearch};
 use Denors\Http\Response;
 final readonly class CatalogController
 {
-    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null,private ?array $navigationCategories=null){}
+    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null,private ?array $navigationCategories=null,private ?array $metrics=null){}
     public function suggest(string $uri): Response
     {
         $headers = ['Content-Type'=>'application/json; charset=UTF-8','X-Robots-Tag'=>'noindex, nofollow, noarchive'];
@@ -63,7 +63,9 @@ final readonly class CatalogController
         if($categoryKey!==null)unset($parameters['category']);
         $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->navigationCategories ?? $this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
         $tree=new \Denors\Catalog\CategoryTree($data['categories']);
-        $data['categoryTree']=$tree;$data['categoryMetrics']=$this->products->categoryOverview($data['categories']);
+        $data['categoryMetrics']=$this->metrics ?? $this->products->categoryOverview($data['categories']);
+        $data['categoryTree']=$tree->visible($data['categoryMetrics']);
+        $data['fullTree']=$tree;
         $data['catalogLanding']=$categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');
         $data['siteUrl']=$this->siteUrl;$data['selectedCategory']=null;
         $keys=[];$status=200;
@@ -76,7 +78,7 @@ final readonly class CatalogController
                 $keys=[$selected];
                 do{$before=count($keys);foreach($data['categories'] as $node)if(in_array($node['parent_key'],$keys,true)&&!in_array($node['key'],$keys,true))$keys[]=$node['key'];}while(count($keys)>$before);
                 $data['extraParameters']=['category'=>$selected];
-                $data['subcategories']=array_values(array_filter($data['categories'],static fn($node)=>$node['parent_key']===$selected));
+                $data['subcategories']=$data['categoryTree']->children($selected);
                 foreach($data['categories'] as $node)if($node['key']===$selected){
                     if(!empty($node['original_path'])){
                         if($categoryKey===null){
@@ -96,6 +98,8 @@ final readonly class CatalogController
             }
         }catch(\InvalidArgumentException $e){$query=SearchQuery::fromArray([]);$data['error']=$e->getMessage();$status=400;}
         if($data['catalogLanding']){
+            $data['seoTitle']=\Denors\Seo\SeoMetadata::SHOP_TITLE;
+            $data['seoDescription']=\Denors\Seo\SeoMetadata::SHOP_DESCRIPTION;
             $data['query']=$query;$data['result']=['items'=>[],'total'=>0,'page'=>1,'pages'=>1];
             return new Response($this->view->render('pages/search',$data),$status);
         }
@@ -106,7 +110,7 @@ final readonly class CatalogController
         $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);
         if($status===200 && $query->page>$data['result']['pages'])return new Response('Страница не найдена.',404);
         if(isset($data['seoTitle']) && $data['result']['page']>1)$data['seoTitle'].=' — Страница '.$data['result']['page'];
-        if(isset($data['canonical']) && $data['result']['page']>1)$data['canonical'].='?page='.$data['result']['page'];
+        if(isset($data['canonical']) && ($data['result']['page']>1 || !$data['selectedCategory']))$data['canonical'].='?page='.$data['result']['page'];
         return new Response($this->view->render('pages/search',$data),$status);
     }
 }

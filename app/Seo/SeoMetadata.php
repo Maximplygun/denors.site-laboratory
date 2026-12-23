@@ -4,6 +4,9 @@ namespace Denors\Seo;
 
 final class SeoMetadata
 {
+    public const SHOP_TITLE = 'Оборудование систем безопасности в Донецке | Денорс';
+    public const SHOP_DESCRIPTION = 'Подберите оборудование для видеонаблюдения, сигнализации и контроля доступа в Донецке и ДНР. Поможем с выбором, монтажом и расчётом стоимости системы безопасности.';
+
     public static function resolve(array $data,string $canonical,string $title,?string $description):array
     {
         $path=parse_url($canonical,PHP_URL_PATH)?:'/';$query=parse_url($canonical,PHP_URL_QUERY)?:'';

@@ -21,7 +21,9 @@ final readonly class Application
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
         $productOptions = ($contactSettings?->current()['values']['product_page'] ?? []) + \Denors\Admin\ContactSettings::PRODUCT_DEFAULTS;
         $navigationCategories = $products?->categories() ?? [];
-        $this->view = new View($viewDirectory, ['consultation'=>$consultation,'navigationCategories'=>$navigationCategories,
+        $metrics = $products?->categoryOverview($navigationCategories) ?? [];
+        $visible = (new \Denors\Catalog\CategoryTree($navigationCategories))->visible($metrics);
+        $this->view = new View($viewDirectory, ['consultation'=>$consultation,'navigationCategories'=>$visible->categories,
             'headerSections'=>static function () use ($content): array {
                 $layout = ($content?->published('layout', \Denors\Content\ContentRegistry::key('layout','home')) ?? [])
                     + (require dirname(__DIR__).'/config/home-content.php')['layout'];
@@ -91,7 +93,7 @@ final readonly class Application
             });
         }
         if ($products !== null) {
-            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates,$navigationCategories);
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates,$navigationCategories,$metrics);
             $this->router->add('GET','/shop/',$catalog(...));
             $this->router->add('GET','/shop/suggest/', $catalog->suggest(...));
             foreach($navigationCategories as $row)if(!empty($row['original_path'])){

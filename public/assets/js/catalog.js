@@ -10,5 +10,13 @@ if(panel&&dialog&&trigger&&typeof dialog.showModal==='function'){
     sort?.querySelector('select').addEventListener('change',event=>{if(wide.matches)event.target.form.requestSubmit();});
 }
 
-const query=document.querySelector('#catalog-main-q'),clear=document.querySelector('[data-catalog-clear]');
-if(query&&clear){const syncClear=()=>{clear.hidden=query.value==='';};query.addEventListener('input',syncClear);clear.addEventListener('click',()=>{query.value='';syncClear();query.focus();});syncClear();}
+
+const art = document.querySelector('.catalog-art');
+if (art && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) return;
+        art.classList.add('is-visible');
+        observer.disconnect();
+    });
+    observer.observe(art);
+}

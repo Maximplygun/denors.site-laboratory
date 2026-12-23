@@ -39,7 +39,9 @@ $view = new Denors\Support\View($root.'/resources/views');
 $tree = $view->render('components/catalog-menu',['navigationCategories'=>$fixture]);
 $check(str_contains($tree,'href="/example/sub/item/">A &amp; B</a>') && substr_count($tree,'class="catalog-branch"')===2,'third level');
 $home = $app->handle('GET','/')->body;
-foreach ($repo->categories() as $row) {
+$categories = $repo->categories();
+$public = (new Denors\Catalog\CategoryTree($categories))->visible($repo->categoryOverview($categories));
+foreach ($public->categories as $row) {
     if ($row['original_path']) $check(str_contains($home,'href="'.htmlspecialchars($row['original_path']).'"'), 'missing '.$row['name']);
 }
 $check($app->handle('GET','/shop/?q=fx210')->status === 200, 'server fallback');

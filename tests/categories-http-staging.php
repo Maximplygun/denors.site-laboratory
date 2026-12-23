@@ -7,8 +7,21 @@ $origin = 'https://denors.site-laboratory.ru';
 $package = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/categories.json'), true, flags: JSON_THROW_ON_ERROR);
 $categories = $package['categories'];
 if (count($categories) !== 54) throw new RuntimeException('Unexpected category package size');
+// Expected navigation from the retained import. Direct requests still cover every URL.
+$products = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/products.json'), true, flags: JSON_THROW_ON_ERROR);
+$parents = array_column($categories, 'parent_key', 'key');
+$occupied = [];
+foreach ($products['products'] as $product) {
+    foreach ($product['categories'] as $key) {
+        while ($key && !isset($occupied[$key])) {
+            $occupied[$key] = true;
+            $key = $parents[$key] ?? null;
+        }
+    }
+}
 $children = [];
 foreach ($categories as $category) {
+    if (!isset($occupied[$category['key']]) || $category['original_path']==='/product-category/misc/') continue;
     $children[$category['parent_key'] ?? ''][$category['original_path']] = $category['name'];
 }
 $manifest = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/images.json'), true, flags: JSON_THROW_ON_ERROR);

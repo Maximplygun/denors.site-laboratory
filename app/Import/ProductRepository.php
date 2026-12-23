@@ -57,10 +57,11 @@ final readonly class ProductRepository
         $changes=new \Denors\Catalog\CatalogChanges($this->pdo);
         foreach($changes->records() as $row)if($row['entity_kind']==='product'){$fields=json_decode($row['fields_json'],true,flags:JSON_THROW_ON_ERROR);if(isset($fields['categories']))$members[(int)$row['entity_key']]=$fields['categories'];}
         $direct=[];foreach($members as $id=>$keys)foreach($keys as $key)$direct[$key][$id]=true;
-        $images=[];foreach($this->pdo->query("SELECT pi.source_id,i.local_path FROM denors_product_images pi JOIN denors_images i ON i.image_key=pi.image_key WHERE i.download_status='ok' ORDER BY pi.source_id,pi.position,pi.role") as $row)if(!isset($images[$row['source_id']]))$images[$row['source_id']]=$row['local_path'];
-        $result=[];foreach($categories as $c){$ids=[];foreach($tree->descendants($c['key']) as $key)$ids+=($direct[$key]??[]);$image=$c['image_path']??null;$fallback=false;
-            if(!$image)foreach(array_keys($ids) as $id)if(isset($images[$id])){$image=$images[$id];$fallback=true;break;}
-            $result[$c['key']]=['count'=>count($ids),'image'=>$image,'representative'=>$fallback];
+        $result = [];
+        foreach ($categories as $category) {
+            $ids = [];
+            foreach ($tree->descendants($category['key']) as $key) $ids += $direct[$key] ?? [];
+            $result[$category['key']] = ['count'=>count($ids), 'image'=>$category['image_path'] ?? null];
         }
         return $result;
     }

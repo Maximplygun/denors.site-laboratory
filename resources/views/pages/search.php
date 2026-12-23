@@ -23,9 +23,9 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTi
     <title><?= $escape($seo['title']) ?></title>
     <?php if (!empty($seo['description'])): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
-    <?php if($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
+    <?php if(!empty($data['catalogLanding'])): require dirname(__DIR__).'/components/catalog-head.php'; elseif($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/search.css?v=catalog-ui1">
+    <link rel="stylesheet" href="/assets/css/search.css?v=shop2">
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -34,18 +34,17 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTi
 <?php
 $isLanding=$data['catalogLanding']??false;$tree=$data['categoryTree']??new \Denors\Catalog\CategoryTree($data['categories']??[]);$selectedCategory=$data['selectedCategory']??null;
 $categoryCards=$isLanding?$tree->children():($data['subcategories']??[]);$categoryGridTitle=$isLanding?'Разделы оборудования':'Подкатегории';
-$ancestors=$selectedCategory?$tree->ancestors($selectedCategory['key']):[];
+$ancestors=$selectedCategory?($data['fullTree']??$tree)->ancestors($selectedCategory['key']):[];
 $activeFilterCount=(int)($query->text!=='')+(int)($query->minimum!==null)+(int)($query->maximum!==null);
 $contextCategory=$selectedCategory['key']??'';
-$serviceCopy=\Denors\Catalog\CatalogServices::resolve($tree,$selectedCategory['key']??null,require dirname(__DIR__,3).'/config/catalog-services.php');
+$serviceCopy=\Denors\Catalog\CatalogServices::resolve($data['fullTree']??$tree,$selectedCategory['key']??null,require dirname(__DIR__,3).'/config/catalog-services.php');
 $installationHref='/estimate/?'.http_build_query(['service'=>'installation']+($contextCategory!==''?['category'=>$contextCategory]:[]));
-$maintenanceHref='#site-contacts';$ctaImage=null;foreach($data['categoryMetrics']??[] as $metric)if($metric['image']&&$metric['count']>0){$ctaImage=$metric['image'];break;}
+$maintenanceHref='#site-contacts';
 $breadcrumbs=[['name'=>'Главная','path'=>'/'],['name'=>'Каталог оборудования','path'=>'/shop/']];foreach($ancestors as $node)$breadcrumbs[]=['name'=>$node['name'],'path'=>\Denors\Catalog\CategoryLink::href($node)];
 ?>
 <nav class="catalog-breadcrumbs" aria-label="Хлебные крошки"><?php foreach($breadcrumbs as $index=>$crumb): ?><?php if($index): ?><span aria-hidden="true">/</span><?php endif; ?><?php if($index===array_key_last($breadcrumbs)): ?><span aria-current="page"><?= $escape($crumb['name']) ?></span><?php else: ?><a href="<?= $escape($crumb['path']) ?>"><?= $escape($crumb['name']) ?></a><?php endif; ?><?php endforeach; ?></nav>
-<div class="catalog-heading"><div><h1><?= $escape($data['heading']??'Поиск оборудования') ?></h1><p class="catalog-intro"><?= $escape($selectedCategory?($data['seoDescription']?:'Оборудование для вашей системы безопасности. Подбор, монтаж и обслуживание — с помощью специалистов Денорс.'):'Подберите оборудование для видеонаблюдения, сигнализации и контроля доступа. Поможем с выбором, монтажом и расчётом стоимости системы.') ?></p></div><?php if(!empty($data['categoryImage'])): ?><img class="search__category-image" src="<?= $escape($data['categoryImage']) ?>" alt="<?= $escape($data['heading']) ?>" width="96" height="80"><?php endif; ?></div>
+<div class="catalog-heading"><div><h1><?= $escape($data['heading']??'Поиск оборудования') ?></h1><p class="catalog-intro"><?= $escape($selectedCategory?($data['seoDescription']?:'Оборудование для вашей системы безопасности. Подбор, монтаж и обслуживание — с помощью специалистов Денорс.'):'Оборудование для видеонаблюдения, охранной и пожарной сигнализации, контроля доступа и домофонии. Подберём комплект, рассчитаем стоимость монтажа и обслуживания.') ?></p></div><?php if(!empty($data['categoryImage'])): ?><img class="search__category-image" src="<?= $escape($data['categoryImage']) ?>" alt="<?= $escape($data['heading']) ?>" width="96" height="80"><?php endif; ?></div>
 <?php if($isLanding): ?>
-<form class="catalog-search" action="/shop/" method="get" role="search" aria-label="Поиск оборудования"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="10" cy="10" r="6"/><path d="m15 15 6 6"/></svg><label class="visually-hidden" for="catalog-main-q">Название, артикул или описание</label><input id="catalog-main-q" type="search" name="q" maxlength="120" placeholder="Найти оборудование по названию или артикулу"><button class="catalog-search-clear" type="button" data-catalog-clear aria-label="Очистить поиск" hidden>×</button><button class="button catalog-buy">Найти</button></form>
 <?php require dirname(__DIR__).'/components/catalog-category-grid.php'; ?>
 <?php else: ?>
 <?php if(isset($data['error'])): ?><div class="search__error" id="search-error" role="alert"><?= $escape($data['error']) ?></div><?php endif; ?>
@@ -64,9 +63,9 @@ $breadcrumbs=[['name'=>'Главная','path'=>'/'],['name'=>'Каталог о
 <?php if($isLanding||!$categoryCards)require dirname(__DIR__).'/components/catalog-cta.php'; ?>
 <?php require dirname(__DIR__).'/components/catalog-services.php'; ?>
 <?php if(!empty($data['categoryDescription'])&&$result['page']===1&&$query->text===''&&$query->minimum===null&&$query->maximum===null): ?><section class="search__description" aria-labelledby="category-description-title"><h2 id="category-description-title">О категории</h2><p class="search__category-description"><?= $escape($data['categoryDescription']) ?></p></section><?php endif; ?>
-<?php require dirname(__DIR__).'/components/seo-content.php'; ?>
-<?php if(isset($data['siteUrl'])): $crumbItems=[];foreach($breadcrumbs as $i=>$c)$crumbItems[]=['@type'=>'ListItem','position'=>$i+1,'name'=>$c['name'],'item'=>$data['siteUrl']->absolute($c['path'])]; ?><script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'BreadcrumbList','itemListElement'=>$crumbItems],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script><?php endif; ?>
+<?php if($isLanding && empty($seo['body_text'])) require dirname(__DIR__).'/components/catalog-guide.php'; else require dirname(__DIR__).'/components/seo-content.php'; ?>
+<?php if(!$isLanding && isset($data['siteUrl'])): $crumbItems=[];foreach($breadcrumbs as $i=>$c)$crumbItems[]=['@type'=>'ListItem','position'=>$i+1,'name'=>$c['name'],'item'=>$data['siteUrl']->absolute($c['path'])]; ?><script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'BreadcrumbList','itemListElement'=>$crumbItems],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script><?php endif; ?>
 </main>
 <?php require dirname(__DIR__).'/components/site-footer.php'; ?>
-<script type="module" src="/assets/js/catalog.js?v=ui1"></script>
+<script type="module" src="/assets/js/catalog.js?v=shop2"></script>
 </body></html>

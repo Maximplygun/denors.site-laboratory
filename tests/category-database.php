@@ -5,6 +5,8 @@ $root=dirname(__DIR__);$env=\Denors\Support\Environment::load($root.'/.env');$pd
 $package=json_decode(file_get_contents($root.'/storage/import/categories.json'),true,flags:JSON_THROW_ON_ERROR);
 $manifest=json_decode(file_get_contents($root.'/storage/import/images.json'),true,flags:JSON_THROW_ON_ERROR);
 $siteUrl=new \Denors\Support\SiteUrl($env->get('APP_URL','https://denors.site-laboratory.ru'));
+$repository=new \Denors\Import\ProductRepository($pdo);
+$metrics=$repository->categoryOverview($repository->categories());
 $app=new \Denors\Application($root.'/resources/views',new \Denors\Import\ProductRepository($pdo),$siteUrl->origin);$checks=0;
 foreach($package['categories'] as $category){
     $query=$pdo->prepare('SELECT * FROM denors_category_content WHERE category_key=?');$query->execute([$category['key']]);$row=$query->fetch(PDO::FETCH_ASSOC);
@@ -24,7 +26,7 @@ foreach($package['categories'] as $category){
         $expected=$manifest[hash('sha256',$category['image_url'])];
         if($image->length!==1 || $image->item(0)->getAttribute('src')!==$expected['path'] || $image->item(0)->getAttribute('alt')!==$category['name'] || hash_file('sha256',$root.'/public'.$expected['path'])!==$expected['sha256'])throw new RuntimeException('Category image mismatch.');
     }++$checks;
-    $children=array_values(array_filter($package['categories'],static fn($node)=>$node['parent_key']===$category['key']));
+    $children=array_values(array_filter($package['categories'],static fn($node)=>$node['parent_key']===$category['key'] && $metrics[$node['key']]['count']>0));
     $section=$xpath->query('//section[@aria-labelledby="catalog-sections-title"]');
     if(count($children)===0 ? $section->length!==0 : $section->length!==1)throw new RuntimeException('Subcategory section visibility mismatch.');++$checks;
     $links=$xpath->query('//section[@aria-labelledby="catalog-sections-title"]//a[@class="catalog-category__main"]');

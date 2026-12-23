@@ -11,8 +11,11 @@ try{
     const shot=async name=>{const r=await send('Page.captureScreenshot',{format:'png'});await writeFile(resolve(profile,name),Buffer.from(r.data,'base64'));};
     await size(1440);await navigate('/shop/');
     check(await evaluate(`document.querySelectorAll('.catalog-category').length>0&&!document.querySelector('.catalog-product')&&!document.querySelector('[name="min"]')`),'category-first landing');
-    await evaluate(`const q=document.querySelector('#catalog-main-q');q.value='Проверка';q.dispatchEvent(new Event('input',{bubbles:true}))`);check(await evaluate(`!document.querySelector('[data-catalog-clear]').hidden`),'search clear visible');
-    await evaluate(`document.querySelector('[data-catalog-clear]').click()`);check(await evaluate(`document.querySelector('#catalog-main-q').value===''`),'search clear works');
+    check(await evaluate(`document.querySelectorAll('.shell-search input[name=q]').length===1 && !document.querySelector('.catalog-search')`),'single shell search');
+    await evaluate(`document.querySelector('.catalog-cta__secondary').click()`);
+    await until(`document.querySelector('#consultation').open`);
+    await evaluate(`document.querySelector('.consultation__close').click()`);
+    await until(`!document.querySelector('#consultation').open`);
     const parent=await evaluate(`document.querySelector('.catalog-category:has(.catalog-category__links) .catalog-category__main').getAttribute('href')`);
     await shot('catalog-1440.png');await navigate(parent);
     check(await evaluate(`!!document.querySelector('.catalog-category')&&!!document.querySelector('.catalog-product')&&document.querySelectorAll('h1').length===1`),'parent categories and products');
@@ -45,8 +48,8 @@ try{
     check(await evaluate(`!document.querySelector('#catalog-filter-dialog').open&&document.body.style.position===''`),'filter Escape closes/restores');
     await evaluate(`document.querySelector('[data-catalog-filters]').click()`);await pause(250);await evaluate(`document.querySelector('#search-q').value='Контроллер';document.querySelector('#search-sort').value='name';document.querySelector('.catalog-filter-form').requestSubmit()`);
     await until(`document.readyState==='complete'&&location.search.includes('sort=name')`);check(await evaluate(`document.querySelector('#search-q').value==='Контроллер'`),'native search/filter URL retained');
-    await navigate('/shop/?q=52');check(await evaluate(`!!document.querySelector('.catalog-product')&&document.querySelector('#search-q').value==='52'`),'SKU search');
-    for(const width of [320,360,375,390,400,430,768,1024,1280,1440,1920]){
+    await navigate('/shop/?q=52');check(await evaluate(`!!document.querySelector('.catalog-product')&&document.querySelector('.shell-search input').value==='52'`),'SKU search');
+    for(const width of [320,360,375,390,400,430,768,820,1024,1280,1366,1440,1920]){
         await size(width);
         for(const path of ['/shop/',parent,leaf,'/shop/?page=2','/']){await navigate(path);check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),`no overflow ${width} ${path}`);check(await evaluate(`[...document.querySelectorAll('.catalog-category__visual img,.catalog-product__image img')].every(img=>{const r=img.getBoundingClientRect(),p=img.parentElement.getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1})`),`images contained ${width} ${path}`);}
         if(width===390){await navigate('/shop/');await shot('catalog-390.png');await navigate(parent);await shot('category-390.png');}
