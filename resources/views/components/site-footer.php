@@ -31,6 +31,7 @@
         <a href="#site-top">Наверх ↑</a>
     </div>
 </footer>
+<?php if (!empty($data['consultation'])) require __DIR__.'/consultation-modal.php'; ?>
 
 <?php if($data['mobilePanelEnabled']??true)require __DIR__.'/mobile-bar.php'; ?>
 <?php if (!($data['estimatePage']??false)) require __DIR__.'/estimate-modal.php'; ?>

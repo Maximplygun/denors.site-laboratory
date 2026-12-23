@@ -53,6 +53,9 @@ final readonly class EstimateFlow
         $ids=$post['services']??[];
         if(!is_array($ids)||!array_is_list($ids)||count($ids)>count($this->services))throw new \InvalidArgumentException('Проверьте выбранные услуги.');
         $selected=[];foreach($ids as $id){if(!is_string($id)||!isset($this->services[$id])||isset($selected[$id]))throw new \InvalidArgumentException('Проверьте выбранные услуги.');$selected[$id]=['id'=>$id]+$this->services[$id];}
+        if (!$this->selection() && !$selected && !EstimateRepository::hasTask($details,$customer)) {
+            throw new ValidationException(['object_details'=>'Выберите услугу или опишите задачу (не менее пяти букв).']);
+        }
         $now=time();$history=array_values(array_filter($this->session->get('estimate_times',[]),static fn($time)=>is_int($time)&&$time>$now-600));
         if(count($history)>=5)throw new \InvalidArgumentException('Слишком много тестовых смет. Повторите через несколько минут.');
         $token=$this->repository->place($this->selection(),$customer,$details,array_values($selected),$key,$signature);

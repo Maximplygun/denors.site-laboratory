@@ -79,7 +79,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $product->se
                     </form>
                     <?php endif; ?>
                     <p role="status" class="product-feedback"></p>
-                    <a class="product-consult" data-product-contact href="#site-contacts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15V11a9 9 0 0 1 18 0v6c0 3-3 4-8 4M3 11h4v7H3zM21 11h-4v7h4"/></svg>Нужна консультация по товару?</a>
+                    <a class="product-consult" data-consultation="product_question" data-inquiry-product="<?= (int)($data['productId']??0) ?>" data-inquiry-name="<?= $escape($data['product']->title) ?>" href="#site-contacts"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 15V11a9 9 0 0 1 18 0v6c0 3-3 4-8 4M3 11h4v7H3zM21 11h-4v7h4"/></svg>Нужна консультация?</a>
                     <?php if ($product->specifications): ?><p class="muted"><?= $escape(implode(' · ',array_slice($product->specifications,0,3))) ?></p><?php endif; ?>
                 <div class="product__sections"><a href="#product-description">Описание</a><?php if ($product->specifications !== []): ?><a href="#product-specifications">Характеристики</a><?php endif; ?></div>
             </div>
@@ -103,8 +103,8 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $product->se
             <h2><?= $escape($options['help_title']) ?></h2>
             <p><?= $escape($options['help_text']) ?></p>
             <ul><li>Подбор оборудования под задачу</li><li>Расчёт комплекта и услуг</li><li>Консультация по монтажу и совместимости</li></ul>
-            <?php if ($canEstimate): ?><a class="button" href="/estimate/">Получить расчёт</a><?php endif; ?>
-            <a data-product-contact href="#site-contacts"><?= $escape($options['contact_label']) ?></a>
+            <?php if ($canEstimate): ?><a class="button" href="/estimate/">Рассчитать смету</a><?php endif; ?>
+            <a data-consultation="product_question" data-inquiry-product="<?= (int)($data['productId']??0) ?>" data-inquiry-name="<?= $escape($data['product']->title) ?>" href="#site-contacts"><?= $escape($options['contact_label']) ?></a>
             <div class="product-channels">
             <?php foreach (($data['contactChannels'] ?? \Denors\Support\ContactChannels::defaults())->channels as $channel):
                 $phone = str_starts_with($channel['href'],'tel:');
@@ -124,7 +124,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $product->se
         <section class="product-banner">
             <div><h2><?= $escape($options['banner_title']) ?></h2><p><?= $escape($options['banner_text']) ?></p></div>
             <?php if ($canEstimate): ?><a class="button estimate-action" href="/estimate/"><?= $escape($options['estimate_label']) ?></a><?php endif; ?>
-            <a class="button" data-product-contact href="#site-contacts"><?= $escape($options['contact_label']) ?></a>
+            <a class="button" data-consultation="product_question" data-inquiry-product="<?= (int)($data['productId']??0) ?>" data-inquiry-name="<?= $escape($data['product']->title) ?>" href="#site-contacts"><?= $escape($options['contact_label']) ?></a>
         </section>
         <?php endif; ?>
     </main>

@@ -35,7 +35,7 @@ final readonly class RequestDesk
         $args=[$kind];if($status!=='')$args[]=$status;
         $q=$this->pdo->prepare('SELECT COUNT(*)'.$join.$where);$q->execute($args);$total=(int)$q->fetchColumn();
         $offset=($page-1)*25;
-        $source=$kind==='inquiry'?"'manual'":"s.status";
+        $source=$kind==='inquiry'?"CASE WHEN s.channel='test_web' THEN 'test_web' ELSE 'manual' END" :"s.status";
         $q=$this->pdo->prepare("SELECT s.id,s.customer_name,s.created_at,$source source_status,COALESCE(w.status,'new') workflow_status".$join.$where." ORDER BY s.id DESC LIMIT 25 OFFSET $offset");$q->execute($args);
         return ['rows'=>$q->fetchAll(PDO::FETCH_ASSOC),'total'=>$total];
     }
@@ -43,9 +43,14 @@ final readonly class RequestDesk
     {
         $table=$this->table($kind);
         // Public/submission tokens deliberately never enter admin rendering.
-        $extra=match($kind){'order'=>',items_json,known_total_kopecks,price_pending,status source_status','estimate'=>',snapshot_json,known_total_kopecks,price_pending,status source_status',default=>",channel,source_note,'manual' source_status"};
+        $extra=match($kind){'order'=>',items_json,known_total_kopecks,price_pending,status source_status','estimate'=>',snapshot_json,known_total_kopecks,price_pending,status source_status',default=>",channel,source_note,CASE WHEN channel='test_web' THEN 'test_web' ELSE 'manual' END source_status"};
         $q=$this->pdo->prepare("SELECT id,customer_name,phone,email,comment,created_at$extra FROM $table WHERE id=?".($lock?' FOR UPDATE':''));$q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);
         if(!$row)return null;
+        if ($kind === 'inquiry' && $row['channel'] === 'test_web') {
+            $context = $this->pdo->prepare('SELECT web_context FROM denors_inquiries WHERE id=?');
+            $context->execute([$id]);
+            $row['web'] = json_decode($context->fetchColumn(), true, flags:JSON_THROW_ON_ERROR);
+        }
         $q=$this->pdo->prepare('SELECT status,version,updated_at FROM denors_request_workflow WHERE request_kind=? AND request_id=?'.($lock?' FOR UPDATE':''));$q->execute([$kind,$id]);$state=$q->fetch(PDO::FETCH_ASSOC);
         $row['workflow_status']=$state['status']??'new';$row['version']=(int)($state['version']??0);
         if($kind==='order')$row['snapshot']=['items'=>json_decode($row['items_json'],true,flags:JSON_THROW_ON_ERROR)];
@@ -79,6 +84,19 @@ final readonly class RequestDesk
             $this->event($kind,$id,$actor,$old['workflow_status'],$status,$note);
             (new AdminRepository($this->pdo))->audit('request_updated',$actor);$this->pdo->commit();
         }catch(\Throwable $e){if($this->pdo->inTransaction())$this->pdo->rollBack();throw $e;}
+    }
+    public function webReady(): bool
+    {
+        return (bool)$this->pdo->query("SHOW COLUMNS FROM denors_inquiries LIKE 'web_context'")->fetch();
+    }
+    public function saveTestInquiry(string $key, array $customer, array $context): void
+    {
+        $insert = $this->pdo->prepare("INSERT INTO denors_inquiries
+            (submission_key,customer_name,phone,email,comment,channel,source_note,web_context,created_at)
+            VALUES (?,?,?,?,?,'test_web',?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE id=id");
+        $insert->execute([$key,$customer['name'],$customer['phone'],$customer['email'] ?: null,
+            $customer['comment'],'Тестовая форма сайта · согласие подтверждено',
+            json_encode($context, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
     }
     public function createInquiry(array $post,int $actor):int
     {

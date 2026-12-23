@@ -23,7 +23,9 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
         <div class="estimate-content__columns">
         <section class="estimate-content__section" aria-labelledby="estimate-equipment-title">
             <h2 id="estimate-equipment-title">Оборудование и услуги</h2>
-            <?php if ($data['items']===[]): ?><p>Смета пока пуста.</p><a class="button" href="/shop/">Выбрать оборудование</a>
+            <?php if ($data['items']===[]): ?><p><strong>Оборудование пока не добавлено</strong></p>
+            <p class="muted">Вы можете выбрать оборудование из каталога или отправить запрос на расчёт услуг.</p>
+            <a class="button button--secondary" href="/shop/">Добавить оборудование</a>
             <?php else: ?>
             <ul class="estimate-items" aria-label="Выбранное оборудование">
             <?php foreach ($data['items'] as $item): $id=(int)$item['source_id']; ?>
@@ -52,13 +54,13 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
             </ul>
             <a href="/shop/">Добавить оборудование</a>
             <?php endif; ?>
-            <?php if ($data['items']!==[]&&!$data['blocked']): ?>
+            <?php if (!$data['blocked']): ?>
             <fieldset class="estimate-content__section estimate-services"><legend>Дополнительные услуги</legend>
                 <?php foreach ($data['services'] as $id=>$service): ?><label class="check"><input type="checkbox" name="services[]" form="estimate-request" value="<?= $escape($id) ?>" <?= is_array($values['services']??null)&&in_array($id,$values['services'],true)?'checked':'' ?>><span><?= $escape($service['name']) ?><small>Стоимость рассчитывается индивидуально</small></span></label><?php endforeach; ?>
             </fieldset>
             <?php endif; ?>
         </section>
-        <?php if ($data['items']!==[]&&!$data['blocked']): ?>
+        <?php if (!$data['blocked']): ?>
         <form action="/estimate/" method="post" class="estimate-form" id="estimate-request" data-estimate-submit>
             <input type="hidden" name="action" value="submit"><input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="submission_key" value="<?= $escape($data['submission_key']) ?>"><input type="hidden" name="snapshot" value="<?= $escape($data['snapshot']) ?>">
             <section class="estimate-content__section" aria-labelledby="estimate-object-title">
@@ -70,7 +72,7 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
                     </select>
                     <?php if(isset($errors['object_type'])): ?><p class="field__error" id="estimate-object_type-error"><?= $escape($errors['object_type']) ?></p><?php endif; ?>
                 </div>
-                <div class="field"><label for="estimate-object_details">Параметры объекта — необязательно</label><textarea class="field__control" id="estimate-object_details" name="object_details" maxlength="2000" rows="2" placeholder="Площадь, количество помещений, особенности монтажа или другие пожелания" <?= isset($errors['object_details'])?'aria-invalid="true" aria-describedby="estimate-object_details-error"':'' ?>><?= $escape($value('object_details')) ?></textarea>
+                <div class="field"><label for="estimate-object_details"><?= $data['items'] ? 'Параметры объекта — необязательно' : 'Описание задачи или параметры объекта' ?></label><textarea class="field__control" id="estimate-object_details" name="object_details" maxlength="2000" rows="2" placeholder="Площадь, количество помещений, особенности монтажа или другие пожелания" <?= isset($errors['object_details'])?'aria-invalid="true" aria-describedby="estimate-object_details-error"':'' ?>><?= $escape($value('object_details')) ?></textarea>
                     <?php if(isset($errors['object_details'])): ?><p class="field__error" id="estimate-object_details-error"><?= $escape($errors['object_details']) ?></p><?php endif; ?>
                 </div>
             </section>
@@ -80,8 +82,8 @@ $value=static fn(string $key):string=>is_string($values[$key]??null)?$values[$ke
         </div>
     </div>
     <div class="estimate-content__footer">
-        <div><strong data-estimate-total aria-live="polite">Оборудование: <?= $data['known_total_kopecks']===null?'цена уточняется':$escape(Cart::money($data['known_total_kopecks'])) ?></strong><small>Услуги рассчитываются отдельно<?= $data['price_pending']?'. Есть товары без цены':'' ?></small></div>
-        <button class="button" type="submit" form="estimate-request" <?= $data['items']===[]||$data['blocked']?'disabled':'' ?>>Отправить на расчёт</button>
+        <div><strong data-estimate-total aria-live="polite"><?= !$data['items'] ? 'Без оборудования' : 'Оборудование: '.($data['known_total_kopecks']===null?'цена уточняется':$escape(Cart::money($data['known_total_kopecks']))) ?></strong><small>Услуги рассчитываются отдельно<?= $data['price_pending']?'. Есть товары без цены':'' ?></small></div>
+        <button class="button" type="submit" form="estimate-request" <?= $data['blocked']?'disabled':'' ?>>Отправить на расчёт</button>
     </div>
 <?php endif; ?>
 </div>

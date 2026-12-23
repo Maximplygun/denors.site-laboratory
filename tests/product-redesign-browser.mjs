@@ -6,7 +6,7 @@ const {evaluate:e,send,until,pause}=b;
 const click=s=>e("document.querySelector('"+s+"').click()");
 const check=async(expr,label)=>{if(!await e(expr))throw Error(label)};
 try{
- await send('Page.navigate',{url:'http://127.0.0.1:8142/product/kontroller-stemax-fx210/'});
+ await send('Page.navigate',{url:'http://127.0.0.1:8148/product/kontroller-stemax-fx210/'});
  await until("document.readyState==='complete' && document.querySelector('.product-order')");
  for(const width of [320,360,375,390,430,768,1024,1280,1440,1920]){
   await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
@@ -26,8 +26,8 @@ try{
  await click('.product-zoom');await until("document.querySelector('.product-viewer').open");
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await pause(300);
  await check("!document.querySelector('.product-viewer').open",'escape');
- await click('.product-consult');await until("document.querySelector('#contact-sheet').open");
- await click('.contact-sheet__close');await pause(300);
+ await click('.product-consult');await until("document.querySelector('#consultation').open");
+ await click('.consultation__close');await pause(300);
  await click('[data-quantity="1"]');await click('[data-quantity="1"]');
  await click('.product-order [formaction="/cart/"]');
  await until("document.querySelector('.shell-cart b').textContent==='3'");
@@ -38,7 +38,7 @@ try{
  await check("document.querySelector('#estimate-modal[open] [name=quantity]').value==='3' && document.querySelector('.shell-cart b').textContent==='3'",'repeat');
  console.log('PASS zoom Escape, contacts, cart, estimate, repeat; errors',b.errors);
  await send('Page.navigate',{url:'http://127.0.0.1:8141/__product-preview/'});
- await until("document.querySelectorAll('.product-thumbs button').length===2");
+ await until("document.readyState==='complete' && document.querySelectorAll('.product-thumbs:not([hidden]) button').length===2");
  await pause(250); await click('.product-thumbs button:last-child'); await pause(500); await click('.product-zoom'); await pause(200);
  await check("document.querySelector('.product-viewer img').alt.endsWith('2')",'photo2');
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'ArrowLeft',code:'ArrowLeft',windowsVirtualKeyCode:37});

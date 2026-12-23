@@ -8,7 +8,8 @@
     <section class="contact-sheet__panel">
         <div class="contact-sheet__heading"><h2 id="contact-sheet-title">Связаться с менеджером</h2><button class="contact-sheet__close" type="button" aria-label="Закрыть контакты" data-modal-close autofocus>×</button></div>
         <div class="contact-sheet__links"><?php require __DIR__.'/contact-links.php'; ?></div>
+        <?php if (!empty($data['consultation'])): ?><button class="button button--secondary" type="button" data-consultation="consultation">Написать менеджеру</button><?php endif; ?>
         <p class="muted">Обработка обращений — в рабочее время.</p>
     </section>
 </dialog>
-<script type="module" src="/assets/js/mobile-bar.js?v=topics1"></script>
+<script type="module" src="/assets/js/mobile-bar.js?v=cta1"></script>

@@ -1,0 +1,36 @@
+.consultation {
+    position:fixed; inset:var(--consult-top,0px) 0 auto; margin:0; width:100%; max-width:none;
+    height:100vh; height:var(--consult-height,100dvh); max-height:none;
+    border:0; padding:16px; overflow:clip; color:var(--color-text); background:transparent;
+}
+.consultation[open] {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center}
+.consultation::backdrop {background:rgb(15 23 42 / 42%);opacity:0;transition:opacity 200ms ease}
+.consultation.is-open::backdrop {opacity:1}
+.consultation__panel {
+    width:min(510px,100%); min-width:0; max-height:100%; overflow:auto; overscroll-behavior:contain;
+    border:1px solid var(--color-border);border-radius:20px;box-shadow:0 18px 56px #101c4326;
+    padding:20px 26px 26px;background:var(--color-surface);
+    opacity:0;transform:translateY(8px) scale(.98);transition:opacity 200ms ease,transform 200ms ease;
+}
+.consultation.is-open .consultation__panel {opacity:1;transform:none}
+.consultation header {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.consultation h2 {font-size:clamp(1.18rem,3vw,1.42rem);margin:0}
+.consultation__close {display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;flex:none;width:44px;height:44px;border:0;border-radius:12px;background:var(--color-brand-soft);color:var(--color-brand);cursor:pointer}
+.consultation p,.consultation .check {font-size:.92rem;line-height:1.45;overflow-wrap:anywhere}
+.consultation form:not([hidden]) {display:grid;gap:12px;margin-top:16px}
+.consultation .field {gap:5px;font-size:.92rem;min-width:0}
+.consultation .field__control {font-size:1rem;min-width:0;min-height:44px;padding:10px 12px;scroll-margin-block:14px}
+.consultation textarea {height:96px;resize:vertical}
+.consultation [aria-invalid=true] {border-color:var(--color-danger)}
+.consultation small:empty,.consultation__result:empty {display:none}
+.consultation__result,.consultation__context {background:var(--color-brand-soft);padding:12px;border-radius:10px;color:var(--color-brand);margin-top:12px}
+.consultation__result.is-error {color:var(--color-danger);background:var(--color-canvas)}
+.site-page:has(#consultation[open]) .mobile-bar {display:none}
+@media(max-width:40rem) {
+    .consultation[open] {align-items:end;padding:env(safe-area-inset-top) 0 0}
+    .consultation__panel {width:100%;padding:14px 18px max(20px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;
+        opacity:1;transform:translateY(100%);transition:transform 250ms cubic-bezier(.22,1,.36,1)}
+}
+@media(prefers-reduced-motion:reduce) {
+    .consultation__panel,.consultation::backdrop {transition:none}
+}

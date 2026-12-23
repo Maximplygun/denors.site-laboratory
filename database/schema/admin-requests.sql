@@ -4,7 +4,7 @@ CREATE TABLE IF NOT EXISTS denors_inquiries (
  customer_name VARCHAR(120) NOT NULL, phone VARCHAR(40) NOT NULL,
  email VARCHAR(254) NULL, comment TEXT NOT NULL,
  channel VARCHAR(32) NOT NULL, source_note VARCHAR(500) NOT NULL,
- actor_id BIGINT UNSIGNED NOT NULL, created_at DATETIME NOT NULL
+ actor_id BIGINT UNSIGNED NULL, web_context JSON NULL, created_at DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 CREATE TABLE IF NOT EXISTS denors_request_workflow (
  request_kind VARCHAR(16) CHARACTER SET ascii NOT NULL,

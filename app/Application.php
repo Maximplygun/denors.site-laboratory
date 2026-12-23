@@ -14,14 +14,14 @@ final readonly class Application
     private View $view;
     private \Denors\Admin\AdminUi $adminUi;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null, ?\Denors\Admin\AdminOverview $adminOverview=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null, ?\Denors\Admin\AdminOverview $adminOverview=null, ?\Denors\Controllers\ConsultationController $consultation=null)
     {
         $this->adminUi=new \Denors\Admin\AdminUi($adminOverview);
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
         $navigationPages=$content===null?$informationPages:array_map($content->information(...),$informationPages);
         $productOptions = ($contactSettings?->current()['values']['product_page'] ?? []) + \Denors\Admin\ContactSettings::PRODUCT_DEFAULTS;
         $navigationCategories = $products?->categories() ?? [];
-        $this->view = new View($viewDirectory, ['navigationCategories'=>$navigationCategories,
+        $this->view = new View($viewDirectory, ['consultation'=>$consultation,'navigationCategories'=>$navigationCategories,
             'headerSections'=>static function () use ($content): array {
                 $layout = ($content?->published('layout', \Denors\Content\ContentRegistry::key('layout','home')) ?? [])
                     + (require dirname(__DIR__).'/config/home-content.php')['layout'];
@@ -63,6 +63,9 @@ final readonly class Application
                     $this->router->add('POST','/admin/'.$section.'/',fn(string $uri,array $post):Response=>$catalog->handle($section,$uri,$post,true));
                 }
             }
+        }
+        if ($consultation) {
+            $this->router->add('POST','/consultation/',fn(string $uri,array $post):Response=>$consultation->submit($post));
         }
         $homeController = new HomeController($this->view,$siteUrl,$content);
         $this->router->add('GET', '/', $homeController(...));

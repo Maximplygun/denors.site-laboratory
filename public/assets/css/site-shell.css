@@ -19,7 +19,7 @@
 .site-page > main { flex: 1; }
 .site-utility,.site-footer {background:linear-gradient(180deg,#f8faff,#eef2f8)}
 .site-footer .footer-links a {color:var(--color-brand)}
-.estimate-action,.home__actions .button[href="/estimate/"] {background:var(--color-accent);color:#171829;border-color:transparent}
+.estimate-action {background:var(--color-accent);color:#171829;border-color:transparent}
 .site-footer__grid {grid-template-columns:repeat(4,minmax(0,1fr))}
 .site-footer__intro {grid-column:auto}
 :where(main,section,footer,[tabindex="-1"]) {scroll-margin-top:7rem}

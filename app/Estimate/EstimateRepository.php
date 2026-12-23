@@ -18,20 +18,28 @@ final readonly class EstimateRepository
         return $images;
     }
 
+    public static function hasTask(array $details, array $customer): bool
+    {
+        $text = ($details['object_details'] ?? '').' '.($customer['comment'] ?? '');
+        return preg_match_all('/\p{L}/u', $text) >= 5;
+    }
     public function place(array $selection,array $customer,array $details,array $services,string $key,string $signature): string
     {
         $this->pdo->beginTransaction();
         try {
             $q=$this->pdo->prepare('SELECT public_token FROM denors_estimates WHERE submission_key=?');$q->execute([$key]);$existing=$q->fetchColumn();
             if (is_string($existing)) {$this->pdo->commit();return $existing;}
-            if (!$selection || count($selection)>Cart::MAX_LINES) throw new \InvalidArgumentException('Добавьте оборудование в смету.');
+            if (count($selection)>Cart::MAX_LINES) throw new \InvalidArgumentException('Добавьте оборудование в смету.');
+            if (!$selection && !$services && !self::hasTask($details,$customer)) {
+                throw new \InvalidArgumentException('Выберите услугу или опишите задачу.');
+            }
             $items=(new ProductSelection($this->pdo))->items($selection,true);
             foreach ($items as $item) if (in_array($item['stock_status'],['missing','outofstock'],true)) throw new \InvalidArgumentException('В смете есть недоступный товар. Проверьте состав.');
             if (!hash_equals($signature,Cart::signature($items))) throw new \InvalidArgumentException('Цена или наличие изменились. Проверьте смету и повторите отправку.');
             $totals=Cart::totals($items);$token=bin2hex(random_bytes(32));
             $snapshot=['items'=>$items,'services'=>$services,'object'=>$details];
             $q=$this->pdo->prepare('INSERT INTO denors_estimates (public_token,submission_key,customer_name,phone,email,comment,snapshot_json,known_total_kopecks,price_pending,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');
-            $q->execute([$token,$key,$customer['name'],$customer['phone'],$customer['email']!==''?$customer['email']:null,$customer['comment'],json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$totals['known_total_kopecks'],(int)($totals['price_pending']||$services!==[]),'test_new']);
+            $q->execute([$token,$key,$customer['name'],$customer['phone'],$customer['email']!==''?$customer['email']:null,$customer['comment'],json_encode($snapshot,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$totals['known_total_kopecks'],(int)($totals['price_pending']||$services!==[]||!$selection),'test_new']);
             $this->pdo->commit();return $token;
         } catch (\Throwable $e) {
             if ($this->pdo->inTransaction()) $this->pdo->rollBack();

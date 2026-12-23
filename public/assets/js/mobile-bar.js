@@ -20,26 +20,6 @@ if (dialog && opener && typeof dialog.showModal === 'function') {
     const modal = createModal(dialog, opener);
     document.querySelector('[data-contact-fallback]').hidden = true;
     opener.hidden = false;
-    const title = dialog.querySelector('#contact-sheet-title');
-    const note = dialog.querySelector('.muted');
-    const email = dialog.querySelector('a[href^="mailto:"]');
-    const original = {title:title.textContent, note:note.textContent, email:email?.href};
-    const showContacts = trigger => {
-        const topic = trigger.dataset.contactTopic;
-        title.textContent = topic || original.title;
-        if (email) email.href = topic && trigger.protocol === 'mailto:' ? trigger.href : original.email;
-        note.textContent = topic
-            ? 'Свяжитесь с менеджером и укажите номер для ответа.' + (email ? ' Если выберете почту, отправьте письмо в почтовом приложении.' : '')
-            : original.note;
-        modal.open(trigger);
-    };
-    opener.addEventListener('click', () => {if (mobile.matches) showContacts(opener);});
-    document.querySelectorAll('[data-product-contact], [data-contact-topic]').forEach(link => {
-        link.setAttribute('aria-haspopup', 'dialog');
-        link.addEventListener('click', event => {
-            event.preventDefault();
-            showContacts(link);
-        });
-    });
+    opener.addEventListener('click', () => { if (mobile.matches) modal.open(opener); });
     mobile.addEventListener('change', () => {if (!mobile.matches) modal.close(true, false);});
 }

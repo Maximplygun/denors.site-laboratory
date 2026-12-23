@@ -67,6 +67,9 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$canonical,$page->title,$page->descr
             </div>
             <?php endif; ?>
             <?php if($data['publishedReviews']??[]): ?><section class="information__section stack" aria-labelledby="published-reviews-title"><h2 id="published-reviews-title">Отзывы клиентов</h2><?php $data['contentItems']=$data['publishedReviews'];$data['collectionKind']='review';require dirname(__DIR__).'/components/content-collection.php'; ?></section><?php endif; ?>
+            <?php if ($page->originalPath === '/contacts/'): ?>
+            <a class="button" href="#site-contacts" data-consultation="consultation">Получить консультацию</a>
+            <?php endif; ?>
         </article>
     <?php require dirname(__DIR__).'/components/seo-content.php'; ?>
 </main>

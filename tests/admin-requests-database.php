@@ -50,7 +50,44 @@ try{
     $role('editor');$check($app()->handle('GET','/admin/requests/')->status===403,'editor cannot read PII');
     $check($send('/admin/requests/?id='.$ids['order'],['version'=>'1','status'=>'completed','note'=>'x'])->status===403,'editor POST denied');
     try{$desk->update('order',$ids['order'],['version'=>'1','status'=>'completed','note'=>'x'],$actor);throw new RuntimeException('Editor service allowed.');}catch(UnexpectedValueException){++$checks;}
-    $role('manager');$check($app()->handle('GET','/admin/requests/')->status===200,'manager list');$check($app()->handle('GET','/admin/contact-settings/')->status===403,'manager contacts denied');
+    if ($desk->webReady()) {
+        $publicSession = new class implements \Denors\Commerce\SessionStore {
+            public array $data=[];
+            public function get(string $key,mixed $default=null):mixed{return $this->data[$key]??$default;}
+            public function set(string $key,mixed $value):void{$this->data[$key]=$value;}
+        };
+        $controller = new \Denors\Controllers\ConsultationController($publicSession,$desk,new \Denors\Commerce\ProductSelection($pdo),'http://127.0.0.1');
+        $public = new \Denors\Application($root.'/resources/views',consultation:$controller);
+        $item = $pdo->query('SELECT source_id,name,sku,original_path FROM denors_products ORDER BY source_id LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+        $webPost = $controller->form($item['original_path'].'?secret=hidden') + [
+            'attempt'=>bin2hex(random_bytes(16)),'type'=>'product_question','product_id'=>(string)$item['source_id'],
+            'name'=>'Тест '.$run, 'phone'=>'+7 (000) 000-00-01','comment'=>'<b>вопрос</b>', 'consent'=>'1',
+        ];
+        $sendWeb = static fn($fields=[])=>$public->handle('POST','/consultation/',$fields+$webPost);
+        $check($sendWeb(['csrf'=>'bad'])->status===403,'web CSRF');
+        foreach (['consent'=>'','name'=>'','phone'=>'1','email'=>'invalid','website'=>'spam','product_id'=>'0','type'=>'unknown'] as $field=>$bad) {
+            $check($sendWeb([$field=>$bad])->status===422,'invalid '.$field);
+        }
+        $webKey=hash('sha256',$webPost['submission_key'].$webPost['attempt']);
+        $check($sendWeb()->status===200 && $sendWeb()->status===200,'web save and retry');
+        $webQuery=$pdo->prepare('SELECT id FROM denors_inquiries WHERE submission_key=?');
+        $webQuery->execute([$webKey]);
+        $webIds=$webQuery->fetchAll(PDO::FETCH_COLUMN);
+        $check(count($webIds)===1,'unique request');
+        $webId=(int)$webIds[0];
+        $webUrl='/admin/requests/?type=inquiry&id='.$webId;
+        $check($app()->handle('GET',$webUrl)->status===403,'editor cannot read web inquiry');
+        $publicSession->data['consultation_times']=array_fill(0,5,time());
+        $check($sendWeb(['attempt'=>bin2hex(random_bytes(16))])->status===429,'rate limit');
+    }
+    $role('manager');
+    if (isset($webId)) {
+        $webView=$app()->handle('GET',$webUrl);
+        $check($webView->status===200 && str_contains($webView->body,'Вопрос по товару') && str_contains($webView->body,'&lt;b&gt;вопрос&lt;/b&gt;'),'manager sees escaped inquiry');
+        $web=$desk->get('inquiry',$webId);
+        $check($web['web']['product']['id']===(int)$item['source_id'] && $web['web']['product']['sku']===$item['sku'] && !str_contains($web['web']['source'],'secret='),'trusted context');
+    }
+    $check($app()->handle('GET','/admin/requests/')->status===200,'manager list');$check($app()->handle('GET','/admin/contact-settings/')->status===403,'manager contacts denied');
     $check($send('/admin/requests/?id='.$ids['order'],['version'=>'1','status'=>'waiting','note'=>'Менеджер'])->status===303,'manager processing');
     $post=['submission_key'=>bin2hex(random_bytes(32)),'customer_name'=>'Клиент обращения','phone'=>'','email'=>'','comment'=>'REQUEST-'.$run,'channel'=>'other','source_note'=>'Основание '.$run];
     $response=$send('/admin/requests/?type=inquiry&new=1',$post);$check($response->status===303,'manual inquiry');parse_str(parse_url($response->headers['Location'],PHP_URL_QUERY),$query);$inquiry=(int)$query['id'];
@@ -77,7 +114,8 @@ try{
     $check($hash()===$catalogBefore&&$sourceHash()===$before,'catalog/snapshots invariant');
     $session->clear();$check($app()->handle('GET','/admin/requests/')->status===303,'anonymous requests');$check($app()->handle('GET','/admin/contact-settings/')->status===303,'anonymous settings');
     echo "PASS: $checks local request workflow/PII/role/snapshot/settings checks. Fixtures removed; audit retained.\n";
-}finally{
+ }finally{
+    if(isset($webKey)) $pdo->prepare("DELETE FROM denors_inquiries WHERE submission_key=? AND channel='test_web'")->execute([$webKey]);
     foreach($ids+($inquiry?['inquiry'=>$inquiry]:[]) as $kind=>$id){foreach(['denors_request_events','denors_request_workflow'] as $table){$q=$pdo->prepare('DELETE FROM '.$table.' WHERE request_kind=? AND request_id=?');$q->execute([$kind,$id]);}$table=match($kind){'order'=>'denors_orders','estimate'=>'denors_estimates',default=>'denors_inquiries'};$q=$pdo->prepare('DELETE FROM '.$table.' WHERE id=?');$q->execute([$id]);}
     $pdo->exec('DELETE FROM denors_contact_settings WHERE id=1');if($backup){$q=$pdo->prepare('INSERT INTO denors_contact_settings (id,settings_json,version,actor_id,updated_at) VALUES (?,?,?,?,?)');$q->execute(array_values($backup));}
     $q=$pdo->prepare('DELETE FROM denors_contact_revisions WHERE actor_id=?');$q->execute([$actor]);$q=$pdo->prepare('DELETE FROM denors_admin_users WHERE id=?');$q->execute([$actor]);

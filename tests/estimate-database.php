@@ -22,8 +22,8 @@ try{
     $check($app->handle('GET','/estimate/')->status===200,'estimate enabled');
     $fragment=$app->handle('GET','/estimate/?view=modal');
     $json=json_decode($fragment->body,true,flags:JSON_THROW_ON_ERROR);
-    $check($fragment->status===200&&str_starts_with($fragment->headers['Content-Type'],'application/json')&&!$json['saved']&&str_contains($json['html'],'Смета пока пуста'),'empty modal JSON and truthful state');
-    $check(!str_contains($json['html'],'<!doctype')&&str_contains($json['html'],'disabled'),'fragment only, empty submit disabled');
+    $check($fragment->status===200&&str_starts_with($fragment->headers['Content-Type'],'application/json')&&!$json['saved']&&str_contains($json['html'],'Оборудование пока не добавлено'),'empty modal JSON and truthful state');
+    $check(!str_contains($json['html'],'<!doctype')&&str_contains($json['html'],'id="estimate-request"')&&!str_contains($json['html'],'disabled'),'empty estimate accepts service requests');
     $check($change(['csrf'=>'bad'])->status===403&&$flow->selection()===[],'CSRF failure is read-only');
     $change(['quantity_source'=>'product','quantity'=>'3']);
     $check($flow->selection()[(int)$id]===3,'product quantity selected explicitly');
@@ -90,6 +90,19 @@ try{
     $check((new EstimateFlow($other,$repository,$services))->receipt()===null,'receipt isolated by session');
     $check((new \Denors\Application($root.'/resources/views'))->handle('GET','/estimate/')->status===404,'disabled feature has no route');
     $check($app->handle('PUT','/estimate/')->status===405,'method contract');
+    $session->data = [];
+    $csrf = $flow->token();
+    $customer = ['csrf'=>$csrf,'action'=>'submit','presentation'=>'modal','name'=>'Тест сметы','phone'=>'+70000000001','consent'=>'1','object_type'=>'Офис'];
+    foreach ([['services'=>['installation']],['object_details'=>'Нужна сигнализация для офиса']] as $fields) {
+        $summary = $flow->summary();
+        $keys[] = $summary['submission_key'];
+        $base = $customer + array_intersect_key($summary,array_flip(['submission_key','snapshot']));
+        $check($app->handle('POST','/estimate/',$base)->status===422,'empty request blocked');
+        $response = $app->handle('POST','/estimate/',$base+$fields);
+        $check($response->status===200 && json_decode($response->body,true)['saved'],'request without equipment');
+        $saved = $flow->receipt();
+        $check($saved['snapshot']['items']===[] && $saved['price_pending'] && !$saved['known_total_kopecks'],'no fake tariff');
+    }
     $product=$app->handle('GET',$priced['original_path'])->body;
     $check(str_contains($product,'>Купить</button>')&&str_contains($product,'>Рассчитать смету</button>'),'both independent actions');
     $d=new DOMDocument();@$d->loadHTML('<?xml encoding="UTF-8">'.$product);$x=new DOMXPath($d);

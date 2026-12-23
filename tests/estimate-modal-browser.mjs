@@ -104,7 +104,7 @@ try {
     check(await evaluate(`document.querySelector('[name="quantity"][id^="estimate-"]').value === '2' && document.querySelector('#estimate-name').value==='Тест браузера'`), 'reopen reconciles server selection after failed network');
     await evaluate(`document.querySelector('.estimate-item__remove').click()`);
     await until(`!document.querySelector('[data-estimate-item]') && !document.querySelector('[data-estimate-host]').hasAttribute('aria-busy')`);
-    check(await evaluate(`document.querySelector('.estimate-content__footer button').disabled`), 'last removal disables empty submission');
+    check(await evaluate(`!!document.querySelector('#estimate-request [name=object_type]') && !document.querySelector('.estimate-content__footer button').disabled`), 'last removal keeps service requests available');
     await evaluate(`document.querySelector('#estimate-modal [data-modal-close]').click()`);
     await until(`!document.querySelector('#estimate-modal').open`);
     await evaluate(`document.querySelector('button[formaction="/estimate/"]').click()`);
