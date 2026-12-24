@@ -4,7 +4,7 @@
 <link rel="stylesheet" href="/assets/css/base.css?v=catalog-ui1">
 <link rel="stylesheet" href="/assets/css/components.css?v=cta1">
 <?php if (!empty($data['consultation'])): ?><link rel="stylesheet" href="/assets/css/consultation.css?v=cta1"><?php endif; ?>
-<link rel="stylesheet" href="/assets/css/site-shell.css?v=float1">
+<link rel="stylesheet" href="/assets/css/site-shell.css?v=services1">
 <link rel="stylesheet" href="/assets/css/mobile-navigation.css?v=ux2">
 <link rel="stylesheet" href="/assets/css/catalog-menu.css?v=ux2">
 

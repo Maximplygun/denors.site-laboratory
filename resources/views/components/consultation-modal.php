@@ -45,4 +45,4 @@
         <p class="consultation__result" role="status" tabindex="-1"></p>
     </section>
 </dialog>
-<script type="module" src="/assets/js/consultation.js?v=1"></script>
+<script type="module" src="/assets/js/consultation.js?v=services1"></script>

@@ -41,6 +41,7 @@ if (menu) {
         });
     }
     menu.closest('header').querySelector('#mobile-menu').addEventListener('close', reset);
+    document.addEventListener('servicesopen', close);
     function close() {
         clearTimeout(intent); clearTimeout(leave); clearTimeout(change);
         if (desktop.matches) menu.open = false;

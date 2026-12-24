@@ -23,6 +23,7 @@ if (form) {
         input.removeAttribute('aria-activedescendant');
         input.setAttribute('aria-expanded','false');
     }
+    document.addEventListener('servicesopen', close);
     function close() {
         reset();
         form.classList.remove('is-searching');

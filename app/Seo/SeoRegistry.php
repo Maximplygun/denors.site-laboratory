@@ -21,6 +21,9 @@ final readonly class SeoRegistry
         };
         $add('/','page','Главная','Системы безопасности в Донецке — Денорс','Денорс: системы видеонаблюдения, сигнализации и контроля доступа в Донецке. Продажа оборудования, монтаж и техническое обслуживание.');
         $add('/shop/','page','Магазин',\Denors\Seo\SeoMetadata::SHOP_TITLE,\Denors\Seo\SeoMetadata::SHOP_DESCRIPTION);
+        foreach (\Denors\Content\ServiceCatalog::pages($this->content) as $path=>$service) {
+            $add($path,'page',$service['h1'],$service['title'],$service['lead']);
+        }
         foreach(require dirname(__DIR__,2).'/config/information-pages.php' as $base){$p=$this->content?->information($base)??$base;$add($p->originalPath,'page',$p->h1,$p->title,$p->description);}
         $blog=new BlogCatalog(dirname(__DIR__,2).'/resources/content/blog.json',$this->content);
         $add('/blog/','blog','Блог','Блог — Денорс',null);

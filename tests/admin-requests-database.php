@@ -77,6 +77,15 @@ try{
         $webId=(int)$webIds[0];
         $webUrl='/admin/requests/?type=inquiry&id='.$webId;
         $check($app()->handle('GET',$webUrl)->status===403,'editor cannot read web inquiry');
+        $serviceForm=$controller->form('/uslugi/obuchenie-personala/?ref=test') + [
+            'type'=>'service_question','service'=>'obuchenie-personala','attempt'=>bin2hex(random_bytes(16)),
+        ];
+        $serviceKey=hash('sha256',$serviceForm['submission_key'].$serviceForm['attempt']);
+        $check($sendWeb(['service'=>'integratsiya-sistem']+$serviceForm)->status===422,'service must match signed source');
+        $check($sendWeb($serviceForm)->status===200,'service consultation');
+        $webQuery->execute([$serviceKey]);
+        $serviceContext=$desk->get('inquiry',(int)$webQuery->fetchColumn())['web'];
+        $check($serviceContext['service_id']==='obuchenie-personala' && $serviceContext['service']==='Обучение персонала','service name and id');
         $publicSession->data['consultation_times']=array_fill(0,5,time());
         $check($sendWeb(['attempt'=>bin2hex(random_bytes(16))])->status===429,'rate limit');
     }
@@ -115,6 +124,7 @@ try{
     $session->clear();$check($app()->handle('GET','/admin/requests/')->status===303,'anonymous requests');$check($app()->handle('GET','/admin/contact-settings/')->status===303,'anonymous settings');
     echo "PASS: $checks local request workflow/PII/role/snapshot/settings checks. Fixtures removed; audit retained.\n";
  }finally{
+    if(isset($serviceKey)) $pdo->prepare("DELETE FROM denors_inquiries WHERE submission_key=? AND channel='test_web'")->execute([$serviceKey]);
     if(isset($webKey)) $pdo->prepare("DELETE FROM denors_inquiries WHERE submission_key=? AND channel='test_web'")->execute([$webKey]);
     foreach($ids+($inquiry?['inquiry'=>$inquiry]:[]) as $kind=>$id){foreach(['denors_request_events','denors_request_workflow'] as $table){$q=$pdo->prepare('DELETE FROM '.$table.' WHERE request_kind=? AND request_id=?');$q->execute([$kind,$id]);}$table=match($kind){'order'=>'denors_orders','estimate'=>'denors_estimates',default=>'denors_inquiries'};$q=$pdo->prepare('DELETE FROM '.$table.' WHERE id=?');$q->execute([$id]);}
     $pdo->exec('DELETE FROM denors_contact_settings WHERE id=1');if($backup){$q=$pdo->prepare('INSERT INTO denors_contact_settings (id,settings_json,version,actor_id,updated_at) VALUES (?,?,?,?,?)');$q->execute(array_values($backup));}

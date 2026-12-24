@@ -1,5 +1,5 @@
 <?php
-$sections = isset($data['headerSections']) ? $data['headerSections']() : ['services'=>'/#services-title','projects'=>null];
+$sections = isset($data['headerSections']) ? $data['headerSections']() : ['services'=>'/uslugi/','projects'=>null];
 $hasCatalog = $data['catalogEnabled'] ?? false;
 ?>
 <div id="site-top" class="site-utility">
@@ -57,6 +57,7 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
 </header>
 <script type="module" src="/assets/js/mobile-navigation.js?v=float1"></script>
 <?php if ($hasCatalog): ?>
-<script type="module" src="/assets/js/catalog-menu.js?v=ux2"></script>
-<script type="module" src="/assets/js/header-search.js?v=ux2"></script>
+<script type="module" src="/assets/js/service-menu.js?v=1"></script>
+<script type="module" src="/assets/js/catalog-menu.js?v=services1"></script>
+<script type="module" src="/assets/js/header-search.js?v=services1"></script>
 <?php endif; ?>

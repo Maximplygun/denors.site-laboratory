@@ -18,6 +18,10 @@ $seo=$env->get('SEO_ENABLED','0')==='1'?new \Denors\Seo\SeoStore($pdo):null;
 $app=new \Denors\Application($root.'/resources/views',$repo,$origin,commerce:$commerce,estimates:$estimates,content:$content,contacts:$contacts,contactSettings:$contactSettings,seo:$seo);
 $paths=['/','/shop/'];foreach($repo->paths() as $p)$paths[]=$p['original_path'];
 $contentPending=[];
+foreach (\Denors\Content\ServiceCatalog::pages($content) as $path=>$service) {
+    $paths[]=$path;
+    $contentPending[]=$path; // Keep out of the launch checklist until editorial approval.
+}
 foreach(require $root.'/config/information-pages.php' as $page){
     $paths[]=$page->originalPath;
     if(($content?->information($page)??$page)->contentPending)$contentPending[]=$page->originalPath;

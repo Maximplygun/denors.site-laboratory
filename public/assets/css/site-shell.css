@@ -20,7 +20,7 @@
 .site-footer {background:linear-gradient(180deg,#f8faff,#eef2f8)}
 .site-footer .footer-links a {color:var(--color-brand)}
 .estimate-action {background:var(--color-accent);color:#171829;border-color:transparent}
-.site-footer__grid {grid-template-columns:repeat(4,minmax(0,1fr))}
+.site-footer__grid {grid-template-columns:repeat(5,minmax(0,1fr));gap:var(--space-5);overflow-wrap:anywhere}
 .site-footer__intro {grid-column:auto}
 :where(main,section,footer,[tabindex="-1"]) {scroll-margin-top:7rem}
 @media(max-width:60rem){.site-footer__grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
@@ -175,3 +175,30 @@
  .shell-cart.is-updated b {animation:shell-in 200ms ease-out}
  @keyframes shell-in {from {opacity:0;transform:translateY(-4px)}}
 }
+
+.service-nav {position:relative;flex:none}
+.service-disclosure summary {display:grid;place-items:center;position:absolute;right:0;top:0;width:44px;height:44px;color:var(--color-brand);border-radius:10px}
+.service-disclosure[open] svg {transform:rotate(180deg)}
+.service-disclosure::details-content {opacity:0;transition:opacity .18s,content-visibility .18s allow-discrete}
+.service-disclosure[open]::details-content {opacity:1}
+@media(min-width:1024px){
+ .site-header__inner>.site-header__nav #header-sections .shell-services {padding-right:44px}
+ .service-nav:has([aria-current]) .shell-services {box-shadow:inset 0 0 0 1px var(--color-brand)}
+ .service-disclosure::details-content {position:absolute;z-index:5;top:100%;left:0;padding-top:8px;width:350px;transform:translateY(-6px);transition:opacity .18s,transform .18s,content-visibility .18s allow-discrete}
+ .service-disclosure[open]::details-content {transform:none}
+ #service-links {padding:8px;border-radius:16px;background:white;box-shadow:0 10px 32px #1417351c;border:1px solid var(--color-border);max-height:65vh;overflow:auto}
+ #service-links a {display:flex;align-items:center;padding:10px 14px;min-height:44px;font-size:.95rem;border-radius:10px;color:var(--color-text);text-decoration:none}
+ #service-links a:first-child {font-weight:650}
+ #service-links a:is(:hover,:focus-visible,[aria-current]) {background:var(--color-brand-soft);color:var(--color-brand)}
+ @supports not selector(details::details-content) {
+    #service-links {position:absolute;top:100%;width:350px;z-index:5}
+ }
+}
+@media(max-width:1023px){
+ .mobile-navigation #header-sections .service-nav>.shell-services {padding-right:46px}
+ .service-disclosure summary {height:50px}
+ .service-disclosure::details-content {height:0;overflow:hidden;interpolate-size:allow-keywords;transition:height .2s,opacity .2s,content-visibility .2s allow-discrete}
+ .service-disclosure[open]::details-content {height:auto}
+ #service-links {padding-left:14px;border-left:2px solid var(--color-brand-soft)}
+}
+@media(prefers-reduced-motion:reduce){.service-disclosure::details-content {transition:none}}

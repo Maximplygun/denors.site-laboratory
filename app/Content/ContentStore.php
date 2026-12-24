@@ -30,6 +30,17 @@ final class ContentStore
         }
         usort($items,static fn($a,$b)=>($a['position']<=>$b['position'])?:strcmp($a['key'],$b['key']));return $limit===null?$items:array_slice($items,0,$limit);
     }
+    public function serviceSnapshots(): array
+    {
+        if (!$this->available()) return [];
+        $rows = $this->pdo->query("SELECT content_key,published_json FROM denors_content_records WHERE content_kind='page' AND published_json IS NOT NULL");
+        $published = [];
+        foreach ($rows as $row) {
+            $published[$row['content_key']] = json_decode($row['published_json'],true,flags:JSON_THROW_ON_ERROR);
+        }
+        return $published;
+    }
+
     public function information(InformationPage $base):InformationPage
     {
         $data=$this->published('page',ContentRegistry::key('page',$base->originalPath));

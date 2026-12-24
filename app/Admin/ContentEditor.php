@@ -28,7 +28,7 @@ final readonly class ContentEditor
         $version=$post['version']??null;if(!is_string($version)||!preg_match('/\A(?:0|[1-9][0-9]{0,8})\z/',$version))throw new ValidationException(['version'=>'Откройте форму заново.']);
         $definition=ContentRegistry::definition($kind,$key);
         if($definition===null&&!in_array($kind,ContentRegistry::CUSTOM,true))throw new ValidationException(['key'=>'Нельзя создавать неизвестные страницы или URL.']);
-        $fields=$action==='unpublish'?null:ContentValidator::fields($kind,$post,$action==='publish');
+        $fields=$action==='unpublish'?null:ContentValidator::fields($kind,$post,$action==='publish',isset($definition['base']['slug']));
         if((int)$this->pdo->query("SELECT GET_LOCK('denors_content_write',0)")->fetchColumn()!==1)throw new \DomainException('Контент сейчас сохраняется. Повторите действие.');
         try{
             $this->pdo->beginTransaction();

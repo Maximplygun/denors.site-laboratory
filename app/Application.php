@@ -23,12 +23,13 @@ final readonly class Application
         $navigationCategories = $products?->categories() ?? [];
         $metrics = $products?->categoryOverview($navigationCategories) ?? [];
         $visible = (new \Denors\Catalog\CategoryTree($navigationCategories))->visible($metrics);
-        $this->view = new View($viewDirectory, ['consultation'=>$consultation,'navigationCategories'=>$visible->categories,
+        $servicePages = \Denors\Content\ServiceCatalog::pages($content);
+        $this->view = new View($viewDirectory, ['servicePages'=>$servicePages,'consultation'=>$consultation,'navigationCategories'=>$visible->categories,
             'headerSections'=>static function () use ($content): array {
                 $layout = ($content?->published('layout', \Denors\Content\ContentRegistry::key('layout','home')) ?? [])
                     + (require dirname(__DIR__).'/config/home-content.php')['layout'];
                 return [
-                    'services'=>$layout['service'] ? '/#services-title' : ($layout['services'] && $content?->collection('service',1) ? '/#home-content-services' : null),
+                    'services'=>\Denors\Content\ServiceCatalog::ROOT,
                     'projects'=>$layout['projects'] && $content?->collection('project',1) ? '/#home-content-projects' : null,
                 ];
             },'cartCount'=>static fn()=>array_sum($commerce?->cart() ?? []),'adminUi'=>$this->adminUi,'seoStore'=>$seo,'adminSeoEnabled'=>$admin!==null&&$seoEditor!==null,'adminRequestsEnabled'=>$admin!==null&&$requestDesk!==null&&$contactSettings!==null,'mobilePanelEnabled'=>$contactSettings?->current()['values']['mobile_panel']??true,'adminContentEnabled'=>$admin!==null&&$contentEditor!==null,'adminCatalogEnabled'=>$admin!==null&&$catalogEditor!==null,'estimateTestMode'=>$estimateTestMode,'catalogEnabled'=>$products !== null,'commerceEnabled'=>$commerce!==null,'estimatesEnabled'=>$estimates!==null,'informationPages'=>$navigationPages,'contactChannels'=>$contactSettings?->channels()??$contacts??\Denors\Support\ContactChannels::defaults()]);
@@ -71,6 +72,11 @@ final readonly class Application
         }
         $homeController = new HomeController($this->view,$siteUrl,$content);
         $this->router->add('GET', '/', $homeController(...));
+        foreach ($servicePages as $path=>$service) {
+            $this->router->add('GET',$path,fn(): Response => new Response(
+                $this->view->render('pages/services',['servicePage'=>$service,'siteUrl'=>$siteUrl])
+            ));
+        }
         foreach ($informationPages as $page) {
             $this->router->add('GET', $page->originalPath, fn (): Response => new Response(
                 $this->view->render('pages/information', ['page'=>$content?->information($page)??$page, 'siteUrl'=>$siteUrl,'publishedReviews'=>$page->originalPath==='/reviews/'?($content?->collection('review')??[]):[]])

@@ -11,6 +11,9 @@ final class ContentRegistry
     {
         $root=dirname(__DIR__,2);$rows=[];
         foreach(require $root.'/config/information-pages.php' as $p)$rows[]=['kind'=>'page','key'=>self::key('page',$p->originalPath),'label'=>$p->h1,'path'=>$p->originalPath,'base'=>['title'=>$p->title,'h1'=>$p->h1,'lead'=>$p->lead??'','body_text'=>ContentBlocks::encode(ContentBlocks::fromSections($p->sections))]];
+        foreach (ServiceCatalog::pages() as $path=>$base) {
+            $rows[]=['kind'=>'page','key'=>self::key('page',$path),'label'=>$base['title'],'path'=>$path,'base'=>$base];
+        }
         $blog=new BlogCatalog($root.'/resources/content/blog.json');
         foreach($blog->posts as $p)$rows[]=['kind'=>'post','key'=>self::key('post',$p['path']),'label'=>$p['h1'],'path'=>$p['path'],'base'=>['title'=>$p['title'],'h1'=>$p['h1'],'body_text'=>ContentBlocks::encode($p['blocks'])]];
         foreach($blog->categories as $c)$rows[]=['kind'=>'blog_category','key'=>self::key('blog_category',$c['path']),'label'=>$c['name'],'path'=>$c['path'],'base'=>['title'=>$c['name'],'body_text'=>'']];

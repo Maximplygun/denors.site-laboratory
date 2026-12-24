@@ -53,7 +53,7 @@ try {
     assert(await e("document.querySelector('.contact-sheet__panel').scrollHeight>document.querySelector('.contact-sheet__panel').clientHeight"));
     await click('.contact-sheet__close');await closed();
     await size(390);
-    await click('[data-mobile-services]');await until("location.hash==='#services-title' && !!document.querySelector('#services-title')");
+    await click('[data-mobile-services]');await until("location.pathname==='/uslugi/' && !!document.querySelector('.service-grid')");
     await until(active+"==='Услуги'");
     await click('[data-mobile-home]');await until(active+"==='Главная'");
     await click('[data-mobile-shop]');await until(active+"==='Каталог'");

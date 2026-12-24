@@ -9,6 +9,10 @@
         <?php foreach (array_slice(array_filter($data['navigationCategories'] ?? [], static fn($c)=>!$c['parent_key'] && $c['original_path'] && $c['name']!=='Без категории'),0,4) as $category): ?><a href="<?= $escape($category['original_path']) ?>"><?= $escape($category['name']) ?></a><?php endforeach; ?>
         <?php if ($data['catalogEnabled'] ?? false): ?><a href="/shop/">Весь каталог</a><?php endif; ?>
         <?php if ($data['estimatesEnabled'] ?? false): ?><a href="/estimate/">Рассчитать смету</a><?php endif; ?></nav></section>
+        <section class="stack">
+            <h2 class="site-footer__title">Услуги монтажа и сервиса</h2>
+            <nav class="footer-links" aria-label="Услуги"><?php $compactLabels=true; require __DIR__.'/service-links.php'; ?></nav>
+        </section>
         <section class="stack"><h2 class="site-footer__title">Информация</h2><nav class="footer-links" aria-label="Информация"><?php require __DIR__.'/information-links.php'; ?></nav></section>
         <section class="site-footer__contacts stack" id="site-contacts" aria-labelledby="site-contacts-title" tabindex="-1">
             <h2 class="site-footer__title" id="site-contacts-title">Связаться с нами</h2>

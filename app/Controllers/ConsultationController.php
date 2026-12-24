@@ -14,7 +14,7 @@ final readonly class ConsultationController
     ];
 
     public function __construct(private SessionStore $session, private RequestDesk $desk,
-        private ProductSelection $products, private string $origin) {}
+        private ProductSelection $products, private string $origin, private ?\Denors\Content\ContentStore $content=null) {}
 
     public function form(string $uri): array
     {
@@ -72,6 +72,12 @@ final readonly class ConsultationController
             if ($type === 'service_question') {
                 $services = require dirname(__DIR__,2).'/config/estimate-services.php';
                 $service = $post['service'] ?? '';
+                $page = \Denors\Content\ServiceCatalog::pages($this->content)[substr($source,strlen($this->origin))] ?? null;
+                if ($page && $page['slug'] !== '') {
+                    if ($service !== $page['slug']) throw new \InvalidArgumentException();
+                    $services = [$service=>['name'=>$page['title']]];
+                    $context['service_id'] = $service;
+                }
                 if (!is_string($service) || !isset($services[$service])) throw new \InvalidArgumentException();
                 $context['service'] = $services[$service]['name'];
             }

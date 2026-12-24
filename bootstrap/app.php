@@ -39,6 +39,6 @@ $contactSettings=$requestDesk!==null?new \Denors\Admin\ContactSettings($database
 $seo=$database!==null&&$environment->get('SEO_ENABLED','0')==='1'?new \Denors\Seo\SeoStore($database):null;
 $seoEditor=$admin!==null&&$pdo!==null&&$seo!==null&&$environment->get('ADMIN_SEO_ENABLED','0')==='1'?new \Denors\Admin\SeoEditor($database,new \Denors\Seo\SeoRegistry($database,$content),$seo):null;
 $consultation = $requestDesk && $pdo && in_array($settings['environment'],['local','staging'],true) && $requestDesk->webReady()
-    ? new \Denors\Controllers\ConsultationController($session,$requestDesk,new \Denors\Commerce\ProductSelection($pdo),rtrim($settings['url'],'/'))
+    ? new \Denors\Controllers\ConsultationController($session,$requestDesk,new \Denors\Commerce\ProductSelection($pdo),rtrim($settings['url'],'/'),$content)
     : null;
 return new Application($root . '/resources/views', $products, $settings['url'],$commerce,$estimates,$contacts,estimateTestMode:in_array($settings['environment'],['local','staging'],true),admin:$admin,catalogEditor:$catalogEditor,content:$content,contentEditor:$contentEditor,requestDesk:$requestDesk,contactSettings:$contactSettings,seo:$seo,seoEditor:$seoEditor,consultation:$consultation,adminOverview:$admin!==null?new \Denors\Admin\AdminOverview($database):null);

@@ -52,6 +52,21 @@ try{
     $check($app()->handle('GET','/about_us/')->status===200&&!str_contains($app()->handle('GET','/about_us/')->body,'Опубликованный текст '.$run),'restore never deletes approved route');
     $check($store->information($basePage)->contentPending,'restoring source returns its pending state');
     $check($send('page',str_repeat('e',64),['action'=>'save_draft','version'=>'0'])->status===404,'unknown page key not created');
+    $path='/uslugi/obuchenie-personala/';
+    $key=ContentRegistry::key('page',$path);
+    $touch('page',$key);
+    $form=['action'=>'publish','version'=>$version('page',$key),'title'=>'Training','h1'=>'Training '.$run,
+        'lead'=>'Lead','body_text'=>'','image'=>'/assets/test.webp','position'=>'1'];
+    $check($send('page',$key,$form)->status===303,'service page can publish without invented body');
+    $html=$app()->handle('GET',$path)->body;
+    $check(str_contains($html,'Training '.$run)&&str_contains($html,'/assets/test.webp'),'published service fields');
+    $check(!str_contains($app()->handle('GET','/')->body,'href="'.$path.'"'),'hidden from header and footer');
+    $form['version']=$version('page',$key);
+    $form['show_menu']='1';
+    $check($send('page',$key,$form)->status===303,'show service');
+    $html=$app()->handle('GET','/uslugi/')->body;
+    $check(substr_count($html,'href="'.$path.'"')===3 && strpos($html,$path)<strpos($html,'/uslugi/proektirovanie-sistem/'),'shared service ordering');
+    $check($send('page',$key,['action'=>'unpublish','version'=>$version('page',$key)])->status===303,'restore service');
     $blog=['action'=>'publish','version'=>$version('post',$postKey),'title'=>'Статья '.$run,'h1'=>'Статья '.$run,'body_text'=>"## Заголовок\n\nТекст статьи\n\n3. Третий\n4. Четвёртый",'path'=>'/invented/'];$check($send('post',$postKey,$blog)->status===303,'existing article publication');
     $effective=(new BlogCatalog($root.'/resources/content/blog.json',$store))->posts[$postSource['path']];$check($effective['path']===$postSource['path']&&$effective['image']===$postSource['image']&&$effective['published_at']===$postSource['published_at'],'blog path image and original date immutable');
     $check($effective['blocks'][2]['start']===3,'published article numbering retained');

@@ -1,0 +1,9 @@
+.services {overflow-wrap:anywhere}
+.services img {width:100%;aspect-ratio:16/9;object-fit:contain;border-radius:var(--radius-md)}
+.service-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:var(--space-4);margin-block:var(--space-5)}
+.service-card {display:flex;flex-direction:column;gap:14px;padding:clamp(20px,2vw,32px);border:1px solid var(--color-border);border-radius:16px;background:var(--color-surface);text-decoration:none;color:var(--color-brand)}
+.service-card strong {font-size:1.25rem;line-height:1.25;color:var(--color-text)}
+.service-card span:last-child {margin-top:auto;padding-top:8px;font-weight:600}
+.service-card:is(:hover,:focus-visible) {border-color:var(--color-brand);box-shadow:0 6px 20px #1924500d}
+.service-actions {display:flex;flex-wrap:wrap;gap:12px;margin-block:var(--space-7)}
+@media(max-width:40rem){.service-actions a {width:100%}}

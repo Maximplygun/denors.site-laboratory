@@ -10,7 +10,7 @@ $check(ContentBlocks::parse(ContentBlocks::encode($blocks))===$blocks,'block rou
 $source=new BlogCatalog($root.'/resources/content/blog.json');$post=array_values($source->posts)[0];
 $check(ContentBlocks::parse(ContentBlocks::encode($post['blocks']))===$post['blocks'],'all imported article blocks and numbering roundtrip exactly');
 $defs=ContentRegistry::definitions();$check(count(array_unique(array_column($defs,'key')))===count($defs),'distinct known content keys');
-$check(count(array_filter($defs,static fn($d)=>$d['kind']==='page'))===4,'only owner-approved information pages');
+$check(count(array_filter($defs,static fn($d)=>$d['kind']==='page'))===10,'four information pages and six service pages');
 $check(ContentRegistry::definition('page',str_repeat('f',64))===null,'unknown page not approved');
 $check(ContentValidator::fields('page',['title'=>'','h1'=>'','body_text'=>''],false)['body_text']==='','empty draft supported');
 foreach([

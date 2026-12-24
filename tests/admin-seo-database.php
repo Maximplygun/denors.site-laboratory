@@ -17,7 +17,7 @@ $hash=static function()use($pdo,$root){$all=[];foreach(['denors_products','denor
 $paths=['/','/shop/','/about_us/','/blog/'];foreach(['product','category','blog'] as $kind)foreach($entries as $entry)if($entry['kind']===$kind&&($kind!=='blog'||!in_array($entry['path'],$paths,true))){$paths[]=$entry['path'];break;}
 $blog=new \Denors\Content\BlogCatalog($root.'/resources/content/blog.json');$paths[]=array_key_first($blog->posts);$paths=array_unique($paths);
 try{
-    $check(count($entries)===515,'all existing page registry');
+    $check(count($entries)===521,'all existing page registry');
     $check($app()->handle('GET','/admin/seo/')->status===200,'SEO listing');
     $check($app()->handle('GET','/admin/seo/?type=product&q=GELEOS&issues=1')->status===200,'filter issues and query');
     $check($app()->handle('GET','/admin/seo/?page=2')->status===200,'list pagination');
