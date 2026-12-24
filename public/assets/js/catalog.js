@@ -11,12 +11,13 @@ if(panel&&dialog&&trigger&&typeof dialog.showModal==='function'){
 }
 
 
-const art = document.querySelector('.catalog-art');
-if (art && 'IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const observer = new IntersectionObserver(([entry]) => {
-        if (!entry.isIntersecting) return;
-        art.classList.add('is-visible');
-        observer.disconnect();
+if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const observer = new IntersectionObserver(entries => {
+        for (const {target, isIntersecting} of entries) {
+            if (!isIntersecting) continue;
+            target.classList.add('is-visible');
+            observer.unobserve(target);
+        }
     });
-    observer.observe(art);
+    document.querySelectorAll('.catalog-art, .catalog-building').forEach(art => observer.observe(art));
 }

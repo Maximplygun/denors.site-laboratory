@@ -25,7 +25,7 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTi
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
     <?php if(!empty($data['catalogLanding'])): require dirname(__DIR__).'/components/catalog-head.php'; elseif($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/search.css?v=shop2">
+    <link rel="stylesheet" href="/assets/css/search.css?v=shop3">
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
@@ -63,9 +63,11 @@ $breadcrumbs=[['name'=>'Главная','path'=>'/'],['name'=>'Каталог о
 <?php if($isLanding||!$categoryCards)require dirname(__DIR__).'/components/catalog-cta.php'; ?>
 <?php require dirname(__DIR__).'/components/catalog-services.php'; ?>
 <?php if(!empty($data['categoryDescription'])&&$result['page']===1&&$query->text===''&&$query->minimum===null&&$query->maximum===null): ?><section class="search__description" aria-labelledby="category-description-title"><h2 id="category-description-title">О категории</h2><p class="search__category-description"><?= $escape($data['categoryDescription']) ?></p></section><?php endif; ?>
+<?php if($isLanding): ?><div class="catalog-guide-layout"><?php endif; ?>
 <?php if($isLanding && empty($seo['body_text'])) require dirname(__DIR__).'/components/catalog-guide.php'; else require dirname(__DIR__).'/components/seo-content.php'; ?>
+<?php if($isLanding): require dirname(__DIR__).'/components/catalog-building.svg'; ?></div><?php endif; ?>
 <?php if(!$isLanding && isset($data['siteUrl'])): $crumbItems=[];foreach($breadcrumbs as $i=>$c)$crumbItems[]=['@type'=>'ListItem','position'=>$i+1,'name'=>$c['name'],'item'=>$data['siteUrl']->absolute($c['path'])]; ?><script type="application/ld+json"><?= json_encode(['@context'=>'https://schema.org','@type'=>'BreadcrumbList','itemListElement'=>$crumbItems],JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_HEX_TAG|JSON_HEX_AMP|JSON_HEX_APOS|JSON_HEX_QUOT|JSON_THROW_ON_ERROR) ?></script><?php endif; ?>
 </main>
 <?php require dirname(__DIR__).'/components/site-footer.php'; ?>
-<script type="module" src="/assets/js/catalog.js?v=shop2"></script>
+<script type="module" src="/assets/js/catalog.js?v=shop3"></script>
 </body></html>
