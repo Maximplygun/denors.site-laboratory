@@ -8,5 +8,5 @@
 <link rel="stylesheet" href="/assets/css/mobile-navigation.css?v=ux2">
 <link rel="stylesheet" href="/assets/css/catalog-menu.css?v=ux2">
 
-<link rel="stylesheet" href="/assets/css/mobile-bar.css?v=day27">
+<link rel="stylesheet" href="/assets/css/mobile-bar.css?v=sheet1">
 <?php if ($data['estimatesEnabled']??false): ?><link rel="stylesheet" href="/assets/css/estimate-modal.css?v=estimate-responsive2"><?php endif; ?>

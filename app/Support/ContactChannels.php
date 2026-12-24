@@ -30,11 +30,25 @@ final readonly class ContactChannels
         foreach(['TELEGRAM'=>'Telegram','MAX'=>'MAX','VK'=>'ВКонтакте'] as $key=>$label){
             $url=$environment->get('CONTACT_'.$key.'_URL');
             if($url==='')continue;
-            if(!self::https($url))throw new \InvalidArgumentException('Messenger contact requires a valid HTTPS URL.');
+            if (!self::validMessenger($label, $url)) continue;
             $channels[]=['label'=>$label,'href'=>$url];
         }
         return new self($channels);
     }
+    public static function validMessenger(string $label, string $url): bool
+    {
+        if (!self::https($url) || str_contains($url, '\\')) return false;
+        $parts = parse_url($url);
+        $host = strtolower($parts['host']);
+        if ($label === 'ВКонтакте') return true;
+        if (($parts['port'] ?? 443) !== 443 || trim($parts['path'] ?? '', '/') === '') return false;
+        return match ($label) {
+            'Telegram' => $host === 't.me',
+            'MAX' => $host === 'max.ru',
+            default => false,
+        };
+    }
+
     private static function https(string $url):bool
     {
         $parts=parse_url($url);

@@ -23,4 +23,17 @@ foreach(['javascript:alert(1)','http://example.test/','//example.test/','https:/
 $services=require dirname(__DIR__).'/config/estimate-services.php';
 $check(count($services)===2,'only confirmed installation and maintenance');
 foreach($services as $service)$check($service['price_kopecks']===null,'unknown service prices are NULL');
+$check($x->query('//nav[@class="mobile-bar"]/a')->length===4,'four mobile actions');
+foreach (['Telegram'=>['https://t.me/','https://t.me.invalid/test','https://max.ru/test'],
+          'MAX'=>['https://max.ru/','https://user@max.ru/test','https://t.me/test']] as $name=>$invalid) {
+    foreach ($invalid as $url) $check(!ContactChannels::validMessenger($name,$url),'invalid messenger host or path');
+}
+$telegram=['label'=>'Telegram','href'=>'https://t.me/fixture'];
+$max=['label'=>'MAX','href'=>'https://max.ru/fixture'];
+foreach ([[],[$telegram],[$max],[$telegram,$max]] as $links) {
+    $panel=$view->render('components/mobile-bar',['contactChannels'=>new ContactChannels([...ContactChannels::defaults()->channels,...$links])]);
+    $check(str_contains($panel,'Мессенджеры')===(bool)$links,'optional messenger heading');
+    $check(substr_count($panel,'target="_blank"')===count($links),'exact enabled channels');
+    foreach ($links as $channel) $check(str_contains($panel,'href="'.$channel['href'].'"'),'messenger URL preserved');
+}
 echo "PASS: $checks Day 15 form/contact/service checks.\n";

@@ -42,7 +42,10 @@ final readonly class ContactSettings
             if($value!==''){
                 if(str_starts_with($key,'phone')&&!preg_match('/\A\+[0-9]{10,15}\z/',$value))throw new ValidationException([$key=>'Формат: + и от 10 до 15 цифр.']);
                 if($key==='email'&&(strlen($value)>254||!filter_var($value,FILTER_VALIDATE_EMAIL)))throw new ValidationException([$key=>'Проверьте почту.']);
-                if(in_array($key,['telegram','max','vk'],true))try{new ContactChannels([['label'=>$label,'href'=>$value]]);if(!str_starts_with($value,'https://'))throw new \InvalidArgumentException();}catch(\InvalidArgumentException){throw new ValidationException([$key=>'Нужен полный HTTPS-адрес действующего канала.']);}
+                if (in_array($key, ['telegram','max','vk'], true) && !ContactChannels::validMessenger($label, $value)) {
+                    $hint = ['telegram'=>' на t.me', 'max'=>' на max.ru', 'vk'=>''];
+                    throw new ValidationException([$key=>'Укажите HTTPS-ссылку на профиль'.$hint[$key].'.']);
+                }
             }
             $values[$key]=$value;
         }
@@ -54,6 +57,7 @@ final readonly class ContactSettings
     {
         $state=$this->current();if($state['version']===0)return $this->defaults;
         $channels=[];foreach(self::LABELS as $key=>$label){$value=$state['values'][$key];if($value==='')continue;
+            if (in_array($key, ['telegram','max','vk'], true) && !ContactChannels::validMessenger($label, $value)) continue;
             $channels[]=['label'=>str_starts_with($key,'phone')||$key==='email'?$value:$label,'href'=>str_starts_with($key,'phone')?'tel:'.$value:($key==='email'?'mailto:'.$value:$value)];
         }
         return new ContactChannels($channels);
