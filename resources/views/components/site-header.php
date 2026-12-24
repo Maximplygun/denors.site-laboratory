@@ -30,7 +30,7 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
                 <?php endif; ?>
             <?php endforeach; ?>
         </div>
-        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="Корзина, товаров <?= (int)$cartCount ?>" href="/cart/"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><b><?= (int)$cartCount ?></b></a><?php endif; ?>
+        <?php if ($data['commerceEnabled'] ?? false): $cartCount=($data['cartCount'] ?? static fn()=>0)(); ?><a class="shell-cart" aria-label="<?= $cartCount ? 'Корзина, товаров '.(int)$cartCount : 'Корзина пуста' ?>" href="/cart/"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M2 3h3l3 13h11l3-10H6"/><circle cx="10" cy="20" r="1.25"/><circle cx="18" cy="20" r="1.25"/></svg><b><?= (int)$cartCount ?></b></a><?php endif; ?>
         <button class="mobile-navigation__toggle" type="button" aria-label="Открыть меню" aria-expanded="false" aria-controls="mobile-menu" hidden>
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
@@ -55,7 +55,7 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
         </dialog>
     </div>
 </header>
-<script type="module" src="/assets/js/mobile-navigation.js?v=ux2"></script>
+<script type="module" src="/assets/js/mobile-navigation.js?v=float1"></script>
 <?php if ($hasCatalog): ?>
 <script type="module" src="/assets/js/catalog-menu.js?v=ux2"></script>
 <script type="module" src="/assets/js/header-search.js?v=ux2"></script>

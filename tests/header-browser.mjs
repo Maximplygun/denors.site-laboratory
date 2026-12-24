@@ -23,11 +23,21 @@ async function hover(selector) {
 try {
     await send('Page.navigate',{url:'http://127.0.0.1:8146/'});
     await until("document.querySelector('.shell-search [role=combobox]')");
-    for (const width of [320,360,375,390,430,768,1024,1280,1440,1920]) {
+    for (const width of [320,360,375,390,430,768,820,1024,1280,1366,1440,1920]) {
         await size(width);
         await pause(240);
         assert(await e("document.documentElement.scrollWidth<=innerWidth && document.querySelector('.site-header__inner').offsetHeight<=80"),'header '+width);
         assert(await e("document.querySelector('.shell-cart b').textContent==='0'"));
+        assert(await e("document.querySelector('.shell-cart').ariaLabel==='Корзина пуста' && !document.querySelector('.shell-cart b').offsetWidth"));
+        const mainTop = await e("document.querySelector('main').getBoundingClientRect().top + scrollY");
+        await e("window.scrollTo({top:260,behavior:'instant'})");
+        await pause(400);
+        const visibleHeight = await e("(()=>{const h=document.querySelector('.site-header');return h.getBoundingClientRect().bottom-parseFloat(getComputedStyle(h,'::before').bottom)})()");
+        assert.equal(visibleHeight,width<1024 ? 64 : 72);
+        assert.equal(await e("document.querySelector('main').getBoundingClientRect().top + scrollY"),mainTop);
+        await e("window.scrollTo({top:0,behavior:'instant'})");
+        await pause(350);
+        assert(await e("!document.querySelector('.site-header.is-stuck') || innerWidth<1024"));
         if (width<1024) {
             await click('.mobile-navigation__toggle');
             await pause(320);
@@ -166,6 +176,7 @@ try {
     await until("document.readyState==='complete'");
     await click('.product-order [formaction="/cart/"]');
     await until("document.querySelector('.shell-cart b').textContent==='1'");
+    assert(await e("document.querySelector('.shell-cart b').offsetWidth>=21"));
     await size(390);
     await pause(320);
     await click('.mobile-navigation__toggle');

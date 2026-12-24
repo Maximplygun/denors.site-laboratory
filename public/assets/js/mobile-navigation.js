@@ -1,4 +1,18 @@
 import { createModal } from './modal-dialog.js';
+const header = document.querySelector('.site-header');
+const utility = document.querySelector('.site-utility');
+if (header && utility) {
+    for (const link of utility.querySelectorAll('nav a')) {
+        if (link.pathname === location.pathname) link.setAttribute('aria-current','page');
+    }
+    if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver(([entry]) => {
+            header.classList.toggle('is-stuck', !entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+        });
+        observer.observe(utility);
+    }
+}
+
 const dialog = document.querySelector('#mobile-menu');
 const opener = document.querySelector('[aria-controls="mobile-menu"]');
 const nav = document.querySelector('.site-header__nav');
