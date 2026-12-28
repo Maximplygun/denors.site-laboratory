@@ -9,6 +9,22 @@ $hasCatalog = $data['catalogEnabled'] ?? false;
     </div>
 </div>
 <header class="site-header">
+    <svg class="brand-filter" width="0" height="0" aria-hidden="true" focusable="false">
+        <defs>
+            <!-- Tint only the dark lettering. Keep the light ring and orange centre. -->
+            <filter id="denors-ink" color-interpolation-filters="sRGB">
+                <feColorMatrix type="matrix" values="0 0 0 0 0.192
+                                                    0 0 0 0 0.180
+                                                    0 0 0 0 0.506
+                                                   -3 0 0 0 1.35" result="ink"/>
+                <feComposite in="ink" in2="SourceGraphic" operator="atop" result="lettering"/>
+                <feMerge>
+                    <feMergeNode in="lettering"/>
+                    <feMergeNode in="lettering"/>
+                </feMerge>
+            </filter>
+        </defs>
+    </svg>
     <div class="container site-header__inner">
         <?php require __DIR__ . '/site-brand.php'; ?>
         <p class="visually-hidden">Продажа, монтаж и техническое обслуживание систем безопасности объектов!</p>

@@ -29,7 +29,7 @@ try {
         assert(await e("document.documentElement.scrollWidth<=innerWidth && document.querySelector('.site-header__inner').offsetHeight<=80"),'header '+width);
         assert(await e("document.querySelector('.shell-cart b').textContent==='0'"));
         assert(await e("document.querySelector('.shell-cart').ariaLabel==='Корзина пуста' && !document.querySelector('.shell-cart b').offsetWidth"));
-        assert(await e("['.site-header','.site-footer'].every(s=>{const img=document.querySelector(s+' .site-brand__logo');return img?.currentSrc.endsWith('/assets/images/denors-logo.png') && img.naturalWidth===2172 && img.naturalHeight===724 && getComputedStyle(img).filter==='none' && img.closest('a').pathname==='/' && Math.abs(img.width-3*img.height)<=2})"),'brand images '+width);
+        assert(await e("['.site-header','.site-footer'].every(s=>{const img=document.querySelector(s+' .site-brand__logo');return img?.currentSrc.endsWith('/assets/images/denors-logo.png') && img.naturalWidth===2172 && img.naturalHeight===724 && getComputedStyle(img).filter.includes('#denors-ink') && !!document.getElementById('denors-ink') && img.closest('a').pathname==='/' && Math.abs(img.width-3*img.height)<=2})"),'brand images '+width);
         const mainTop = await e("document.querySelector('main').getBoundingClientRect().top + scrollY");
         await e("window.scrollTo({top:260,behavior:'instant'})");
         await pause(400);
