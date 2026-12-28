@@ -114,6 +114,13 @@ trait ProductEditing
         $editor['published']=($post['publish']??'')==='1';
         $position=$this->text($post,'position',5);
         if ($position!==''&&!ctype_digit($position)) throw new ValidationException(['position'=>'Укажите число от 0 до 99999.']);
+        if (!empty($editor['copy_review']) && $editor['published']) {
+            if (($post['reviewed']??'')!=='1') throw new ValidationException(['reviewed'=>'Проверьте название, артикул и SEO копии перед публикацией.']);
+            unset($editor['copy_review']);
+        }
+        if ($fields['sku']!=='' && $fields['sku']!==$previous['sku']) {
+            foreach ($this->products() as $other) if ((int)$other['source_id']!==$id && mb_strtolower($fields['sku'])===mb_strtolower($other['sku'])) throw new ValidationException(['sku'=>'Артикул уже используется.']);
+        }
         $editor['position']=(int)$position;
         $editor['primary']=$this->text($post,'primary',64);
         if ($editor['primary']!=='' && !in_array($editor['primary'],$fields['categories'],true)) throw new ValidationException(['primary'=>'Отметьте основную категорию в списке.']);

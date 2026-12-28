@@ -7,7 +7,7 @@ use Denors\Commerce\ValidationException;
 
 final readonly class CatalogEditor
 {
-    use ProductEditing;
+    use ProductEditing, ProductList;
     public function __construct(private PDO $pdo){}
     public function products():array
     {
@@ -87,6 +87,8 @@ final readonly class CatalogEditor
             if ($version!==(int)((new CatalogChanges($this->pdo))->record('product',(string)$id,true)['version']??0)) {
                 throw new \DomainException('Запись уже изменена. Откройте её заново и сравните данные.');
             }
+            $previous=$id?(new CatalogChanges($this->pdo))->apply('product',(string)$id,[]):[];
+            if (!empty($previous['editor']['archived'])) throw new \DomainException('Сначала восстановите товар из архива.');
             $extra=$this->productExtras($id,$post,$fields,$actor);
             if ($extra) $fields['editor']=$extra;
             $q=$this->pdo->prepare('SELECT * FROM denors_products WHERE source_id=? FOR UPDATE');$q->execute([$id]);$base=$q->fetch(PDO::FETCH_ASSOC);if(!$base)throw new ValidationException(['id'=>'Товар не найден.']);
@@ -96,6 +98,7 @@ final readonly class CatalogEditor
             $known=array_column($this->categories(),'key');foreach($fields['categories'] as $key)if(!in_array($key,$known,true))throw new ValidationException(['categories'=>'Категория не найдена.']);
             if($fields['manufacturer_id']!==null&&!in_array($fields['manufacturer_id'],array_map('intval',array_column($this->manufacturers(),'id')),true))throw new ValidationException(['manufacturer_id'=>'Производитель не найден.']);
             $base+=['editor'=>[]];$manual=[];foreach($fields as $key=>$value){$original=is_string($base[$key])?trim(str_replace(["\r\n","\r"],"\n",$base[$key])):$base[$key];if($value!==$original)$manual[$key]=$value;}
+            if (array_key_exists('price_kopecks',$previous) && $previous['price_kopecks']===$fields['price_kopecks']) $manual['price_kopecks']=$fields['price_kopecks'];
             $this->save('product',(string)$id,$manual,$version,$actor);
         });
         return $id;

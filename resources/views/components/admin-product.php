@@ -15,7 +15,8 @@ $html=\Denors\Catalog\ProductHtml::clean($html);
 </select></label>
 <label>Акционная цена, ₽<input name="sale_price" inputmode="decimal" value="<?= $escape($get('sale_price',!empty($editor['sale'])?$editor['sale']/100:'')) ?>"></label>
 <label>Порядок<input name="position" min="0" max="99999" type="number" value="<?= (int)$get('position',0) ?>"></label>
-<label><input type="checkbox" name="publish" value="1" <?= $published?'checked':'' ?>> Опубликовать товар</label>
+<?php if (!empty($editor['copy_review'])): ?><label><input type="checkbox" name="reviewed" value="1"> Проверены название, артикул, SEO и изображения копии</label><?php endif; ?>
+<label><input type="checkbox" name="publish"  value="1" <?= $published?'checked':'' ?>> Опубликовать товар</label>
 <?php if($data['newProduct']): ?>
 <label>Slug до первого сохранения<input name="slug" value="<?= $escape($get('slug')) ?>"></label>
 <?php else: ?>

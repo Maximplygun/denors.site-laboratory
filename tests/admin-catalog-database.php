@@ -25,6 +25,7 @@ try{
     $check($app->handle('GET','/admin/categories/')->status===200,'category list');
     $check($app->handle('GET','/admin/manufacturers/')->status===200,'manufacturer list');
     $check($send($post+['csrf'=>'invalid'])->status===403,'catalog CSRF before mutation');
+    $check($send(['operation'=>'price','csrf'=>'invalid','price'=>'10','version'=>'0'])->status===403,'inline CSRF');
     $invalid=$send(array_replace($post,['price'=>'-1']));$check($invalid->status===422,'negative price rejected');
     $check(str_contains($invalid->body,'aria-describedby="catalog-error-price"')&&str_contains($invalid->body,'value="-1"'),'invalid field associated and input retained');
     $check($send(array_replace($post,['price'=>'1.001']))->status===422,'sub-kopeck price rejected');
@@ -121,6 +122,23 @@ try{
     $editor->saveProduct($second,['confirm_redirect'=>'1']+$rename,$actor);
     $redirect=(new \Denors\Application($root.'/resources/views',$products))->handle('GET','/product/kamera-'.$run.'-2/');
     $check($redirect->status===301 && $redirect->headers['Location']==='/product/changed-'.$run.'/','approved native URL redirect');
+    $match=$editor->listing($run,[$key],1);
+    $check(in_array($first,array_column($match['products'],'source_id')),'search and membership filter');
+    $newIds[]=$copy=$editor->rowAction($first,'copy',['version'=>'1'],$actor)['id'];
+    $created=$editor->product($copy);
+    $check($created['sku']==='' && !$created['editor']['published'] && $created['original_path']!==$path && empty($created['editor']['manual_title']),'draft copy with own identity');
+    $check($created['editor']['attributes']===$editor->product($first)['editor']['attributes'],'copy attributes');
+    $quick=['operation'=>'price','version'=>'1','price'=>'7 000,55'];
+
+    $check($app->handle('POST','/admin/products/?id='.$copy,$quick+['csrf'=>$auth->token()])->status===303,'expired session');
+    $check($editor->rowAction($copy,'price',$quick,$actor)['price']===700055,'inline decimal');
+    $check($editor->product($copy)['editor']===$created['editor'],'price preserves editor');
+    try { $editor->rowAction($copy,'price',$quick,$actor);throw new RuntimeException('Stale edit accepted'); }
+    catch (\DomainException) { $check(true,'stale price rejected'); }
+    $editor->rowAction($copy,'archive',['confirmed'=>'1','version'=>'2'],$actor);
+    $check($editor->listing($run,[],1,true)['total']===1,'archive visible');
+    $editor->rowAction($copy,'restore',['version'=>'3'],$actor);
+    $check(!$editor->product($copy)['editor']['published'] && !$editor->listing($run,[],1,true)['total'],'restore draft');
     $newForm['version']='1';
     $newForm['name']='Другой товар';
     $newForm['publish']='0';

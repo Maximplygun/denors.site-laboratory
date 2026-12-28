@@ -13,6 +13,12 @@ final readonly class AdminCatalogController
     {
         return new Response($this->view->render('pages/admin-catalog',$data+['user'=>$user,'canWrite'=>$this->auth->allowed($user,'catalog.write'),'csrf'=>$this->auth->token()]),$status,AdminController::HEADERS);
     }
+    private function json(array $data,int $status=200):Response
+    {
+        return new Response(json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE),$status,
+            ['Content-Type'=>'application/json; charset=utf-8']+AdminController::HEADERS);
+    }
+
     public function handle(string $section,string $uri,array $post=[],bool $write=false):Response
     {
         $user=$this->auth->user();if(!$user)return new Response('',303,['Location'=>'/admin/login/']);
@@ -22,6 +28,19 @@ final readonly class AdminCatalogController
         if($id!==null&&(!is_string($id)||($section==='categories'?!preg_match('/\A[a-f0-9]{64}\z/',$id):!preg_match('/\A[1-9][0-9]{0,17}\z/',$id))))return new Response('',404);
         $new=$section==='products' && $id===null && isset($query['new']);
         $attributes=$section==='products' && $id===null && isset($query['attributes']);
+        if ($write && $section==='products' && $id!==null && isset($post['operation'])) {
+            $operation=is_string($post['operation'])?$post['operation']:'';
+            try {
+                $result=$this->editor->rowAction((int)$id,$operation,$post,$user['id']);
+                if ($operation==='price') return $this->json($result);
+                $target=isset($result['id'])?'?id='.$result['id']:'?saved=1';
+                return new Response('',303,['Location'=>'/admin/products/'.$target]);
+            } catch (ValidationException|\DomainException $e) {
+                $message=$e instanceof ValidationException?array_values($e->errors)[0]:$e->getMessage();
+                $code=$e instanceof ValidationException?422:409;
+                return $operation==='price'?$this->json(['error'=>$message],$code):$this->page(['section'=>$section,'error'=>$message],$user,$code);
+            }
+        }
         $row=$id===null?null:($section==='products'?$this->editor->product((int)$id):$this->editor->category($id));
         if($id!==null&&$row===null)return new Response('',404);
         if ($new) $row=['source_id'=>0,'name'=>'','sku'=>'','original_path'=>'','seo_title'=>'','seo_description'=>'','h1'=>'',
@@ -48,15 +67,30 @@ final readonly class AdminCatalogController
         $categories=$this->editor->categories();$makers=$this->editor->manufacturers();
         $data=['section'=>$section,'row'=>$row,'categories'=>$categories,'manufacturers'=>$makers,'error'=>$error,'errors'=>$errors,'values'=>$write?$post:null];
         if ($section==='products') {
+            $tree=new \Denors\Catalog\CategoryTree($categories);
+            $data['options']=[];
+            $walk=function(?string $parent,int $level) use (&$walk,&$data,$tree):void {
+                foreach ($tree->children($parent) as $cat) {
+                    if (isset($data['options'][$cat['key']])) continue;
+                    $data['options'][$cat['key']]=str_repeat('　',$level).($level?'↳ ':'').$cat['name'];
+                    $walk($cat['key'],$level+1);
+                }
+            };
+            $walk(null,0);
             $data+=['definitions'=>$this->editor->attributes(),'attributesPage'=>$attributes,'newProduct'=>$new,
                 'saved'=>!$write&&isset($query['saved']),'preview'=>isset($query['preview']),'gallery'=>$this->editor->gallery((int)$id)];
         }
         if($section==='products'&&$row===null&&!$attributes){
             $q=$query['q']??'';if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen($q)>120)return $this->page(['section'=>$section,'error'=>'Запрос до 120 символов.'],$user,400);
-            $all=$this->editor->products();$makerNames=array_column($makers,'name','id');$needle=mb_strtolower(trim($q));
-            if($needle!=='')$all=array_values(array_filter($all,static fn($p)=>str_contains(mb_strtolower($p['name'].' '.$p['sku'].' '.$p['source_id'].' '.($makerNames[$p['manufacturer_id']??0]??'')),$needle)));
-            $pages=max(1,(int)ceil(count($all)/30));$page=$query['page']??'1';if(!is_string($page)||!ctype_digit($page)||(int)$page<1||(int)$page>$pages)return new Response('',404);
-            $data+=['products'=>array_slice($all,((int)$page-1)*30,30),'page'=>(int)$page,'pages'=>$pages,'total'=>count($all),'q'=>$q];
+            $key=$query['category']??'';
+            $page=$query['page']??'1';
+            if (!is_string($key)||($key!==''&&!in_array($key,array_column($categories,'key'),true))
+                || !is_string($page)||!ctype_digit($page)||(int)$page<1) return new Response('',400);
+            $tree=new \Denors\Catalog\CategoryTree($categories);
+            $exact=isset($query['exact']);
+            $keys=$key===''?[]:($exact?[$key]:$tree->descendants($key));
+            $data+=$this->editor->listing(trim($q),$keys,(int)$page,isset($query['archive']))+compact('key','exact');
+            if ($data['page']!==(int)$page) return new Response('',404);
         }
         return $this->page($data,$user,$status);
     }
