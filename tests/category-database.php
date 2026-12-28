@@ -19,7 +19,7 @@ foreach($package['categories'] as $category){
     if($xpath->query('//h1')->length!==1 || $xpath->query('//h1')->item(0)->textContent!==$category['name'])throw new RuntimeException('Category H1 mismatch.');++$checks;
     if($xpath->query('//title')->item(0)->textContent!==($category['seo_title']??$category['name'].' — Денорс'))throw new RuntimeException('Category title mismatch.');++$checks;
     $meta=$xpath->query('//meta[@name="description"]');
-    if($category['seo_description']===null ? $meta->length!==0 : ($meta->length!==1 || $meta->item(0)->getAttribute('content')!==$category['seo_description']))throw new RuntimeException('Category meta description mismatch.');++$checks;
+    if($category['seo_description']===null ? ($meta->length!==1 || !trim($meta->item(0)->getAttribute('content'))) : ($meta->length!==1 || $meta->item(0)->getAttribute('content')!==$category['seo_description']))throw new RuntimeException('Category meta description mismatch.');++$checks;
     $image=$xpath->query('//img[@class="search__category-image"]');
     if($category['image_url']===null){if($image->length!==0)throw new RuntimeException('Invented category image.');}
     else{
@@ -43,7 +43,7 @@ foreach($package['categories'] as $category){
         $canonical=$xpath->query('//link[@rel="canonical"]')->item(0)?->getAttribute('href');
         if($canonical!==$siteUrl->absolute($category['original_path']))throw new RuntimeException('Canonical differs from configured origin/path.');++$checks;
         $body=$xpath->query('//p[@class="search__category-description"]');
-        if($category['description_text']==='' ? $body->length!==0 : ($body->length!==1 || $body->item(0)->textContent!==$category['description_text']))throw new RuntimeException('Rendered category description mismatch.');++$checks;
+        if($category['description_text']==='' ? $body->length!==0 : (array_map(static fn($n)=>$n->textContent,iterator_to_array($body,false))!==preg_split('/\R+/u',trim($category['description_text']),-1,PREG_SPLIT_NO_EMPTY)))throw new RuntimeException('Rendered category description mismatch.');++$checks;
         $alias=$app->handle('GET','/shop/?category='.$category['key'].'&min=10&sort=price_desc&page=2');
         if($alias->status!==404 || isset($alias->headers['Location']))throw new RuntimeException('Obsolete category alias must not redirect or duplicate content.');++$checks;
         if($app->handle('HEAD',$uri)->status!==200 || $app->handle('POST',$uri)->status!==405)throw new RuntimeException('Category method handling failed.');++$checks;

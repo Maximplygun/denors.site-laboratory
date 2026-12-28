@@ -99,7 +99,7 @@ final readonly class Application
             });
         }
         if ($products !== null) {
-            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates,$navigationCategories,$metrics);
+            $catalog = new \Denors\Controllers\CatalogController($this->view,$products,$siteUrl,$commerce,$estimates,$navigationCategories,$metrics,$environment);
             $this->router->add('GET','/shop/',$catalog(...));
             $this->router->add('GET','/shop/suggest/', $catalog->suggest(...));
             foreach($navigationCategories as $row)if(!empty($row['original_path'])){

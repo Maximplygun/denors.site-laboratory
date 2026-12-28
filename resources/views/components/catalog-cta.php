@@ -1,11 +1,11 @@
-<section class="catalog-cta<?= $isLanding?' catalog-cta--wide':'' ?>" aria-labelledby="catalog-cta-title">
+<section class="catalog-cta catalog-cta--wide" aria-labelledby="catalog-cta-title">
 <div>
 <p class="catalog-kicker">Денорс · оборудование и услуги</p>
 <h2 id="catalog-cta-title">
-<?= $escape($isLanding?'Подберём оборудование и рассчитаем монтаж':$serviceCopy['installation']['title']) ?>
+Подберём оборудование и рассчитаем монтаж
 </h2>
 <p>
-<?= $isLanding?'Расскажите о вашем объекте. Подберём оборудование и рассчитаем ориентировочную стоимость системы безопасности с учётом монтажных работ.':'Добавьте оборудование в смету и выберите монтаж. Стоимость работ уточняется индивидуально.' ?>
+Расскажите о вашем объекте. Подготовим ориентировочную смету оборудования и необходимых работ.
 </p>
 <div class="catalog-cta__actions">
 <?php if($data['estimatesEnabled']??false): ?>
@@ -15,8 +15,8 @@
 <path d="M7 7h10M7 12h2m2 0h2m2 0h2M7 17h2m2 0h2m2 0h2"/>
 </svg>Рассчитать смету</a>
 <?php endif; ?>
-<a class="button catalog-cta__secondary" href="#site-contacts" data-consultation="consultation">Получить консультацию</a>
+<a class="button catalog-cta__secondary" href="#site-contacts" data-consultation="consultation" data-category-name="<?= $escape($selectedCategory['name']??'') ?>" >Получить консультацию</a>
 </div>
 </div>
-<?php if ($isLanding) require __DIR__.'/catalog-security.svg'; ?>
+<?php require __DIR__.'/catalog-security.svg'; ?>
 </section>

@@ -7,7 +7,7 @@ use Denors\Catalog\{SearchQuery,ProductSearch};
 use Denors\Http\Response;
 final readonly class CatalogController
 {
-    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null,private ?array $navigationCategories=null,private ?array $metrics=null){}
+    public function __construct(private View $view,private ProductRepository $products,private \Denors\Support\SiteUrl $siteUrl,private ?\Denors\Commerce\CartFlow $commerce=null,private ?\Denors\Estimate\EstimateFlow $estimates=null,private ?array $navigationCategories=null,private ?array $metrics=null,private string $environment='staging'){}
     public function suggest(string $uri): Response
     {
         $headers = ['Content-Type'=>'application/json; charset=UTF-8','X-Robots-Tag'=>'noindex, nofollow, noarchive'];
@@ -66,7 +66,7 @@ final readonly class CatalogController
         $data['categoryMetrics']=$this->metrics ?? $this->products->categoryOverview($data['categories']);
         $data['categoryTree']=$tree->visible($data['categoryMetrics']);
         $data['fullTree']=$tree;
-        $data['catalogLanding']=!array_filter($parameters,static fn($v,$key)=>str_starts_with((string)$key,'attr_') && $v!=='',ARRAY_FILTER_USE_BOTH) && $categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');
+        $data['catalogLanding']=!array_filter($parameters,static fn($v,$key)=>str_starts_with((string)$key,'attr_') && $v!=='',ARRAY_FILTER_USE_BOTH) && $categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category','stock'])),static fn($v)=>$v!=='');
         $data['siteUrl']=$this->siteUrl;$data['selectedCategory']=null;
         $keys=[];$status=200;
         try{
@@ -75,8 +75,7 @@ final readonly class CatalogController
             if(!is_string($selected))throw new \InvalidArgumentException('Некорректный раздел каталога.');
             if($selected!==''){
                 if(!in_array($selected,array_column($data['categories'],'key'),true))throw new \InvalidArgumentException('Раздел каталога не найден.');
-                $keys=[$selected];
-                do{$before=count($keys);foreach($data['categories'] as $node)if(in_array($node['parent_key'],$keys,true)&&!in_array($node['key'],$keys,true))$keys[]=$node['key'];}while(count($keys)>$before);
+                $keys=$tree->descendants($selected);
                 $data['extraParameters']=['category'=>$selected];
                 $data['subcategories']=$data['categoryTree']->children($selected);
                 foreach($data['categories'] as $node)if($node['key']===$selected){
@@ -88,10 +87,10 @@ final readonly class CatalogController
                         $data['canonical']=$this->siteUrl->absolute($node['original_path']);
                     }
                     $data['selectedCategory']=$node;
-                    $data['heading']=$node['name'];
-                    $data['seoTitle']=$node['seo_title']??($node['name'].' — Денорс');
-                    $data['seoDescription']=$node['seo_description']??null;
-                    $data['categoryImage']=$node['image_path']??null;
+                    $data['heading']=($node['h1']??'') ?: $node['name'];
+                    $data['seoTitle']=($node['seo_title']??'') ?: ($node['name'].' — Денорс');
+                    $data['seoDescription']=($node['seo_description']??'') ?: ($node['name'].'. Подберите оборудование для системы безопасности и уточните стоимость монтажа у специалистов Денорс.');
+                    $data['categoryImage']=$node['hero_image']??$node['image_path']??null;
                     $data['categoryDescription']=$node['description_text']??null;
                     break;
                 }
@@ -105,6 +104,12 @@ final readonly class CatalogController
         }
         $data['csrf']=$this->commerce?->token();$data['estimateCsrf']=$this->estimates?->token();
         $items=$this->products->items($keys);
+        $stock=$parameters['stock']??'';
+        if (!in_array($stock,['','instock','onbackorder','outofstock'],true)) return new Response('Некорректное наличие.',400);
+        if ($stock!=='') {
+            $data['stock']=$data['extraParameters']['stock']=$stock;
+            $items=array_values(array_filter($items,static fn($item)=>$item->product->stockStatus===$stock));
+        }
         foreach ($this->products->filterAttributes() as $id=>$attr) {
             $name=$attr['name'];
             $options=[];
@@ -128,6 +133,12 @@ final readonly class CatalogController
         if($status===200 && $query->page>$data['result']['pages'])return new Response('Страница не найдена.',404);
         if(isset($data['seoTitle']) && $data['result']['page']>1)$data['seoTitle'].=' — Страница '.$data['result']['page'];
         if(isset($data['canonical']) && ($data['result']['page']>1 || !$data['selectedCategory']))$data['canonical'].='?page='.$data['result']['page'];
-        return new Response($this->view->render('pages/search',$data),$status);
+        $headers=[];
+        if ($data['selectedCategory'] && $status===200 && $this->environment==='production') {
+            $filtered=array_diff_key($parameters,['page'=>true]) || (isset($parameters['page']) && $query->page===1);
+            $data['robots']=$filtered || !empty($data['selectedCategory']['robots'])?'noindex, follow':'index, follow';
+            $headers['X-Robots-Tag']=$data['robots'];
+        }
+        return new Response($this->view->render('pages/search',$data),$status,$headers);
     }
 }

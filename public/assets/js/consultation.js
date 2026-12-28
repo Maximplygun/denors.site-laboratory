@@ -36,7 +36,9 @@ if (dialog && typeof dialog.showModal === 'function') {
             fields.product_id.value = id;
             fields.service.value = service;
             fields.attempt.value = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2,'0')).join('');
-            context.textContent = name ? 'Вопрос по товару: ' + name :
+            const category=trigger.dataset.categoryName;
+            if (category) fields.comment.value='Категория: '+category+'\n';
+            context.textContent = category ? 'Категория: '+category : name ? 'Вопрос по товару: ' + name :
                 service ? trigger.dataset.serviceName || trigger.closest('article')?.querySelector('h3')?.textContent || '' :
                 type === 'callback' ? 'Обратный звонок' : '';
             context.hidden = !context.textContent;
