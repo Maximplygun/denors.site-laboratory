@@ -14,7 +14,7 @@ final readonly class Application
     private View $view;
     private \Denors\Admin\AdminUi $adminUi;
 
-    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null, ?\Denors\Admin\AdminOverview $adminOverview=null, ?\Denors\Controllers\ConsultationController $consultation=null)
+    public function __construct(string $viewDirectory, ?\Denors\Import\ProductRepository $products = null, string $baseUrl='https://denors.site-laboratory.ru', ?\Denors\Commerce\CartFlow $commerce=null, ?\Denors\Estimate\EstimateFlow $estimates=null, ?\Denors\Support\ContactChannels $contacts=null, bool $estimateTestMode=true, ?\Denors\Admin\AdminAuth $admin=null, ?\Denors\Admin\CatalogEditor $catalogEditor=null, ?\Denors\Content\ContentStore $content=null, ?\Denors\Admin\ContentEditor $contentEditor=null, ?\Denors\Admin\RequestDesk $requestDesk=null, ?\Denors\Admin\ContactSettings $contactSettings=null, ?\Denors\Seo\SeoStore $seo=null, ?\Denors\Admin\SeoEditor $seoEditor=null, ?\Denors\Admin\AdminOverview $adminOverview=null, ?\Denors\Controllers\ConsultationController $consultation=null, string $environment='staging')
     {
         $this->adminUi=new \Denors\Admin\AdminUi($adminOverview);
         $informationPages = require dirname(__DIR__).'/config/information-pages.php';
@@ -110,10 +110,18 @@ final readonly class Application
             foreach ($productRows as $row) {
                 $id = (int)$row['source_id'];
                 $canonical=$siteUrl->absolute($row['original_path']);
-                $this->router->add('GET', $row['original_path'], fn (): Response => new Response($this->view->render('pages/product', $products->productContext($id, $navigationCategories, $productOptions['related_count']) + ['productOptions'=>$productOptions,'product'=>$products->get($id),'canonical'=>$canonical,'productId'=>$id,'csrf'=>$commerce?->token(),'estimateCsrf'=>$estimates?->token()])));
+                $this->router->add('GET',$row['original_path'],function(string $uri) use ($products,$id,$navigationCategories,$productOptions,$canonical,$commerce,$estimates,$environment): Response {
+                    $product=$products->get($id);
+                    $indexProduct=$environment==='production' && !str_contains($uri,'?') && empty($product->editor['robots']);
+                    $context=$products->productContext($id,$navigationCategories,$productOptions['related_count']);
+                    $context+=compact('product','productOptions','canonical','indexProduct')+[
+                        'productId'=>$id,'csrf'=>$commerce?->token(),'estimateCsrf'=>$estimates?->token()
+                    ];
+                    return new Response($this->view->render('pages/product',$context),200,$indexProduct?['X-Robots-Tag'=>'index, follow']:[]);
+                });
             }
             $productPaths=array_column($productRows,'original_path');
-            foreach(require dirname(__DIR__).'/config/legacy-redirects.php' as $source=>$target){
+            foreach((require dirname(__DIR__).'/config/legacy-redirects.php')+$products->approvedRedirects($productRows) as $source=>$target){
                 if(!in_array($target,$productPaths,true))continue;
                 $this->router->add('GET',$source,static function(string $uri)use($target):Response{
                     $query=explode('?',$uri,2)[1]??'';

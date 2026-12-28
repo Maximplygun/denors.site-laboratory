@@ -81,3 +81,10 @@ if (form) {
         }
     });
 }
+
+const helpPanel = document.querySelector('.product-help');
+if (helpPanel && 'ResizeObserver' in window) {
+    const fit = () => helpPanel.classList.toggle('can-stick', helpPanel.offsetHeight + 124 <= innerHeight);
+    new ResizeObserver(fit).observe(helpPanel);
+    addEventListener('resize', fit, {passive:true});
+}

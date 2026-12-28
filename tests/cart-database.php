@@ -31,7 +31,7 @@ try{
     $check($change(['quantity'=>'2','price_kopecks'=>'1'])->status===303);
     $check($change([])->status===303&&$flow->cart()[(int)$id]===3);
     $check($flow->summary()['known_total_kopecks']===(int)$priced['price_kopecks']*3);
-    $check($change(['product_id'=>$nullId])->status===303&&$flow->summary()['price_pending']);
+    $check($change(['product_id'=>$nullId])->status===422&&!$flow->summary()['price_pending']);
     $check($change(['product_id'=>'9999999999'])->status===422);
     if($out)$check($change(['product_id'=>(string)$out])->status===422);
     $check($change(['action'=>'update','quantity'=>'4'])->status===303&&$flow->cart()[(int)$id]===4);
@@ -48,7 +48,7 @@ try{
     $check($otherFlow->receipt()===null&&$otherFlow->cart()===[]);
     $off=new \Denors\Application(dirname(__DIR__).'/resources/views',new \Denors\Import\ProductRepository($pdo));
     $check($off->handle('GET','/cart/')->status===404);
-    $receipt=$flow->receipt();$check($receipt['price_pending']==1&&$receipt['known_total_kopecks']===(int)$priced['price_kopecks']*4);
+    $receipt=$flow->receipt();$check($receipt['price_pending']==0&&$receipt['known_total_kopecks']===(int)$priced['price_kopecks']*4);
     $check(!isset($receipt['phone'])&&!isset($receipt['email'])&&!isset($receipt['customer_name']));
     $check($app->handle('POST','/checkout/',$post)->status===303);
     $check((int)$pdo->query('SELECT COUNT(*) FROM denors_orders')->fetchColumn()===$orderCount+1);

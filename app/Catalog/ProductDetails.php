@@ -21,6 +21,7 @@ final readonly class ProductDetails
         public ?string $seoDescription = null,
         public ?string $stockStatus = null,
         public ?string $manufacturer = null,
+        public array $editor = [],
     ) {
         if ($stockStatus !== null && !in_array($stockStatus, ['instock','outofstock','onbackorder'],true)) throw new InvalidArgumentException('Invalid stock status.');
         if (trim($title) === '' || ($priceKopecks !== null && $priceKopecks < 0) || !array_is_list($images)) {

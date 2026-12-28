@@ -66,7 +66,7 @@ final readonly class CatalogController
         $data['categoryMetrics']=$this->metrics ?? $this->products->categoryOverview($data['categories']);
         $data['categoryTree']=$tree->visible($data['categoryMetrics']);
         $data['fullTree']=$tree;
-        $data['catalogLanding']=$categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');
+        $data['catalogLanding']=!array_filter($parameters,static fn($v,$key)=>str_starts_with((string)$key,'attr_') && $v!=='',ARRAY_FILTER_USE_BOTH) && $categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category'])),static fn($v)=>$v!=='');
         $data['siteUrl']=$this->siteUrl;$data['selectedCategory']=null;
         $keys=[];$status=200;
         try{
@@ -105,6 +105,24 @@ final readonly class CatalogController
         }
         $data['csrf']=$this->commerce?->token();$data['estimateCsrf']=$this->estimates?->token();
         $items=$this->products->items($keys);
+        foreach ($this->products->filterAttributes() as $id=>$attr) {
+            $name=$attr['name'];
+            $options=[];
+            foreach ($items as $item) {
+                $value=$item->product->specifications[$name]??null;
+                if ($value!==null) $options[$value]=$value;
+            }
+            if (!$options) continue;
+            $param='attr_'.$id;
+            $choice=$parameters[$param]??'';
+            if (!is_string($choice)) return new Response('Некорректный фильтр.',400);
+            $data['attributeFilters'][$param]=compact('name','options','choice');
+        }
+        foreach ($data['attributeFilters']??[] as $param=>$filter) {
+            if ($filter['choice']==='') continue;
+            $data['selectedAttributes'][$param]=$filter['choice'];
+            $items=array_values(array_filter($items,static fn($item)=>($item->product->specifications[$filter['name']]??null)===$filter['choice']));
+        }
         $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}
         $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);

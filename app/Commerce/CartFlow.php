@@ -14,7 +14,7 @@ final readonly class CartFlow
     public function summary():array
     {
         $items=$this->orders->items($this->cart());$blocked=false;
-        foreach($items as $item)if(in_array($item['stock_status'],['missing','outofstock'],true))$blocked=true;
+        foreach($items as $item)if($item['price_kopecks']<=0||in_array($item['stock_status'],['missing','outofstock'],true))$blocked=true;
         return ['items'=>$items,'blocked'=>$blocked,'csrf'=>$this->token()]+Cart::totals($items);
     }
     public function change(array $post):void
@@ -24,7 +24,7 @@ final readonly class CartFlow
         elseif(in_array($action,['add','update'],true)){
             $quantity=Cart::quantity($post['quantity']??null);
             $item=$this->orders->items([$id=>$quantity])[0];
-            if(in_array($item['stock_status'],['missing','outofstock'],true))throw new InvalidArgumentException('Товар сейчас недоступен. Свяжитесь с компанией для уточнения.');
+            if($item['price_kopecks']<=0||in_array($item['stock_status'],['missing','outofstock'],true))throw new InvalidArgumentException('Товар сейчас недоступен. Свяжитесь с компанией для уточнения.');
             $cart=Cart::update($cart,$id,$quantity,$action==='add');
         }else throw new InvalidArgumentException('Некорректное действие с корзиной.');
         $this->session->set('cart',$cart);$this->session->set('checkout_key',null);$this->session->set('checkout_snapshot',null);

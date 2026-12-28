@@ -16,7 +16,7 @@ try{
     const endpoint=await new Promise((resolve,reject)=>{let text='';const timer=setTimeout(()=>reject(new Error('Browser timeout')),15000);browser.on('error',reject);browser.stderr.on('data',chunk=>{text+=chunk;const m=text.match(/DevTools listening on (ws:\/\/[^\s]+)/);if(m){clearTimeout(timer);resolve(m[1]);}});});
     const port=new URL(endpoint).port;const targets=await(await fetch(`http://127.0.0.1:${port}/json/list`)).json();socket=new WebSocket(targets.find(t=>t.type==='page').webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{socket.onopen=resolve;socket.onerror=reject;});
-    socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id){const call=pending.get(message.id);pending.delete(message.id);message.error?call.reject(new Error(message.error.message)):call.resolve(message.result);}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.text);if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error')errors.push('console error');};
+    socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id){const call=pending.get(message.id);pending.delete(message.id);message.error?call.reject(new Error(message.error.message)):call.resolve(message.result);}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.exception?.description??message.params.exceptionDetails.text);if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error')errors.push('console error');};
     const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});socket.send(JSON.stringify({id:key,method,params}));});
     const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
     const until=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await pause(50);}throw new Error('Timeout waiting for UI state.');};
@@ -34,19 +34,27 @@ try{
     await until(`document.readyState==='complete'&&[...document.querySelectorAll('input[name="name"]')].some(e=>e.value===${JSON.stringify(makerName)})`);
     check(true,'manufacturer created via native POST');
     await navigate('/admin/products/?id='+fixture.product.source_id);
+    check(await evaluate("document.querySelectorAll('.editor-tabs button').length===6 && document.querySelector('.rich-box').isContentEditable"),'editor ready');
+    await evaluate("document.querySelector('.editor-tabs button:nth-child(3)').click();document.querySelector('[data-add]').click()");
+    check(await evaluate("document.querySelectorAll('.attr-row').length>=2"),'dynamic rows');
+    await evaluate("document.querySelector('.editor-tabs button:nth-child(2)').click();document.querySelector('.rich-box').innerHTML='<h2>Проверка</h2><h3>Раздел</h3><ul><li>Пункт</li></ul><ol><li>Шаг</li></ol><a href=/shop/>Каталог</a>'");
+    await evaluate("document.querySelector('[name=manual_title]').value='SEO '+document.querySelector('#catalog-name').value;document.querySelector('[name=manual_description]').value='Тест метаданных';");
+    await evaluate("(async()=>{const canvas=document.createElement('canvas');const blob=await new Promise(resolve=>canvas.toBlob(resolve));const t=new DataTransfer();t.items.add(new File([blob],'test.png',{type:'image/png'}));document.querySelector('input[type=file]').files=t.files;document.querySelector('.edit-photo input[name$=\"[alt]\"]').value='Тест ALT';})()");
     const newVersion=fixture.product.version+1;
-    await evaluate(`document.querySelector('#catalog-name').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-h1').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-price').value='2345.67';document.querySelector('#catalog-specifications').value='Напряжение = 12 В';document.querySelector('#catalog-manufacturer').value=[...document.querySelector('#catalog-manufacturer').options].find(e=>e.textContent===${JSON.stringify(makerName)}).value;document.querySelector('.catalog-form').requestSubmit()`);
+    await evaluate(`document.querySelector('#catalog-name').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-h1').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-price').value='2345.67';document.querySelector('.attr-row input').value='Напряжение';document.querySelector('.attr-row input:last-of-type').value='12 В';document.querySelector('#catalog-manufacturer').value=[...document.querySelector('#catalog-manufacturer').options].find(e=>e.textContent===${JSON.stringify(makerName)}).value;document.querySelector('.catalog-form').requestSubmit()`);
     await until(`document.readyState==='complete'&&document.querySelector('.catalog-form [name="version"]')?.value==='${newVersion}'`);
-    check(await evaluate(`document.querySelector('#catalog-price').value==='2345.67'&&document.querySelector('#catalog-specifications').value==='Напряжение = 12 В'`),'native POST saved and reloaded price/specifications');
+    check(await evaluate(`document.querySelector('#catalog-price').value==='2345.67'&&document.querySelector('.attr-row input:last-of-type').value==='12 В'`),'native POST saved and reloaded price/specifications');
     for(const width of [320,360,390,768,1024,1440]){
         await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});await pause(150);
         check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),'edit form no overflow '+width);
         if([390,1440].includes(width)){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(resolve(profile,`edit-${width}.png`),Buffer.from(shot.data,'base64'));}
     }
+    check(await evaluate("!!document.querySelector('.edit-photo img[src^=\"/uploads/products/\"]')"),'WebP uploaded');
     await navigate(fixture.product.original_path);
+    check(await evaluate("document.querySelector('.product__photo img').alt==='Тест ALT' && document.querySelector('.product-rich h3').textContent==='Раздел' && document.title.startsWith('SEO ')"),'alt, html, seo');
     check(await evaluate(`document.querySelector('h1').textContent==='Проверка UI ${fixture.id}'&&document.body.textContent.includes(${JSON.stringify(makerName)})&&document.body.textContent.includes('12 В')`),'same original public URL displays confirmed edits');
     await navigate('/admin/categories/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'real category hierarchy list');
-    check(errors.length===0,'no browser console errors');
+    check(errors.length===0,'no browser console errors '+JSON.stringify(errors));
     console.log(`PASS: ${checks} Chromium catalog/role/forms/public data/layout checks. Screenshots: ${profile}`);
 }finally{
     if(socket?.readyState===WebSocket.OPEN)socket.close();browser?.kill();

@@ -20,10 +20,17 @@ $data=json_decode(file_get_contents($file),true,flags:JSON_THROW_ON_ERROR);
 if(!str_ends_with($data['email'],'@day17.invalid'))throw new RuntimeException('Fixture identity mismatch.');
 $pdo->beginTransaction();
 try{
+    $current=(new \Denors\Catalog\CatalogChanges($pdo))->apply('product',(string)$data['product']['source_id'],[]);
+    $old=json_decode($data['change']['fields_json']??'{}',true);
+    $prior=array_column($old['editor']['gallery']??[],'path');
+    foreach ($current['editor']['gallery']??[] as $pic) {
+        if (preg_match('~^/uploads/products/[a-f0-9]{32}\.webp$~D',$pic['path']) && !in_array($pic['path'],$prior,true)) unlink($root.'/public'.$pic['path']);
+    }
     $q=$pdo->prepare('DELETE FROM denors_catalog_changes WHERE entity_kind=? AND entity_key=?');$q->execute(['product',(string)$data['product']['source_id']]);
     if($data['change']){$q=$pdo->prepare('INSERT INTO denors_catalog_changes (entity_kind,entity_key,fields_json,version,actor_id,updated_at) VALUES (?,?,?,?,?,?)');$q->execute(array_values($data['change']));}
     $q=$pdo->prepare("SELECT DISTINCT entity_key FROM denors_catalog_revisions WHERE actor_id=? AND entity_kind='manufacturer'");$q->execute([$data['id']]);$ids=$q->fetchAll(PDO::FETCH_COLUMN);
     $q=$pdo->prepare('DELETE FROM denors_manufacturers WHERE id=?');foreach($ids as $id)$q->execute([$id]);
+    $pdo->prepare("DELETE FROM denors_catalog_changes WHERE entity_kind='attribute' AND actor_id=?")->execute([$data['id']]);
     $q=$pdo->prepare('DELETE FROM denors_catalog_revisions WHERE actor_id=?');$q->execute([$data['id']]);
     $q=$pdo->prepare('DELETE FROM denors_admin_users WHERE id=? AND email=?');$q->execute([$data['id'],$data['email']]);
     $q=$pdo->prepare('DELETE FROM denors_admin_login_limits WHERE bucket=?');foreach(['email:'.$data['email'],'pair:127.0.0.1|'.$data['email']] as $key)$q->execute([hash('sha256',$key)]);

@@ -57,6 +57,27 @@ final class ProductCsv
             && !preg_match('~\.(?:php[0-9]*|phtml|phar|cgi|pl|py|sh|shtml|htaccess)(?:\.|$)~i',rawurldecode($p['path'] ?? ''));
     }
 
+    public static function suspectText(string $text):bool
+    {
+        return (bool)preg_match('/\x{FFFD}|Â°|Ã.|Ð.|Ñ.|\d\s*\?\s*\d|(?:мм|см|м|с)\?(?=[,.\s]|$)/u',$text);
+    }
+
+    public static function metadata(array $row):array
+    {
+        if (count($row)!==16) return [];
+        $out=['brand'=>trim($row[13]??'')];
+        foreach ([14=>'specifications',15=>'alts'] as $index=>$key) {
+            $raw=trim($row[$index]??'');
+            $values=$raw===''?[]:json_decode($raw,true,flags:JSON_THROW_ON_ERROR);
+            if (!is_array($values) || ($key==='alts' && !array_is_list($values))) throw new RuntimeException('Invalid metadata.');
+            foreach ($values as $label=>$value) {
+                if (!is_string($value) || ($key==='specifications' && (!is_string($label)||trim($label)===''))) throw new RuntimeException('Invalid attribute.');
+                if (trim($value)!=='') $out[$key][$label]=trim($value);
+            }
+        }
+        return $out;
+    }
+
     public function read(string $file): array
     {
         $stream = fopen($file, 'rb');
@@ -69,7 +90,8 @@ final class ProductCsv
             $extendedHeader = $legacyHeader;
             $extendedHeader[5] = 'Content';
             array_push($extendedHeader, 'Цена', '_yoast_wpseo_title', '_yoast_wpseo_metadesc');
-            $extended = $header === $extendedHeader;
+            $enhanced=$header===[...$extendedHeader,'Brand','Attributes JSON','Image ALT JSON'];
+            $extended = $header === $extendedHeader || $enhanced;
             if (!$extended && $header !== $legacyHeader) throw new RuntimeException('Unexpected CSV header.');
             while (($row = fgetcsv($stream, escape: '', separator: ';')) !== false) {
                 ++$records;
@@ -84,6 +106,10 @@ final class ProductCsv
         $products = []; $categories = []; $images = []; $repairs = []; $warnings = []; $paths = [];
         foreach ($groups as $group) {
             $r = $group['row']; $sourceRows = [$r, ...$group['continuations']];
+            if ($enhanced) {
+                if ($group['continuations']) throw new RuntimeException('Repair enhanced rows in the source first.');
+                self::metadata($r);
+            }
             if ($r[6] === '') {
                 $trailer = null;
                 foreach ($group['continuations'] as $fragment) {
@@ -134,6 +160,7 @@ final class ProductCsv
                 if (!self::imageUrl($image['url'])) throw new RuntimeException('Unapproved image URL for product ' . $r[0]);
                 $images[hash('sha256', $image['url'])] = $image['url'];
             }
+            if (self::suspectText(self::plainText($r[5]))) $warnings[]=['source_id'=>$r[0],'field'=>'description_text','issue'=>'check_source_symbols'];
             if ($r[4] === '') $warnings[] = ['source_id' => $r[0], 'field' => 'seo_title', 'issue' => 'missing'];
             $products[$r[0]] = ['source_id' => (int)$r[0], 'sku' => $r[1], 'name' => $r[2], 'h1' => $r[3], 'seo_title' => $r[4],
                 'description_text' => self::plainText($r[5]), 'source_description_html' => $r[5], 'original_url' => $r[6], 'original_path' => $path,

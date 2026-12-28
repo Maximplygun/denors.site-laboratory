@@ -66,7 +66,7 @@ try{
     $good=$app->handle('POST',$catUrl,['csrf'=>$auth->token(),'version'=>(string)$cat['version'],'name'=>'Категория '.$run,'description_text'=>'Описание категории','parent_key'=>$targetParent]);$check($good->status===303,'category save');
     $updated=$editor->category($key);$check($updated['name']==='Категория '.$run&&$updated['original_path']===$cat['original_path'],'category label edited without URL changes');
     $check($updated['parent_key']===($targetParent===''?null:$targetParent),'valid new parent applied without changing imported hierarchy');
-    if($cat['original_path'])$check(str_contains($app->handle('GET',$cat['original_path'])->body,'Категория '.$run),'public category uses updated label');
+    if($cat['original_path'])$check(str_contains((new \Denors\Application($root.'/resources/views',$products))->handle('GET',$cat['original_path'])->body,'Категория '.$run),'public category uses updated label');
     foreach(['load.php','load-categories.php'] as $script){
         $process=proc_open([PHP_BINARY,$root.'/scripts/import/'.$script],[0=>['pipe','r'],1=>['pipe','w'],2=>['pipe','w']],$pipes,$root,null,['bypass_shell'=>true]);
         if(!is_resource($process))throw new RuntimeException('Cannot run import dry-run.');fclose($pipes[0]);$output=stream_get_contents($pipes[1]);$error=stream_get_contents($pipes[2]);fclose($pipes[1]);fclose($pipes[2]);$exit=proc_close($process);
@@ -88,8 +88,51 @@ try{
     $check($send($post)->status===303,'guest POST redirected before write');
     $q=$pdo->prepare('SELECT COUNT(*) FROM denors_catalog_revisions WHERE actor_id=?');$q->execute([$actor]);$check((int)$q->fetchColumn()>=4,'catalog revisions recorded');
     $check($baseHash()===$before,'all imported fields links media orders estimates unchanged');
+    $newIds=[];
+    $attrName='Test '.$run;
+    $newForm=['editor_form'=>'1','editor_complete'=>'1','version'=>'0','name'=>'Камера '.$run,'sku'=>'T-'.$run,
+        'stock_status'=>'instock','price'=>'100','sale_price'=>'75','publish'=>'1','categories'=>[$key],'primary'=>$key,
+        'spec'=>[['name'=>$attrName,'value'=>'1080']],'manual_title'=>'SEO '.$run,'manual_description'=>'Описание '.$run,
+        'rich_html'=>'<h2>Раздел</h2><h3>Текст</h3><ol><li>один</li></ol><ul><li>два</li></ul><a href="/shop/">Каталог</a><script>bad()</script>'];
+    $newIds[]=$first=$editor->saveProduct(0,$newForm,$actor);
+    $newIds[]=$second=$editor->saveProduct(0,$newForm,$actor);
+    $path=$editor->product($first)['original_path'];
+    $check($path==='/product/kamera-'.$run.'/' && $editor->product($second)['original_path']==='/product/kamera-'.$run.'-2/','slug collision');
+    $html=(new \Denors\Application($root.'/resources/views',$products))->handle('GET',$path)->body;
+    $check(str_contains($html,'<title>SEO '.$run.'</title>')&&str_contains($html,'<th scope="row">'.$attrName.'</th>')&&str_contains($html,'<h3>Текст</h3>')&&!str_contains($html,'bad()'),'SEO attributes rich text');
+    $check($products->get($first)->priceKopecks===7500,'effective sale');
+    $definition=array_filter($editor->attributes(),static fn($a)=>$a['name']===$attrName);
+    $attrId=array_key_first($definition);
+    $attrForm=['name'=>$attrName,'type'=>'text','unit'=>'px','attribute_id'=>$attrId,'version'=>'1','filter'=>'1'];
+    $editor->saveAttribute($attrForm,$actor);
+    $check($products->get($first)->specifications[$attrName]==='1080 px','unit and attribute updated');
+    $filtered=(new \Denors\Application($root.'/resources/views',$products))->handle('GET','/shop/?attr_'.$attrId.'=1080%20px');
+    $check($filtered->status===200 && str_contains($filtered->body,$path),'attribute filter');
+    try {
+        $editor->saveAttribute(['delete'=>'1','version'=>'2']+$attrForm,$actor);
+        throw new RuntimeException('Used attribute removed');
+    } catch (\Denors\Commerce\ValidationException) { $check(true,'bound attribute protected'); }
+    $pdo->prepare("UPDATE denors_admin_users SET role='administrator' WHERE id=?")->execute([$actor]);
+    $rename=['version'=>'1','replacement_slug'=>'changed-'.$run]+$newForm;
+    try {
+        $editor->saveProduct($second,$rename,$actor);
+        throw new RuntimeException('Redirect without approval');
+    } catch (\Denors\Commerce\ValidationException) { $check(true,'redirect confirmation required'); }
+    $editor->saveProduct($second,['confirm_redirect'=>'1']+$rename,$actor);
+    $redirect=(new \Denors\Application($root.'/resources/views',$products))->handle('GET','/product/kamera-'.$run.'-2/');
+    $check($redirect->status===301 && $redirect->headers['Location']==='/product/changed-'.$run.'/','approved native URL redirect');
+    $newForm['version']='1';
+    $newForm['name']='Другой товар';
+    $newForm['publish']='0';
+    $editor->saveProduct($first,$newForm,$actor);
+    $check($editor->product($first)['original_path']===$path&&!in_array($path,array_column($products->paths(),'original_path'),true),'fixed URL and draft');
 }finally{
     if($pdo->inTransaction())$pdo->rollBack();
+    foreach ($newIds??[] as $newId) {
+        $pdo->prepare("DELETE FROM denors_catalog_changes WHERE entity_kind='product' AND entity_key=?")->execute([$newId]);
+        $pdo->prepare('DELETE FROM denors_products WHERE source_id=?')->execute([$newId]);
+    }
+    $pdo->prepare("DELETE FROM denors_catalog_changes WHERE entity_kind='attribute' AND actor_id=?")->execute([$actor]);
     foreach([['product',(string)$id],['category',$key]] as [$kind,$entity]){
         $q=$pdo->prepare('DELETE FROM denors_catalog_changes WHERE entity_kind=? AND entity_key=?');$q->execute([$kind,$entity]);
         if($saved[$kind]){$old=$saved[$kind];$q=$pdo->prepare('INSERT INTO denors_catalog_changes (entity_kind,entity_key,fields_json,version,actor_id,updated_at) VALUES (?,?,?,?,?,?)');$q->execute(array_values($old));}

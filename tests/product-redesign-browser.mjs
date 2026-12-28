@@ -22,6 +22,24 @@ try{
   }
  }
  console.log('PASS layout 10 widths');
+ await e("document.querySelector('.product-info>div').style.minHeight='2100px';document.querySelector('.product-info').scrollIntoView();");
+ await pause(500);
+ await check("getComputedStyle(document.querySelector('.product-help')).position==='sticky'",'long description sticky');
+ await e("window.scrollBy(0,420)");
+ await pause(500);
+ await check("Math.abs(document.querySelector('.product-help').getBoundingClientRect().top-104)<2",'sticky offset');
+ await e("document.querySelector('.product-related').scrollIntoView()");
+ await pause(450);
+ await check("document.querySelector('.product-help').getBoundingClientRect().bottom<=document.querySelector('.product-related').getBoundingClientRect().top",'stops at recommendations');
+ for (const [width,height] of [[1280,380],[390,840]]) {
+   await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:width<768});
+   await pause(250);
+   await check("getComputedStyle(document.querySelector('.product-help')).position!=='sticky'",'small viewport fallback');
+ }
+ await send('Emulation.setDeviceMetricsOverride',{width:1440,height:900,deviceScaleFactor:1,mobile:false});
+ await e("document.querySelector('.product-info>div').style.minHeight='';scrollTo(0,0)");
+ await pause(500);
+ console.log('PASS sticky and responsive fallback');
  await check("document.querySelectorAll('.product-related article').length===4 && !document.querySelector('.product-thumbs') && [...document.querySelectorAll('.product-related h3 a')].every(a=>a.pathname!==location.pathname)",'related');
  await click('.product-zoom');await until("document.querySelector('.product-viewer').open");
  await send('Input.dispatchKeyEvent',{type:'keyDown',key:'Escape',code:'Escape',windowsVirtualKeyCode:27});await pause(300);

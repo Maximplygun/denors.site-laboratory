@@ -22,12 +22,12 @@ foreach($package['products'] as $product){
     $doc=new DOMDocument();@$doc->loadHTML('<?xml encoding="UTF-8">'.$response->body);
     $xpath=new DOMXPath($doc);
     if($xpath->query('//h1')->length!==1||$xpath->query('//h1')->item(0)->textContent!==$product['h1'])throw new RuntimeException('H1 mismatch.');++$checks;
-    if($xpath->query('//title')->item(0)->textContent!==$product['seo_title'])throw new RuntimeException('Title mismatch.');++$checks;
+    if($xpath->query('//title')->item(0)->textContent!==(empty($product['source_rows'][0][11]) && $product['seo_title']===$product['name'] ? $product['name'].' — Денорс' : $product['seo_title']))throw new RuntimeException('Title mismatch.');++$checks;
     $canonical=$xpath->query('//link[@rel="canonical"]');
     if($canonical->length!==1 || $canonical->item(0)->getAttribute('href')!==$siteUrl->absolute($product['original_path']))throw new RuntimeException('Product canonical missing/duplicate/wrong.');++$checks;
     if ($package['version'] === 2) {
         $meta = $xpath->query('//meta[@name="description"]');
-        if ($product['seo_description'] === null ? $meta->length !== 0 : ($meta->length !== 1 || $meta->item(0)->getAttribute('content') !== $product['seo_description'])) throw new RuntimeException('Rendered meta description mismatch.');
+        if ($product['seo_description'] === null ? ($meta->length !== 1 || !str_contains($meta->item(0)->getAttribute('content'),$product['name'])) : ($meta->length !== 1 || $meta->item(0)->getAttribute('content') !== $product['seo_description'])) throw new RuntimeException('Rendered meta description mismatch.');
         $priceNodes=$xpath->query('//p[@class="product__price"]');
         if ($dto->priceKopecks === null ? $priceNodes->length !== 0 : ($priceNodes->length !== 1 || $priceNodes->item(0)->textContent !== $dto->formattedPrice())) throw new RuntimeException('Rendered price mismatch.');
         $checks += 2;

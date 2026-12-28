@@ -19,7 +19,7 @@ final readonly class OrderRepository
             if(is_string($existing)){$this->pdo->commit();return $existing;}
             if($cart===[]||count($cart)>Cart::MAX_LINES)throw new InvalidArgumentException('Корзина пуста или превышен лимит позиций.');
             $items=$this->items($cart,true);
-            foreach($items as $item)if(in_array($item['stock_status'],['missing','outofstock'],true))throw new InvalidArgumentException('Некоторые товары недоступны. Проверьте корзину.');
+            foreach($items as $item)if($item['price_kopecks']<=0||in_array($item['stock_status'],['missing','outofstock'],true))throw new InvalidArgumentException('Некоторые товары недоступны. Проверьте корзину.');
             if(!hash_equals($expectedSignature,Cart::signature($items)))throw new InvalidArgumentException('Цена или наличие изменились. Откройте оформление заново и проверьте корзину.');
             $totals=Cart::totals($items);$token=bin2hex(random_bytes(32));
             $q=$this->pdo->prepare('INSERT INTO denors_orders (public_token,submission_key,customer_name,phone,email,comment,items_json,known_total_kopecks,price_pending,status,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,UTC_TIMESTAMP())');

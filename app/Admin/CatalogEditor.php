@@ -7,6 +7,7 @@ use Denors\Commerce\ValidationException;
 
 final readonly class CatalogEditor
 {
+    use ProductEditing;
     public function __construct(private PDO $pdo){}
     public function products():array
     {
@@ -20,6 +21,9 @@ final readonly class CatalogEditor
         $q=$this->pdo->prepare('SELECT * FROM denors_products WHERE source_id=?');$q->execute([$id]);$row=$q->fetch(PDO::FETCH_ASSOC);if(!$row)return null;
         $q=$this->pdo->prepare('SELECT category_key FROM denors_product_categories WHERE source_id=? ORDER BY category_key');$q->execute([$id]);
         $row+=['categories'=>$q->fetchAll(PDO::FETCH_COLUMN),'manufacturer_id'=>null,'specifications'=>[]];
+        $source=json_decode($row['source_payload'],true,flags:JSON_THROW_ON_ERROR);
+        $meta=\Denors\Import\ProductCsv::metadata(($source['source_rows']??$source)[0]??[]);
+        $row['specifications']=$meta['specifications']??[];
         $imported=array_intersect_key($row,array_flip(['name','sku','h1','description_text','price_kopecks','stock_status']));
         $changes=new CatalogChanges($this->pdo);$row=$changes->apply('product',(string)$id,$row);$row['imported']=$imported;
         $row['version']=(int)($changes->record('product',(string)$id)['version']??0);return $row;
@@ -61,10 +65,14 @@ final readonly class CatalogEditor
         $q=$this->pdo->prepare('INSERT INTO denors_catalog_changes (entity_kind,entity_key,fields_json,version,actor_id,updated_at) VALUES (?,?,?,?,?,UTC_TIMESTAMP()) ON DUPLICATE KEY UPDATE fields_json=VALUES(fields_json),version=VALUES(version),actor_id=VALUES(actor_id),updated_at=VALUES(updated_at)');
         $q->execute([$kind,$key,json_encode($fields,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$expected+1,$actor]);$this->revision($kind,$key,$before,$fields,$actor);
     }
-    public function saveProduct(int $id,array $post,int $actor):void
+    public function saveProduct(int $id,array $post,int $actor):int
     {
         $version=$this->version($post);
-        $fields=[];foreach(['name'=>255,'sku'=>255,'h1'=>255,'description_text'=>60000] as $key=>$limit)$fields[$key]=$this->text($post,$key,$limit,in_array($key,['name','h1'],true));
+        $fields=[];foreach(['name'=>255,'sku'=>255,'h1'=>255,'description_text'=>60000] as $key=>$limit)$fields[$key]=$this->text($post,$key,$limit,$key==='name');
+        if ($fields['h1']==='') $fields['h1']=$fields['name'];
+        if (!empty($post['rich_html']) && is_string($post['rich_html']) && strlen($post['rich_html'])<=720000) {
+            $fields['description_text']=\Denors\Catalog\ProductHtml::text(\Denors\Catalog\ProductHtml::clean($post['rich_html']));
+        }
         $price=$this->text($post,'price',32);try{$fields['price_kopecks']=\Denors\Import\ProductCsv::priceKopecks($price);}catch(\RuntimeException){throw new ValidationException(['price'=>'Цена: число с двумя знаками после запятой; пусто или 0 — без цены.']);}
         $stock=$post['stock_status']??null;if(!is_string($stock)||!in_array($stock,['instock','outofstock','onbackorder'],true))throw new ValidationException(['stock_status'=>'Выберите наличие.']);$fields['stock_status']=$stock;
         $keys=$post['categories']??[];if(!is_array($keys)||!array_is_list($keys)||count($keys)>100)throw new ValidationException(['categories'=>'Проверьте категории.']);
@@ -74,16 +82,23 @@ final readonly class CatalogEditor
         $specs=[];$seen=[];foreach(explode("\n",$this->text($post,'specifications_text',30000)) as $line){if(trim($line)==='')continue;$pair=explode('=',$line,2);$name=trim($pair[0]);$value=trim($pair[1]??'');$norm=mb_strtolower($name);
             if(count($specs)>=30||$name===''||$value===''||is_numeric($name)||mb_strlen($name)>100||mb_strlen($value)>1000||isset($seen[$norm]))throw new ValidationException(['specifications_text'=>'До 30 строк «Название = значение», без пустых или повторных названий.']);$seen[$norm]=true;$specs[$name]=$value;}
         $fields['specifications']=$specs;
-        $this->write(function()use($id,$fields,$version,$actor){
+        $this->write(function()use(&$id,$fields,$version,$actor,$post){
+            if (!$id) $id=$this->insertProduct($post,$fields);
+            if ($version!==(int)((new CatalogChanges($this->pdo))->record('product',(string)$id,true)['version']??0)) {
+                throw new \DomainException('Запись уже изменена. Откройте её заново и сравните данные.');
+            }
+            $extra=$this->productExtras($id,$post,$fields,$actor);
+            if ($extra) $fields['editor']=$extra;
             $q=$this->pdo->prepare('SELECT * FROM denors_products WHERE source_id=? FOR UPDATE');$q->execute([$id]);$base=$q->fetch(PDO::FETCH_ASSOC);if(!$base)throw new ValidationException(['id'=>'Товар не найден.']);
             $base['price_kopecks']=$base['price_kopecks']===null?null:(int)$base['price_kopecks'];
             $q=$this->pdo->prepare('SELECT category_key FROM denors_product_categories WHERE source_id=? ORDER BY category_key');$q->execute([$id]);
             $base+=['categories'=>$q->fetchAll(PDO::FETCH_COLUMN),'manufacturer_id'=>null,'specifications'=>[]];
             $known=array_column($this->categories(),'key');foreach($fields['categories'] as $key)if(!in_array($key,$known,true))throw new ValidationException(['categories'=>'Категория не найдена.']);
             if($fields['manufacturer_id']!==null&&!in_array($fields['manufacturer_id'],array_map('intval',array_column($this->manufacturers(),'id')),true))throw new ValidationException(['manufacturer_id'=>'Производитель не найден.']);
-            $manual=[];foreach($fields as $key=>$value){$original=is_string($base[$key])?trim(str_replace(["\r\n","\r"],"\n",$base[$key])):$base[$key];if($value!==$original)$manual[$key]=$value;}
+            $base+=['editor'=>[]];$manual=[];foreach($fields as $key=>$value){$original=is_string($base[$key])?trim(str_replace(["\r\n","\r"],"\n",$base[$key])):$base[$key];if($value!==$original)$manual[$key]=$value;}
             $this->save('product',(string)$id,$manual,$version,$actor);
         });
+        return $id;
     }
     public function saveCategory(string $key,array $post,int $actor):void
     {

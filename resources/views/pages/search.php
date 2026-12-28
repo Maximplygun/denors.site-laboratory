@@ -8,7 +8,7 @@ $values = $data['values'] ?? $query->parameters();
 $value = static fn (string $key): string => isset($values[$key]) && is_string($values[$key]) ? $values[$key] : '';
 $pageUrl = static function(int $page)use($action,$query,$data):string{
     $parameters=array_filter($query->parameters(),static fn($value,$key)=>$value!=='' && !($key==='sort' && $value==='default'),ARRAY_FILTER_USE_BOTH);
-    $parameters+=($data['extraParameters']??[]);
+    $parameters+=($data['extraParameters']??[])+($data['selectedAttributes']??[]);
     if($page>1||($action==='/shop/'&&($data['catalogLanding']??false)===false))$parameters['page']=$page;
     return $action.($parameters===[]?'':'?'.http_build_query($parameters,'','&',PHP_QUERY_RFC3986));
 };

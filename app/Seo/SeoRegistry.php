@@ -31,7 +31,13 @@ final readonly class SeoRegistry
         foreach($blog->posts as $p)$add($p['path'],'blog',$p['h1'],$p['title'],$p['description']);
         foreach((new ProductRepository($this->pdo))->categories() as $c)if(!empty($c['original_path']))$add($c['original_path'],'category',$c['name'],$c['seo_title']??$c['name'].' — Денорс',$c['seo_description']??null);
         $changes=new CatalogChanges($this->pdo);$changes->records();
-        foreach($this->pdo->query('SELECT source_id,name,original_path,seo_title,seo_description FROM denors_products') as $p){$p=$changes->apply('product',(string)$p['source_id'],$p);$add($p['original_path'],'product',$p['name'],$p['seo_title']??$p['name'],$p['seo_description']);}
+        foreach ($this->pdo->query('SELECT source_id,name,original_path,seo_title,seo_description FROM denors_products') as $p) {
+            $p=$changes->apply('product',(string)$p['source_id'],$p);
+            $editor=$p['editor']??[];
+            if (!($editor['published']??true)) continue;
+            $add($p['original_path'],'product',$p['name'],($editor['manual_title']??'') ?: ($p['seo_title'] ?: $p['name']),
+                ($editor['manual_description']??'') ?: $p['seo_description']);
+        }
         return $rows;
     }
     public static function normalized(string $text):string{return mb_strtolower(preg_replace('/\s+/u',' ',trim($text)));}

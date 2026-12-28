@@ -7,7 +7,8 @@ use PDO;
 final class CatalogChanges
 {
     public const FIELDS=[
-        'product'=>['name','sku','h1','description_text','price_kopecks','stock_status','categories','manufacturer_id','specifications'],
+        'product'=>['name','sku','h1','description_text','price_kopecks','stock_status','categories','manufacturer_id','specifications','editor'],
+        'attribute'=>['name','unit','type','position','categories','filter','deleted'],
         'category'=>['name','parent_key','description_text'],
     ];
     private ?bool $available=null;
@@ -35,6 +36,34 @@ final class CatalogChanges
         $fields=json_decode($record['fields_json'],true,flags:JSON_THROW_ON_ERROR);
         return array_replace($base,array_intersect_key($fields,array_flip(self::FIELDS[$kind]??[])));
     }
+    public function attributes():array
+    {
+        $all=[];
+        foreach ($this->records() as $row) {
+            if ($row['entity_kind']!=='attribute') continue;
+            $a=json_decode($row['fields_json'],true,flags:JSON_THROW_ON_ERROR);
+            if (empty($a['deleted'])) $all[$row['entity_key']]=$a+['version'=>$row['version']];
+        }
+        uasort($all,static fn($a,$b)=>$a['position']<=>$b['position']);
+        return $all;
+    }
+
+    public function present(array $row):array
+    {
+        $editor=$row['editor']??[];
+        if (!empty($editor['sale'])) $row['price_kopecks']=$editor['sale'];
+        if (!empty($editor['attributes'])) {
+            $defs=$this->attributes();
+            $row['specifications']=[];
+            foreach ($editor['attributes'] as $id=>$value) {
+                if (!isset($defs[$id])) continue;
+                $a=$defs[$id];
+                $row['specifications'][$a['name']]=trim($value.' '.$a['unit']);
+            }
+        }
+        return $row;
+    }
+
     public function manufacturers():array
     {
         return $this->makers??=($this->available()?$this->pdo->query('SELECT id,name,version FROM denors_manufacturers ORDER BY name,id')->fetchAll(PDO::FETCH_ASSOC):[]);

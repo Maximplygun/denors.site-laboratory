@@ -30,13 +30,14 @@ foreach ($products as $index => $product) {
     $xpath = new DOMXPath($document);
     $fields = [
         '//head/link[@rel="canonical"]/@href' => $origin.$path,
-        '//head/title' => $product['seo_title'],
+        '//head/title' => (empty($product['source_rows'][0][11]) && $product['seo_title']===$product['name'] ? $product['name'].' — Денорс' : $product['seo_title']),
         '//head/meta[@name="description"]/@content' => $product['seo_description'],
         '//main//h1' => $product['h1'],
         '//main//p[@class="product__price"]' => Money::format($product['price_kopecks']),
     ];
     foreach ($fields as $selector => $expected) {
         $nodes = $xpath->query($selector);
+        if ($expected===null && str_contains($selector,'description') && $nodes->length===1 && str_contains($nodes->item(0)->textContent,$product['name'])) continue;
         if ($nodes->length !== ($expected === null ? 0 : 1) || $nodes->item(0)?->textContent !== $expected) {
             throw new RuntimeException("Mismatch $path $selector");
         }
