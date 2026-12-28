@@ -11,8 +11,8 @@ if (!$html && $value('description_text')!=='') $html='<p>'.nl2br($escape($value(
 $html=\Denors\Catalog\ProductHtml::clean($html);
 ?>
 <?php
-$primary=$get('primary',($row['categories'][0]??''));
-if ($posted===null && !$primary) $primary=$row['categories'][0]??'';
+$primary=$get('primary');
+if ($posted===null && !$primary) $primary=$data['defaults']['primary']??$row['categories'][0]??'';
 ?>
 <label>Основная категория<select name="primary" <?= $errorAttr('primary') ?>>
 <option value="">Выберите категорию</option>
@@ -86,8 +86,20 @@ foreach ($pairs as $i=>$pair): if (!is_array($pair)) continue; ?>
 <p>Для замены отметьте старое изображение и загрузите новое. После ошибки файл нужно выбрать повторно.</p>
 </section>
 <section data-panel="SEO">
-<p>Опубликованные правки раздела SEO имеют приоритет. Пустое поле использует импорт или автоматическое значение.</p>
-<?php foreach(['manual_title'=>'SEO Title','manual_description'=>'Meta Description','mpn'=>'MPN','gtin'=>'GTIN','og_title'=>'Open Graph Title','og_description'=>'Open Graph Description','twitter_title'=>'Twitter Title','twitter_description'=>'Twitter Description'] as $key=>$label): ?>
+<?php
+$override=$row['original_path'] && isset($data['seoStore'])?$data['seoStore']->published($row['original_path']):null;
+$defaults=$override??$data['defaults']??['title'=>$row['seo_title']?:$row['name'],'description'=>$row['seo_description']??''];
+?>
+<p><?= $override?'Отображается опубликованная запись раздела SEO. Она имеет приоритет.':'Оставьте поля пустыми для использования импорта или шаблона.' ?></p>
+<label>Title<input name="manual_title" maxlength="1000" value="<?= $escape($get('manual_title')) ?>" placeholder="<?= $escape($defaults['title']) ?>"><small data-count></small></label>
+<label>Description<textarea rows="4" name="manual_description" maxlength="1000" placeholder="<?= $escape($defaults['description']??'') ?>"><?= $escape($get('manual_description')) ?></textarea><small data-count></small></label>
+<div class="search-snippet" data-fixed="<?= (int)(bool)$override ?>"><small></small><strong></strong><span></span></div>
+<label>Robots<select name="robots"><option value="">Индексировать</option><option value="noindex" <?= $get('robots')==='noindex'?'selected':'' ?>>Не индексировать</option></select></label>
+<p>На тестовом сайте индексация всегда запрещена.</p>
+<button type="button" data-auto-seo>Сбросить SEO и соцсети к автоматическим значениям</button>
+<details><summary>Дополнительные настройки SEO</summary>
+<p>Open Graph и Twitter используют заголовок, описание и главное фото. Product и BreadcrumbList формируются автоматически.</p>
+<?php foreach(['mpn'=>'MPN','gtin'=>'GTIN','og_title'=>'Open Graph Title','og_description'=>'Open Graph Description','twitter_title'=>'Twitter Title','twitter_description'=>'Twitter Description'] as $key=>$label): ?>
 <label><?= $label ?><input name="<?= $key ?>" maxlength="1000" value="<?= $escape($get($key)) ?>" placeholder="<?= $escape(match($key){'manual_title'=>$row['seo_title'],'manual_description'=>$row['seo_description']??'',default=>''}) ?>"></label>
 <?php endforeach; ?>
 <?php foreach(['og_image'=>'Open Graph','twitter_image'=>'Twitter'] as $key=>$label): ?>
@@ -95,13 +107,23 @@ foreach ($pairs as $i=>$pair): if (!is_array($pair)) continue; ?>
 <?php foreach($gallery as $i=>$pic): ?><option value="<?= $escape($pic['path']) ?>" <?= $get($key)===$pic['path']?'selected':'' ?>>Фото <?= $i+1 ?></option><?php endforeach; ?>
 </select></label><?php endforeach; ?>
 <label>Canonical<input data-canonical readonly value="<?= $escape($row['original_path']) ?>"></label>
-<label>Robots<select name="robots"><option value="">По окружению</option><option value="noindex" <?= $get('robots')==='noindex'?'selected':'' ?>>noindex</option></select></label>
-<p>На тестовом сайте индексация всегда запрещена.</p>
+</details>
 </section>
 <section data-panel="Связанные товары">
-<p>Укажите ID через запятую. Если ничего не выбрано, показываются товары из категории.</p>
+<p>Без ручных рекомендаций товары подбираются из категории. Для поиска введите минимум два символа.</p>
 <?php foreach(['related'=>'Рекомендации','accessories'=>'Аксессуары','compatible'=>'Совместимое оборудование'] as $key=>$label): ?>
-<label><?= $label ?><input name="<?= $key ?>" value="<?= $escape($posted!==null?$get($key):implode(', ',$editor[$key]??[])) ?>"></label>
+<div class="link-picker">
+<label><?= $label ?><input type="search" autocomplete="off" maxlength="120" placeholder="Название, артикул или ID"></label>
+<input type="hidden" name="<?= $key ?>" value="<?= implode(',',$data['links'][$key]) ?>">
+<div class="link-results" aria-live="polite"></div>
+<div class="link-selected">
+<?php foreach ($data['links'][$key] as $linked): $chosen=$data['chosen'][$linked]??null; ?>
+<button type="button" data-id="<?= $linked ?>" title="Убрать из подборки">
+<?php if ($chosen): ?><img width="40" height="40" alt="" src="<?= $escape($chosen['image']) ?>"><?php endif; ?>
+<span><?= $chosen?$escape($chosen['name'].' · '.$chosen['sku']):'Недоступный товар' ?></span> Убрать</button>
+<?php endforeach; ?>
+</div>
+</div>
 <?php endforeach; ?>
 </section>
 <?php if ($data['preview']): ?>

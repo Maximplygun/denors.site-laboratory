@@ -6,13 +6,9 @@ namespace Denors\Seo;
 
 final class ProductSeo
 {
-    public static function build(array $data, array $crumbs): array
+    public static function defaults(\Denors\Catalog\ProductDetails $p,array $category): array
     {
-        $p=$data['product'];
         $editor=$p->editor;
-        $url=$data['canonical']??'';
-        $origin=substr($url,0,strlen($url)-strlen((string)parse_url($url,PHP_URL_PATH)));
-        $category=$data['category']??[];
         $features=[];
         foreach(array_slice($p->specifications,0,3,true) as $key=>$value) $features[]=$key.' — '.$value;
         $tokens=['{name}'=>$p->title,'{category}'=>$category['name']??'','{brand}'=>$p->manufacturer??'',
@@ -22,6 +18,17 @@ final class ProductSeo
         $summary=$features ? implode(', ',$features) : ($category['name']??'Оборудование систем безопасности');
         $description=trim($p->seoDescription??'') ?: (strtr($templates['description']??'',$tokens) ?:
             $p->title.'. '.$summary.'. '.($p->formattedPrice()?'Цена '.$p->formattedPrice().'. ':'Уточните цену у менеджера. ').'Подбор оборудования и консультация в Денорс.');
+        return compact('title','description');
+    }
+
+    public static function build(array $data, array $crumbs): array
+    {
+        $p=$data['product'];
+        $editor=$p->editor;
+        $url=$data['canonical']??'';
+        $origin=substr($url,0,strlen($url)-strlen((string)parse_url($url,PHP_URL_PATH)));
+        $category=$data['category']??[];
+        ['title'=>$title,'description'=>$description]=self::defaults($p,$category);
         $seo=SeoMetadata::resolve($data,$url,$title,$description);
         if (!$seo['overridden']) {
             $seo['title']=($editor['manual_title']??'') ?: $title;

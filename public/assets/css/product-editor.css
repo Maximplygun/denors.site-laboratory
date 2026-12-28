@@ -16,3 +16,41 @@
 .attr-row select {max-width:100%;min-width:0}
 .attr-row select[multiple] {min-height:110px}
 .catalog-form [data-panel] label {min-width:0}
+
+.search-snippet, .link-picker {
+    display:grid;
+    gap:8px;
+    min-width:0;
+    padding:16px;
+    margin-block:12px;
+    border:1px solid #d6e0e7;
+    border-radius:12px;
+    overflow-wrap:anywhere;
+}
+.search-snippet strong { color:#2347a3; font-size:1.15rem }
+.link-results { max-height:18rem; overflow:auto }
+.catalog-form .link-picker button {
+    display:flex;
+    width:100%;
+    align-items:center;
+    gap:10px;
+    padding:8px;
+    background:white;
+    color:#164e49;
+    border:1px solid #d6e0e7;
+    white-space:normal;
+    text-align:left;
+}
+.link-picker button span { flex:1; min-width:0; overflow-wrap:anywhere }
+.link-picker img { object-fit:contain; flex:none }
+.catalog-form .link-selected button { background:#edf7f4 }
+.catalog-form .link-picker button:is(:hover,:focus-visible) { border-color:currentColor }
+
+.link-row { display:flex; flex-wrap:wrap; gap:4px; margin-block:8px }
+.catalog-form .link-row button { width:auto; min-width:0 }
+.catalog-form .link-row [data-id] { flex:1 1 260px }
+
+@media (max-width:47.99rem) {
+    .catalog-form:has(.editor-tabs) .admin-form-actions { position:static }
+    .catalog-form:has(.editor-tabs) :is(input,textarea,select,button) { scroll-margin-block:88px }
+}

@@ -112,12 +112,13 @@ final readonly class Application
                 $canonical=$siteUrl->absolute($row['original_path']);
                 $this->router->add('GET',$row['original_path'],function(string $uri) use ($products,$id,$navigationCategories,$productOptions,$canonical,$commerce,$estimates,$environment): Response {
                     $product=$products->get($id);
-                    $indexProduct=$environment==='production' && !str_contains($uri,'?') && empty($product->editor['robots']);
+                    $productRobots=$environment==='production' && !str_contains($uri,'?')
+                        ? (empty($product->editor['robots'])?'index, follow':'noindex, follow') : 'noindex, nofollow';
                     $context=$products->productContext($id,$navigationCategories,$productOptions['related_count']);
-                    $context+=compact('product','productOptions','canonical','indexProduct')+[
+                    $context+=compact('product','productOptions','canonical','productRobots')+[
                         'productId'=>$id,'csrf'=>$commerce?->token(),'estimateCsrf'=>$estimates?->token()
                     ];
-                    return new Response($this->view->render('pages/product',$context),200,$indexProduct?['X-Robots-Tag'=>'index, follow']:[]);
+                    return new Response($this->view->render('pages/product',$context),200,$productRobots==='noindex, nofollow'?[]:['X-Robots-Tag'=>$productRobots]);
                 });
             }
             $productPaths=array_column($productRows,'original_path');

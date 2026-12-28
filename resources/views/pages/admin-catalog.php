@@ -30,8 +30,8 @@ $titles=['products'=>($data['attributesPage']??false)?'Атрибуты':'Тов
 <details><summary>Исходные значения CSV — для сравнения и возврата к импорту</summary><dl class="catalog-source"><?php foreach($row['imported'] as $key=>$original): if($key==='price_kopecks')$original=$original===null?'':intdiv((int)$original,100).'.'.str_pad((string)((int)$original%100),2,'0',STR_PAD_LEFT); ?><dt><?= $escape($labels[$key]??($key==='price_kopecks'?'Цена, ₽':$key)) ?></dt><dd><?= $escape($original===null||$original===''?'Не заполнено':(string)$original) ?></dd><?php endforeach; ?></dl></details>
 <form class="catalog-form" enctype="multipart/form-data" action="/admin/<?= $section ?>/?<?= ($data['newProduct']??false)?'new=1':'id='.$escape((string)($row['source_id']??$row['key'])) ?>" method="post"><input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="version" value="<?= $escape($value('version')) ?>"><fieldset <?= $data['canWrite']?'':'disabled' ?>><legend>Данные <?= $section==='products'?'товара':'категории' ?></legend>
 <?php if ($section==='products'): ?>
-<link rel="stylesheet" href="/assets/css/product-editor.css?v=2">
-<script type="module" src="/assets/js/product-editor.js?v=2"></script>
+<link rel="stylesheet" href="/assets/css/product-editor.css?v=3">
+<script type="module" src="/assets/js/product-editor.js?v=3"></script>
 <input type="hidden" name="editor_form" value="1">
 <nav class="editor-tabs" aria-label="Редактирование товара"></nav>
 <section data-panel="Основное">

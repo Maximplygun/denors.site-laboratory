@@ -6,16 +6,34 @@ use Denors\Catalog\ProductDetails;
 final readonly class ProductRepository
 {
     public function __construct(private PDO $pdo) {}
-    public function paths(): array
+    public function paths(bool $forSitemap=false): array
     {
         $changes=new \Denors\Catalog\CatalogChanges($this->pdo);
         $sql='SELECT source_id,original_path FROM denors_products';
         if ($changes->available()) {
+            $hidden="JSON_UNQUOTE(JSON_EXTRACT(c.fields_json,'$.editor.published'))='false'";
+            if ($forSitemap) $hidden.=" OR JSON_UNQUOTE(JSON_EXTRACT(c.fields_json,'$.editor.robots'))='noindex'";
             $sql.=" WHERE NOT EXISTS (SELECT 1 FROM denors_catalog_changes c WHERE c.entity_kind='product'
-                AND c.entity_key=CAST(source_id AS CHAR) AND JSON_UNQUOTE(JSON_EXTRACT(c.fields_json,'$.editor.published'))='false')";
+                AND c.entity_key=CAST(source_id AS CHAR) AND ($hidden))";
         }
         return $this->pdo->query($sql.' ORDER BY source_id')->fetchAll(PDO::FETCH_ASSOC);
     }
+    /** Build the product portion for release review. No public staging endpoint. */
+    public function sitemapXml(\Denors\Support\SiteUrl $site): string
+    {
+        $xml=new \XMLWriter();
+        $xml->openMemory();
+        $xml->startDocument('1.0','UTF-8');
+        $xml->startElementNS(null,'urlset','http://www.sitemaps.org/schemas/sitemap/0.9');
+        foreach ($this->paths(true) as $row) {
+            $xml->startElement('url');
+            $xml->writeElement('loc',$site->absolute($row['original_path']));
+            $xml->endElement();
+        }
+        $xml->endDocument();
+        return $xml->outputMemory();
+    }
+
     public function categories(): array
     {
         // New code must also work before the optional category-content import runs.
@@ -113,18 +131,24 @@ final readonly class ProductRepository
         }
         $editor=$fields['editor']??[];
         if (isset($nodes[$editor['primary']??''])) $category=$nodes[$editor['primary']];
-        $related = [];
+        $related = $compatible = $accessories = [];
         $manual=array_unique(array_merge($editor['related']??[],$editor['accessories']??[],$editor['compatible']??[]));
-        if ($manual) {
+        if ($manual && $limit>0) {
             $indexed=[];
             foreach ($this->items() as $item) $indexed[$item->sourceId]=$item;
-            foreach ($manual as $other) if (isset($indexed[$other]) && $other!==$id) $related[$other]=$indexed[$other];
+            $groups=['related'=>&$related,'accessories'=>&$accessories,'compatible'=>&$compatible];
+            foreach ($groups as $group=>&$items) {
+                foreach ($editor[$group]??[] as $other) {
+                    if (isset($indexed[$other]) && $other!==$id) $items[$other]=$indexed[$other];
+                }
+            }
+            unset($items);
         }
         if (!$related && $category && $limit > 0) {
             $items = $this->items([$category['key']]);
             foreach (['instock','onbackorder'] as $status) {
                 foreach ($items as $item) {
-                    if ($item->sourceId === $id || $item->product->stockStatus !== $status) continue;
+                    if ($item->sourceId === $id || in_array($item->sourceId,$manual,true) || $item->product->stockStatus !== $status) continue;
                     $related[$item->sourceId] = $item;
                     if (count($related) >= $limit) break 2;
                 }
@@ -137,7 +161,7 @@ final readonly class ProductRepository
             $parent=$nodes[$parent]['parent_key'];
         }
         $ancestors=array_reverse($ancestors);
-        return compact('category','related','ancestors');
+        return compact('category','related','accessories','compatible','ancestors');
     }
 
     public function get(int $id): ProductDetails

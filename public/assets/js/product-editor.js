@@ -159,8 +159,124 @@ function initEditor() {
         numberRows();
     });
     const original=box.innerHTML;
+    const snippet=form.querySelector('.search-snippet');
+    function previewSeo() {
+        snippet.querySelector('small').textContent=form.querySelector('[data-canonical]').value;
+        for (const [name,selector,min,max] of [['manual_title','strong',50,60],['manual_description','span',120,160]]) {
+            const input=field(name);
+            const text=(snippet.dataset.fixed==='1'?'':input.value.trim()) || input.placeholder;
+            const length=[...text].length;
+            input.nextElementSibling.textContent=length+' символов · ориентир '+min+'–'+max;
+            snippet.querySelector(selector).textContent=text;
+        }
+    }
+    previewSeo();
+    form.querySelector('[data-panel="SEO"]').addEventListener('input',previewSeo);
+    form.querySelector('[data-auto-seo]').onclick=()=>{
+        for (const prefix of ['manual','og','twitter']) {
+            for (const key of ['title','description','image']) {
+                const input=field(prefix+'_'+key);
+                if (input) input.value='';
+            }
+        }
+        dirty=true;
+        previewSeo();
+    };
+    for (const picker of form.querySelectorAll('.link-picker')) initPicker(picker);
     form.onsubmit=()=>{
         if (box.innerHTML!==original) source.value=box.innerHTML;
         dirty=false;
+    };
+}
+
+function initPicker(picker) {
+    const search=picker.querySelector('[type=search]');
+    const value=picker.querySelector('[type=hidden]');
+    const results=picker.querySelector('.link-results');
+    const chosen=picker.querySelector('.link-selected');
+    let timer, request;
+    function clear() {
+        clearTimeout(timer);
+        request?.abort();
+        results.replaceChildren();
+    }
+    function sync() {
+        value.value=Array.from(chosen.querySelectorAll("[data-id]"),button=>button.dataset.id).join(',');
+        value.dispatchEvent(new Event('input',{bubbles:true}));
+        search.value='';
+        clear();
+        search.focus();
+    }
+    function addControls(button) {
+        const row=document.createElement('div');
+        row.className='link-row';
+        button.replaceWith(row);
+        row.append(button);
+        button.onclick=()=>{ row.remove(); sync(); };
+        for (const [label,up] of [['Выше',true],['Ниже',false]]) {
+            const move=document.createElement('button');
+            move.type='button';
+            move.textContent=label;
+            move.onclick=()=>{
+                const sibling=up?row.previousElementSibling:row.nextElementSibling;
+                if (!sibling) return;
+                if (up) sibling.before(row);
+                else sibling.after(row);
+                sync();
+                move.focus();
+            };
+            row.append(move);
+        }
+    }
+    chosen.querySelectorAll('[data-id]').forEach(addControls);
+    search.onkeydown=event=>{
+        if (event.key==='Escape') clear();
+        if (event.key==='Enter') {
+            event.preventDefault();
+            results.querySelector('button')?.click();
+        }
+    };
+    search.oninput=()=>{
+        clear();
+        const term=search.value.trim();
+        if (term.length<2) return;
+        timer=setTimeout(async()=>{
+            request=new AbortController();
+            const {signal}=request;
+            const url=new URL(form.action);
+            url.searchParams.set('lookup',term);
+            results.textContent='Поиск…';
+            try {
+                const response=await fetch(url,{signal,redirect:'error'});
+                if (!response.ok) throw new Error();
+                const rows=await response.json();
+                if (signal.aborted) return;
+                results.replaceChildren();
+                for (const item of rows) {
+                    const added=value.value.split(',').includes(String(item.id));
+                    const button=document.createElement('button');
+                    button.type='button';
+                    button.dataset.id=item.id;
+                    const photo=new Image(40,40);
+                    photo.alt='';
+                    photo.src=item.image;
+                    const label=document.createElement('span');
+                    label.textContent=[item.name,item.sku,item.price,item.stock].filter(Boolean).join(' · ');
+                    button.disabled=added;
+                    button.append(photo,label,added?'Уже добавлен':'Добавить');
+                    button.onclick=()=>{
+                        button.onclick=null;
+                        button.lastChild.textContent='Убрать';
+                        chosen.append(button);
+                        addControls(button);
+                        sync();
+                    };
+                    results.append(button);
+                }
+                if (!results.childElementCount) results.textContent='Нет новых совпадений';
+            } catch {
+                if (!signal.aborted) results.textContent='Не удалось выполнить поиск. Повторите запрос.';
+            }
+        },280);
     };
 }

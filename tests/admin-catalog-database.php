@@ -139,10 +139,26 @@ try{
     $check($editor->listing($run,[],1,true)['total']===1,'archive visible');
     $editor->rowAction($copy,'restore',['version'=>'3'],$actor);
     $check(!$editor->product($copy)['editor']['published'] && !$editor->listing($run,[],1,true)['total'],'restore draft');
-    $newForm['version']='1';
+    $check(array_keys($editor->suggestions('Камера '.$run,$first))===[$second],'lookup excludes self and draft');
+    foreach ([$first,$copy,$second.','.$second,9999999999999] as $invalid) {
+        try {
+            $editor->saveProduct($first,['version'=>'1','related'=>(string)$invalid]+$newForm,$actor);
+            throw new RuntimeException('Invalid link accepted');
+        } catch (\Denors\Commerce\ValidationException $ex) { $check(isset($ex->errors['related']) || str_contains($ex->getMessage(),'товар'),'invalid link rejected'); }
+    }
+    $links=['version'=>'1','robots'=>'noindex','related'=>(string)$second,'compatible'=>(string)$id,'accessories'=>(string)$second];
+    $editor->saveProduct($first,$links+$newForm,$actor);
+    $ctx=$products->productContext($first,$products->categories(),4);
+    $check(array_keys($ctx['related'])===[$second] && isset($ctx['compatible'][$id],$ctx['accessories'][$second]),'manual groups');
+    $check(!in_array($path,array_column($products->paths(true),'original_path'),true) && in_array($path,array_column($products->paths(),'original_path'),true),'noindex excluded only from sitemap');
+    $xml=$products->sitemapXml(new \Denors\Support\SiteUrl('https://example.org'));
+    $check(simplexml_load_string($xml)!==false && !str_contains($xml,$path) && !str_contains($xml,$created['original_path'])
+        && str_contains($xml,'https://example.org/product/changed-'.$run.'/'),'XML published indexable products only');
+    $newForm['version']='2';
     $newForm['name']='Другой товар';
     $newForm['publish']='0';
     $editor->saveProduct($first,$newForm,$actor);
+    $check(empty($editor->product($first)['editor']['related']),'remove link');
     $check($editor->product($first)['original_path']===$path&&!in_array($path,array_column($products->paths(),'original_path'),true),'fixed URL and draft');
 }finally{
     if($pdo->inTransaction())$pdo->rollBack();

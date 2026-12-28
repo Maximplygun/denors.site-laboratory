@@ -19,7 +19,7 @@ try{
     socket.onmessage=event=>{const message=JSON.parse(event.data);if(message.id){const call=pending.get(message.id);pending.delete(message.id);message.error?call.reject(new Error(message.error.message)):call.resolve(message.result);}if(message.method==='Runtime.exceptionThrown')errors.push(message.params.exceptionDetails.exception?.description??message.params.exceptionDetails.text);if(message.method==='Runtime.consoleAPICalled'&&message.params.type==='error')errors.push('console error');};
     const send=(method,params={})=>new Promise((resolve,reject)=>{const key=++id;pending.set(key,{resolve,reject});socket.send(JSON.stringify({id:key,method,params}));});
     const evaluate=async expression=>{const r=await send('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true});if(r.exceptionDetails)throw new Error(r.exceptionDetails.text);return r.result.value;};
-    const until=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await pause(50);}throw new Error('Timeout waiting for UI state.');};
+    const until=async expression=>{for(let n=0;n<100;n++){if(await evaluate(expression))return;await pause(50);}throw new Error('Timeout waiting for UI state. '+expression);};
     const navigate=async path=>{await send('Page.navigate',{url:base+path});await pause(150);await until(`document.readyState==='complete'`);};
     await send('Runtime.enable');await send('Page.enable');
     await navigate('/admin/products/');check(await evaluate(`location.pathname==='/admin/login/'`),'guest redirected');
@@ -28,6 +28,17 @@ try{
     await until(`location.pathname==='/admin/'&&document.readyState==='complete'`);
     check(await evaluate(`!!document.querySelector('a[href="/admin/products/"]')&&!document.querySelector('a[href="/admin/security/"]')`),'editor catalog navigation, no audit link');
     await navigate('/admin/products/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'paginated real product list');
+    const widths=[320,360,375,390,430,768,1024,1280,1440,1920];
+    for(const width of widths){
+        await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+        await pause(100);
+        check(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'list width '+width);
+    }
+    await navigate('/admin/products/?q='+fixture.product.source_id);
+    const quick=`.price-inline[action$="id=${fixture.product.source_id}"]`;
+    await evaluate(`{const f=document.querySelector('${quick}'); f.elements.price.value='3456,78'; f.elements.price.dispatchEvent(new Event('input',{bubbles:true})); f.requestSubmit()}`);
+    await until(`document.querySelector('${quick}').elements.version.value==='${fixture.product.version+1}'`);
+    check(true,'quick save');
     await navigate('/admin/manufacturers/');
     const makerName='Тест браузера '+fixture.id;
     await evaluate(`document.querySelector('#manufacturer-new').value=${JSON.stringify(makerName)};document.querySelector('#manufacturer-new').form.requestSubmit()`);
@@ -40,13 +51,27 @@ try{
     await evaluate("document.querySelector('.editor-tabs button:nth-child(2)').click();document.querySelector('.rich-box').innerHTML='<h2>Проверка</h2><h3>Раздел</h3><ul><li>Пункт</li></ul><ol><li>Шаг</li></ol><a href=/shop/>Каталог</a>'");
     await evaluate("document.querySelector('[name=manual_title]').value='SEO '+document.querySelector('#catalog-name').value;document.querySelector('[name=manual_description]').value='Тест метаданных';");
     await evaluate("(async()=>{const canvas=document.createElement('canvas');const blob=await new Promise(resolve=>canvas.toBlob(resolve));const t=new DataTransfer();t.items.add(new File([blob],'test.png',{type:'image/png'}));document.querySelector('input[type=file]').files=t.files;document.querySelector('.edit-photo input[name$=\"[alt]\"]').value='Тест ALT';})()");
-    const newVersion=fixture.product.version+1;
+    await evaluate("document.querySelector('[name=manual_title]').dispatchEvent(new Event('input',{bubbles:true}))");
+    check(await evaluate("document.querySelector('.search-snippet strong').textContent.startsWith('SEO ')"),'live snippet');
+    await evaluate("document.querySelector('.editor-tabs button:last-child').click();const search=document.querySelector('.link-picker input');search.value='STEMAX';search.dispatchEvent(new Event('input',{bubbles:true}))");
+    await until("!!document.querySelector('.link-results button')");
+    await evaluate("document.querySelector('.link-results button').click()");
+    const linked=await evaluate("document.querySelector('[name=related]').value");
+    check(!!linked,'lookup selection');
+    await evaluate("document.querySelector('.link-selected [data-id]').click()");
+    check(await evaluate("!document.querySelector('[name=related]').value"),'remove selection');
+    await evaluate("document.querySelector('.link-picker input').value='STEMAX';document.querySelector('.link-picker input').dispatchEvent(new Event('input',{bubbles:true}))");
+    await until("!!document.querySelector('.link-results button')");
+    await evaluate("document.querySelector('.link-results button').click()");
+    const newVersion=fixture.product.version+2;
     await evaluate(`document.querySelector('#catalog-name').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-h1').value='Проверка UI ${fixture.id}';document.querySelector('#catalog-price').value='2345.67';document.querySelector('.attr-row input').value='Напряжение';document.querySelector('.attr-row input:last-of-type').value='12 В';document.querySelector('#catalog-manufacturer').value=[...document.querySelector('#catalog-manufacturer').options].find(e=>e.textContent===${JSON.stringify(makerName)}).value;document.querySelector('.catalog-form').requestSubmit()`);
     await until(`document.readyState==='complete'&&document.querySelector('.catalog-form [name="version"]')?.value==='${newVersion}'`);
     check(await evaluate(`document.querySelector('#catalog-price').value==='2345.67'&&document.querySelector('.attr-row input:last-of-type').value==='12 В'`),'native POST saved and reloaded price/specifications');
-    for(const width of [320,360,390,768,1024,1440]){
+    check(await evaluate("document.querySelector('[name=related]').value")===linked,'saved links');
+    for(const width of widths){
         await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});await pause(150);
         check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),'edit form no overflow '+width);
+        if(width<768) check(await evaluate("document.querySelector('.admin-form-actions').getBoundingClientRect().top>=document.querySelector('.editor-tabs').getBoundingClientRect().bottom"),'save controls clear tabs '+width);
         if([390,1440].includes(width)){const shot=await send('Page.captureScreenshot',{format:'png'});await writeFile(resolve(profile,`edit-${width}.png`),Buffer.from(shot.data,'base64'));}
     }
     check(await evaluate("!!document.querySelector('.edit-photo img[src^=\"/uploads/products/\"]')"),'WebP uploaded');

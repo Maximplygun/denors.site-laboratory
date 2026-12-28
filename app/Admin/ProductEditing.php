@@ -39,11 +39,16 @@ trait ProductEditing
         foreach ($categories as $key) if (!in_array($key,$known,true)) throw new ValidationException(['categories'=>'Неизвестная категория.']);
         $deleted=isset($post['delete']);
         if (isset($all[$id])) {
+            $tree=new \Denors\Catalog\CategoryTree($this->categories());
             foreach ($this->products() as $row) {
                 if (!isset($row['editor']['attributes'][$id])) continue;
+                $scope=[];
+                foreach ($row['categories']??$this->product((int)$row['source_id'])['categories'] as $member) {
+                    $scope=array_merge($scope,array_column($tree->ancestors($member),'key'));
+                }
                 $values=(array)$row['editor']['attributes'][$id];
                 if (in_array($type,['select','multi'],true) && array_diff($values,$choices)) throw new ValidationException(['choices'=>'Нельзя убрать используемый вариант.']);
-                if ($deleted || $type!==$all[$id]['type'] || ($categories && !array_intersect($categories,$row['categories']??$this->product((int)$row['source_id'])['categories']))) {
+                if ($deleted || $type!==$all[$id]['type'] || ($categories && !array_intersect($categories,$scope))) {
                     throw new ValidationException(['attribute'=>'Сначала снимите привязку к товару '.$row['name']]);
                 }
             }
@@ -189,6 +194,7 @@ trait ProductEditing
                 || ($a['type']==='boolean'&&!in_array(mb_strtolower($value),['да','нет'],true))) {
                 throw new ValidationException(['spec'=>'Проверьте тип значения, привязку к категории и дубли атрибутов.']);
             }
+            if ($a['type']==='multi' && !is_array($value)) throw new ValidationException(['spec'=>'Выберите атрибут из библиотеки.']);
             $editor['attributes'][$key]=match($a['type']) {
                 'multi'=>array_values(array_unique($value)),
                 'boolean'=>mb_strtolower($value)==='да',
@@ -196,11 +202,12 @@ trait ProductEditing
                 default=>$value,
             };
         }
-        $ids=array_map('intval',array_column($this->products(),'source_id'));
+        $ids=array_map('intval',array_column((new \Denors\Import\ProductRepository($this->pdo))->paths(),'source_id'));
         foreach (['related','compatible','accessories'] as $key) {
             $editor[$key]=[];
             foreach (preg_split('/[\s,]+/',$this->text($post,$key,500),-1,PREG_SPLIT_NO_EMPTY) as $other) {
-                if (!ctype_digit($other) || (int)$other===$id || !in_array((int)$other,$ids,true)) throw new ValidationException([$key=>'Проверьте ID товаров.']);
+                if (!ctype_digit($other) || (int)$other===$id || in_array((int)$other,$editor[$key],true)
+                    || (!in_array((int)$other,$ids,true) && !in_array((int)$other,$previous['editor'][$key]??[],true))) throw new ValidationException([$key=>'Выберите доступные товары без повторов.']);
                 $editor[$key][]=(int)$other;
             }
         }

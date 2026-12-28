@@ -26,6 +26,11 @@ final readonly class AdminCatalogController
         if($write&&!$this->auth->validToken($post['csrf']??null))return $this->page(['section'=>$section,'error'=>'Сессия формы устарела. Обновите страницу.'],$user,403);
         parse_str((string)parse_url($uri,PHP_URL_QUERY),$query);$id=$query['id']??null;
         if($id!==null&&(!is_string($id)||($section==='categories'?!preg_match('/\A[a-f0-9]{64}\z/',$id):!preg_match('/\A[1-9][0-9]{0,17}\z/',$id))))return new Response('',404);
+        if (!$write && $section==='products' && isset($query['lookup'])) {
+            $term=is_string($query['lookup'])?trim($query['lookup']):'';
+            if (mb_strlen($term)>120) return $this->json([],400);
+            return $this->json(array_values($this->editor->suggestions($term,(int)$id)));
+        }
         $new=$section==='products' && $id===null && isset($query['new']);
         $attributes=$section==='products' && $id===null && isset($query['attributes']);
         if ($write && $section==='products' && $id!==null && isset($post['operation'])) {
@@ -85,6 +90,17 @@ final readonly class AdminCatalogController
             foreach ($categories as $cat) $data['parents'][$cat['key']]=array_column($tree->ancestors($cat['key']),'key');
             $data+=['definitions'=>$this->editor->attributes(),'attributesPage'=>$attributes,'newProduct'=>$new,
                 'saved'=>!$write&&isset($query['saved']),'preview'=>isset($query['preview']),'gallery'=>$this->editor->gallery((int)$id)];
+        }
+        if ($section==='products' && $row) {
+            if ($id && ($row['editor']['published']??true)) $data['defaults']=$this->editor->seoDefaults((int)$id,$categories);
+            $selected=[];
+            foreach (['related','compatible','accessories'] as $group) {
+                $raw=$post[$group]??'';
+                $ids=$write?preg_split('/[\s,]+/',is_string($raw)?substr($raw,0,500):'',-1,PREG_SPLIT_NO_EMPTY):($row['editor'][$group]??[]);
+                $data['links'][$group]=array_unique(array_map('intval',$ids));
+                $selected=array_merge($selected,$data['links'][$group]);
+            }
+            $data['chosen']=$selected?$this->editor->suggestions('',(int)$id,array_unique($selected)):[];
         }
         if($section==='products'&&$row===null&&!$attributes){
             $q=$query['q']??'';if(!is_string($q)||!mb_check_encoding($q,'UTF-8')||mb_strlen($q)>120)return $this->page(['section'=>$section,'error'=>'Запрос до 120 символов.'],$user,400);

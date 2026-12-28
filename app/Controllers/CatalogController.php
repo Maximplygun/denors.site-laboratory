@@ -109,19 +109,18 @@ final readonly class CatalogController
             $name=$attr['name'];
             $options=[];
             foreach ($items as $item) {
-                $value=$item->product->specifications[$name]??null;
-                if ($value!==null) $options[$value]=$value;
+                foreach ($item->product->editor['filterValues'][$id]??[] as $value) $options[$value]=$value;
             }
             if (!$options) continue;
             $param='attr_'.$id;
             $choice=$parameters[$param]??'';
             if (!is_string($choice)) return new Response('Некорректный фильтр.',400);
-            $data['attributeFilters'][$param]=compact('name','options','choice');
+            $data['attributeFilters'][$param]=compact('name','options','choice','id');
         }
         foreach ($data['attributeFilters']??[] as $param=>$filter) {
             if ($filter['choice']==='') continue;
             $data['selectedAttributes'][$param]=$filter['choice'];
-            $items=array_values(array_filter($items,static fn($item)=>($item->product->specifications[$filter['name']]??null)===$filter['choice']));
+            $items=array_values(array_filter($items,static fn($item)=>in_array($filter['choice'],$item->product->editor['filterValues'][$filter['id']]??[],true)));
         }
         $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}

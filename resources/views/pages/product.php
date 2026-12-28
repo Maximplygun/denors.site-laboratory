@@ -20,7 +20,7 @@ $seo=\Denors\Seo\ProductSeo::build($data,$crumbs);
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="robots" content="<?= !empty($data['indexProduct'])?'index, follow':'noindex, nofollow' ?>">
+    <meta name="robots" content="<?= $data['productRobots']??'noindex, nofollow' ?>">
     <link rel="icon" href="/assets/images/denors-icon.svg" type="image/svg+xml">
     <?php if ($product->images): ?><link rel="preload" as="image" href="<?= $escape($previews[0]??$product->images[0]) ?>" fetchpriority="high"><?php endif; ?>
     <title><?= $escape($seo['title']) ?></title>
@@ -33,7 +33,7 @@ $seo=\Denors\Seo\ProductSeo::build($data,$crumbs);
     <script type="application/ld+json"><?= json_encode($seo['schema'],JSON_HEX_TAG|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR) ?></script>
     <?php endif; ?>
     <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <?php if (!empty($data['related'])): ?><link rel="stylesheet" href="/assets/css/search.css?v=product1"><?php endif; ?>
+    <?php if (!empty($data['related']) || !empty($data['accessories']) || !empty($data['compatible'])): ?><link rel="stylesheet" href="/assets/css/search.css?v=product1"><?php endif; ?>
     <link rel="stylesheet" href="/assets/css/product.css?v=editor1">
     <script type="module" src="/assets/js/product.js?v=editor1"></script>
 </head>
@@ -140,11 +140,12 @@ $seo=\Denors\Seo\ProductSeo::build($data,$crumbs);
         </aside>
         <?php endif; ?>
         </div>
-        <?php if (!empty($data['related'])): ?>
-        <section class="product-related"><h2>Вам может подойти</h2>
-            <ul><?php foreach ($data['related'] as $item) require dirname(__DIR__).'/components/catalog-product-card.php'; ?></ul>
+        <?php foreach (['related'=>'Вам может подойти','accessories'=>'Аксессуары','compatible'=>'Совместимое оборудование'] as $group=>$heading):
+            if (empty($data[$group])) continue; ?>
+        <section class="product-related"><h2><?= $heading ?></h2>
+            <ul><?php foreach ($data[$group] as $item) require dirname(__DIR__).'/components/catalog-product-card.php'; ?></ul>
         </section>
-        <?php endif; ?>
+        <?php endforeach; ?>
         <?php if ($options['show_banner']): ?>
         <section class="product-banner">
             <div><h2><?= $escape($options['banner_title']) ?></h2><p><?= $escape($options['banner_text']) ?></p></div>

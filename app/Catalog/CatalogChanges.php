@@ -64,6 +64,9 @@ final class CatalogChanges
             foreach ($editor['attributes'] as $id=>$value) {
                 if (!isset($defs[$id])) continue;
                 $a=$defs[$id];
+                if (!empty($a['filter'])) {
+                    foreach ((array)$value as $choice) $row['editor']['filterValues'][$id][]=trim(self::displayValue($choice).' '.$a['unit']);
+                }
                 if ($a['visible']??true) $row['specifications'][$a['name']]=trim(self::displayValue($value).' '.$a['unit']);
             }
         }
