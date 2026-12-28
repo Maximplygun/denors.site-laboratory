@@ -21,11 +21,16 @@ final readonly class ProductRepository
     /** Build the product portion for release review. No public staging endpoint. */
     public function sitemapXml(\Denors\Support\SiteUrl $site): string
     {
+        return $this->urlSet($site,$this->paths(true));
+    }
+
+    private function urlSet(\Denors\Support\SiteUrl $site,array $rows): string
+    {
         $xml=new \XMLWriter();
         $xml->openMemory();
         $xml->startDocument('1.0','UTF-8');
         $xml->startElementNS(null,'urlset','http://www.sitemaps.org/schemas/sitemap/0.9');
-        foreach ($this->paths(true) as $row) {
+        foreach ($rows as $row) {
             $xml->startElement('url');
             $xml->writeElement('loc',$site->absolute($row['original_path']));
             $xml->endElement();
@@ -34,7 +39,7 @@ final readonly class ProductRepository
         return $xml->outputMemory();
     }
 
-    public function categories(): array
+    public function categories(bool $includeDrafts=false): array
     {
         // New code must also work before the optional category-content import runs.
         $hasContent=(bool)$this->pdo->query("SHOW TABLES LIKE 'denors_category_content'")->fetchColumn();
@@ -43,8 +48,55 @@ final readonly class ProductRepository
             : 'SELECT category_key,name,parent_key,original_path,description_text FROM denors_categories ORDER BY name')->fetchAll(PDO::FETCH_ASSOC);
         $changes=new \Denors\Catalog\CatalogChanges($this->pdo);$changes->records();
         foreach($rows as &$row){$row=$changes->apply('category',$row['category_key'],$row);$row['key']=$row['category_key'];unset($row['category_key']);}unset($row);
+        if ($includeDrafts) return $rows;
+        $tree=new \Denors\Catalog\CategoryTree($rows);
+        $hidden=[];
+        foreach ($rows as $node) {
+            if (!($node['published']??true)) $hidden+=array_fill_keys($tree->descendants($node['key']),true);
+        }
+        $rows=array_values(array_filter($rows,static fn($node)=>!isset($hidden[$node['key']])));
+        foreach ($rows as &$node) {
+            foreach (['image_path','hero_image','body_image','og_image','twitter_image'] as $field) {
+                if (!empty($node[$field]) && !is_file(dirname(__DIR__,2).'/public'.$node[$field])) unset($node[$field]);
+            }
+        }
+        unset($node);
         return $rows;
     }
+
+    /** Fetch the original rich copy only for the open category, never for a whole menu. */
+    public function categoryHtml(array $row): string
+    {
+        if (isset($row['body_html'])) return \Denors\Catalog\ProductHtml::clean($row['body_html']);
+        $copy=trim($row['description_text']??'');
+        if ($copy==='') return '';
+        if (array_key_exists('seo_title',$row)) {
+            $stmt=$this->pdo->prepare('SELECT source_payload FROM denors_category_content WHERE category_key=?');
+            $stmt->execute([$row['key']]);
+            $source=json_decode($stmt->fetchColumn()?:'{}',true)['Description']??'';
+            if (is_string($source) && $source!=='' && ProductCsv::plainText($source)===$copy) {
+                $safe=\Denors\Catalog\ProductHtml::clean($source);
+                // WordPress exports can mix block HTML with unwrapped plain paragraphs.
+                $parts=preg_split('~(<(h[234]|ul|ol|p|blockquote|table)>.*?</\2>)~su',$safe,-1,PREG_SPLIT_DELIM_CAPTURE);
+                $html='';
+                for ($i=0;$i<count($parts);$i+=3) {
+                    foreach (preg_split('/\R{2,}/u',trim($parts[$i]),-1,PREG_SPLIT_NO_EMPTY) as $line) $html.='<p>'.$line.'</p>';
+                    $html.=$parts[$i+1]??'';
+                }
+                $normalize=static fn($s)=>preg_replace('/\s+/u','',$s);
+                if ($normalize(ProductCsv::plainText($html))===$normalize($copy)) return $html;
+            }
+        }
+        $lines=preg_split('/\R+/u',$copy,-1,PREG_SPLIT_NO_EMPTY);
+        return implode('',array_map(static fn($line)=>'<p>'.htmlspecialchars($line,ENT_QUOTES|ENT_SUBSTITUTE,'UTF-8').'</p>',$lines));
+    }
+
+    public function categorySitemapXml(\Denors\Support\SiteUrl $site): string
+    {
+        $rows=array_filter($this->categories(),static fn($row)=>empty($row['robots']) && !empty($row['original_path']));
+        return $this->urlSet($site,$rows);
+    }
+
     public function approvedRedirects(array $paths): array
     {
         $targets=array_column($paths,'original_path','source_id');
@@ -84,7 +136,7 @@ final readonly class ProductRepository
         $images = [];
         $imageSql = "SELECT pi.source_id,i.local_path FROM denors_product_images pi
             JOIN denors_images i ON pi.image_key=i.image_key WHERE i.download_status='ok'";
-        $imageIds = $suggestion === '' ? [] : array_column($products,'source_id');
+        $imageIds = $suggestion === '' && !$categoryKeys ? [] : array_column($products,'source_id');
         if ($imageIds) $imageSql .= ' AND pi.source_id IN ('.implode(',',array_fill(0,count($imageIds),'?')).')';
         $imageQuery = $this->pdo->prepare($imageSql.' ORDER BY pi.position, pi.role');
         $imageQuery->execute($imageIds);

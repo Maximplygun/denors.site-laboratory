@@ -9,7 +9,7 @@ $check=static function(bool $ok,string $label)use(&$checkCount){if(!$ok)throw ne
 $changes=new \Denors\Catalog\CatalogChanges($pdo);$check($changes->available(),'schema available');
 $products=new \Denors\Import\ProductRepository($pdo);$paths=$products->paths();$keys=[];foreach($pdo->query('SELECT source_id,original_path FROM denors_products') as $p)$keys[(string)$p['source_id']]=$p['original_path'];
 $check(count(array_unique(array_values($keys)))===count($keys),'distinct product paths');
-$categories=$products->categories();$parents=[];foreach($categories as $c)$parents[$c['key']]=$c['parent_key'];
+$categories=$products->categories(true);$parents=[];foreach($categories as $c)$parents[$c['key']]=$c['parent_key'];
 foreach($parents as $key=>$parent){$seen=[$key=>true];while($parent!==null){$check(array_key_exists($parent,$parents)&&!isset($seen[$parent]),'valid acyclic effective hierarchy');$seen[$parent]=true;$parent=$parents[$parent];}}
 $makerIds=array_map('intval',array_column($changes->manufacturers(),'id'));
 foreach($changes->records() as $row){

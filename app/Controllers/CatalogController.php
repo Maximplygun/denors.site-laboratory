@@ -60,11 +60,12 @@ final readonly class CatalogController
     public function __invoke(string $requestUri, ?string $categoryKey=null): Response
     {
         parse_str(explode('?',$requestUri,2)[1]??'',$parameters);
+        $hasAlias=isset($parameters['category']);
         if($categoryKey!==null)unset($parameters['category']);
         $data=['heading'=>'Каталог оборудования','action'=>'/shop/','categoryAction'=>'/shop/','categories'=>$this->navigationCategories ?? $this->products->categories(),'values'=>$parameters,'canonical'=>$this->siteUrl->absolute('/shop/')];
         $tree=new \Denors\Catalog\CategoryTree($data['categories']);
         $data['categoryMetrics']=$this->metrics ?? $this->products->categoryOverview($data['categories']);
-        $data['categoryTree']=$tree->visible($data['categoryMetrics']);
+        $data['categoryTree']=$tree->visible($data['categoryMetrics'],$categoryKey!==null);
         $data['fullTree']=$tree;
         $data['catalogLanding']=!array_filter($parameters,static fn($v,$key)=>str_starts_with((string)$key,'attr_') && $v!=='',ARRAY_FILTER_USE_BOTH) && $categoryKey===null&&!array_filter(array_intersect_key($parameters,array_flip(['q','min','max','sort','page','category','stock'])),static fn($v)=>$v!=='');
         $data['siteUrl']=$this->siteUrl;$data['selectedCategory']=null;
@@ -89,9 +90,11 @@ final readonly class CatalogController
                     $data['selectedCategory']=$node;
                     $data['heading']=($node['h1']??'') ?: $node['name'];
                     $data['seoTitle']=($node['seo_title']??'') ?: ($node['name'].' — Денорс');
-                    $data['seoDescription']=($node['seo_description']??'') ?: ($node['name'].'. Подберите оборудование для системы безопасности и уточните стоимость монтажа у специалистов Денорс.');
+                    $data['seoDescription']=($node['seo_description']??'') ?: ($node['name'].'. '.(($node['intro']??'') ?: 'Подберите оборудование для системы безопасности и уточните стоимость монтажа у специалистов Денорс.'));
                     $data['categoryImage']=$node['hero_image']??$node['image_path']??null;
-                    $data['categoryDescription']=$node['description_text']??null;
+                    if ($query->page===1 && $query->text==='' && $query->minimum===null && $query->maximum===null && $query->sort==='default') {
+                        $data['categoryHtml']=$this->products->categoryHtml($node);
+                    }
                     break;
                 }
             }
@@ -104,6 +107,7 @@ final readonly class CatalogController
         }
         $data['csrf']=$this->commerce?->token();$data['estimateCsrf']=$this->estimates?->token();
         $items=$this->products->items($keys);
+        $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         $stock=$parameters['stock']??'';
         if (!in_array($stock,['','instock','onbackorder','outofstock'],true)) return new Response('Некорректное наличие.',400);
         if ($stock!=='') {
@@ -127,7 +131,6 @@ final readonly class CatalogController
             $data['selectedAttributes'][$param]=$filter['choice'];
             $items=array_values(array_filter($items,static fn($item)=>in_array($filter['choice'],$item->product->editor['filterValues'][$filter['id']]??[],true)));
         }
-        $data['hidePriceFilters']=!array_filter($items,static fn($item)=>$item->product->priceKopecks!==null);
         if($data['hidePriceFilters'] && ($query->minimum!==null || $query->maximum!==null || in_array($query->sort,['price_asc','price_desc'],true))){$data['error']='Фильтрация и сортировка по цене пока недоступны.';$status=400;}
         $data['query']=$query;$data['result']=(new ProductSearch())->search($items,$query);
         if($status===200 && $query->page>$data['result']['pages'])return new Response('Страница не найдена.',404);
@@ -135,7 +138,7 @@ final readonly class CatalogController
         if(isset($data['canonical']) && ($data['result']['page']>1 || !$data['selectedCategory']))$data['canonical'].='?page='.$data['result']['page'];
         $headers=[];
         if ($data['selectedCategory'] && $status===200 && $this->environment==='production') {
-            $filtered=array_diff_key($parameters,['page'=>true]) || (isset($parameters['page']) && $query->page===1);
+            $filtered=$hasAlias || array_diff_key($parameters,['page'=>true]) || (isset($parameters['page']) && $query->page===1);
             $data['robots']=$filtered || !empty($data['selectedCategory']['robots'])?'noindex, follow':'index, follow';
             $headers['X-Robots-Tag']=$data['robots'];
         }

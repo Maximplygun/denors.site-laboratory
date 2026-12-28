@@ -17,9 +17,7 @@ $categoryCards=$isLanding?$tree->children():($data['subcategories']??[]);$catego
 $ancestors=$selectedCategory?($data['fullTree']??$tree)->ancestors($selectedCategory['key']):[];
 $activeFilterCount=(int)($query->text!=='')+(int)($query->minimum!==null)+(int)($query->maximum!==null)+count($data['selectedAttributes']??[])+(int)!empty($data['stock']);
 $contextCategory=$selectedCategory['key']??'';
-$serviceCopy=\Denors\Catalog\CatalogServices::resolve($data['fullTree']??$tree,$selectedCategory['key']??null,require dirname(__DIR__,3).'/config/catalog-services.php');
 $installationHref='/estimate/?'.http_build_query(['service'=>'installation']+($contextCategory!==''?['category'=>$contextCategory]:[]));
-$maintenanceHref='#site-contacts';
 $breadcrumbs=[['name'=>'Главная','path'=>'/'],['name'=>'Каталог оборудования','path'=>'/shop/']];foreach($ancestors as $node)$breadcrumbs[]=['name'=>$node['name'],'path'=>\Denors\Catalog\CategoryLink::href($node)];
 
 $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTitle']??(($data['heading']??'Поиск оборудования').' — Денорс'),$data['seoDescription']??null);
@@ -30,19 +28,17 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTi
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="<?= $escape($data['robots']??'noindex, nofollow') ?>">
+    <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
+    <link rel="stylesheet" href="/assets/css/search.css?v=category1">
     <title><?= $escape($seo['title']) ?></title>
     <?php if (!empty($seo['description'])): ?><meta name="description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
     <?php if (!empty($data['canonical'])): ?><link rel="canonical" href="<?= $escape($data['canonical']) ?>"><?php endif; ?>
     <?php if($isLanding || $selectedCategory): require dirname(__DIR__).'/components/catalog-head.php'; elseif($seo['overridden']): ?><meta property="og:title" content="<?= $escape($seo['title']) ?>"><meta property="og:description" content="<?= $escape($seo['description']) ?>"><meta name="twitter:title" content="<?= $escape($seo['title']) ?>"><meta name="twitter:description" content="<?= $escape($seo['description']) ?>"><?php endif; ?>
-    <?php require dirname(__DIR__) . '/components/site-styles.php'; ?>
-    <link rel="stylesheet" href="/assets/css/search.css?v=category1">
 </head>
 <body class="site-page">
     <a class="skip-link" href="#main">К содержимому</a>
     <?php require dirname(__DIR__) . '/components/site-header.php'; ?>
     <main class="container search catalog" id="main" tabindex="-1">
-<?php
-?>
 <nav class="catalog-breadcrumbs" aria-label="Хлебные крошки"><?php foreach($breadcrumbs as $index=>$crumb): ?><?php if($index): ?><span aria-hidden="true">/</span><?php endif; ?><?php if($index===array_key_last($breadcrumbs)): ?><span aria-current="page"><?= $escape($crumb['name']) ?></span><?php else: ?><a href="<?= $escape($crumb['path']) ?>"><?= $escape($crumb['name']) ?></a><?php endif; ?><?php endforeach; ?></nav>
 <?php require dirname(__DIR__).'/components/catalog-heading.php'; ?>
 <?php if(isset($data['error'])): ?><div class="search__error" id="search-error" role="alert"><?= $escape($data['error']) ?></div><?php endif; ?>
@@ -52,9 +48,12 @@ $seo=\Denors\Seo\SeoMetadata::resolve($data,$data['canonical']??'', $data['seoTi
 <?php if(!$isLanding): ?>
 <div class="catalog-toolbar"><div><h2 id="search-results-title">Найдено товаров: <?= $result['total'] ?></h2><?php if(!$selectedCategory): ?><a href="/shop/">← К разделам каталога</a><?php endif; ?></div><div id="catalog-sort-desktop"><?php require dirname(__DIR__).'/components/catalog-sort.php'; ?></div><button class="button button--secondary catalog-filter-trigger" type="button" data-catalog-filters aria-controls="catalog-filter-dialog" aria-expanded="false" hidden>Фильтры и сортировка<?= $activeFilterCount?' · '.$activeFilterCount:'' ?></button></div>
 <div class="catalog-results-layout"><div id="catalog-filter-desktop"><aside class="catalog-filters" id="catalog-filter-panel" aria-label="Фильтры каталога"><?php require dirname(__DIR__).'/components/catalog-filters.php'; ?></aside></div><section class="search__results" aria-labelledby="search-results-title">
-<?php if($query->text!==''||$query->minimum!==null||$query->maximum!==null): ?><div class="catalog-active-filters"><?php if($query->text!==''): ?><span>Поиск: <?= $escape($query->text) ?></span><?php endif; ?><?php if($query->minimum!==null): ?><span>От <?= $escape(\Denors\Support\Money::format($query->minimum)) ?></span><?php endif; ?><?php if($query->maximum!==null): ?><span>До <?= $escape(\Denors\Support\Money::format($query->maximum)) ?></span><?php endif; ?><a href="<?= $escape($action) ?>">Сбросить</a></div><?php endif; ?>
+<?php if($activeFilterCount): ?><div class="catalog-active-filters">
+<?php if(!empty($data['stock'])): ?><span><?= $escape(['instock'=>'В наличии','onbackorder'=>'Под заказ','outofstock'=>'Нет в наличии'][$data['stock']]) ?></span><?php endif; ?>
+<?php foreach($data['selectedAttributes']??[] as $filterKey=>$choice): ?><span><?= $escape($data['attributeFilters'][$filterKey]['name'].' — '.$choice) ?></span><?php endforeach; ?>
+<?php if($query->text!==''): ?><span>Поиск: <?= $escape($query->text) ?></span><?php endif; ?><?php if($query->minimum!==null): ?><span>От <?= $escape(\Denors\Support\Money::format($query->minimum)) ?></span><?php endif; ?><?php if($query->maximum!==null): ?><span>До <?= $escape(\Denors\Support\Money::format($query->maximum)) ?></span><?php endif; ?><a href="<?= $escape($action) ?>">Сбросить</a></div><?php endif; ?>
 <?php if(!isset($data['error'])): ?>
-<?php if($result['total']===0): ?><div class="search__empty stack"><h3>Ничего не найдено</h3><p class="muted">Измените запрос или диапазон цены.</p><a href="<?= $escape($action) ?>">Сбросить условия поиска</a></div><?php else: ?><ul class="search__grid" role="list"><?php foreach($result['items'] as $item)require dirname(__DIR__).'/components/catalog-product-card.php'; ?></ul><?php endif; ?>
+<?php if($result['total']===0 && $selectedCategory && !$activeFilterCount): ?><div class="search__empty"><h3>В этом разделе пока нет товаров</h3><a href="/shop/">Перейти в каталог</a></div><?php elseif($result['total']===0): ?><div class="search__empty stack"><h3>Ничего не найдено</h3><p class="muted">Измените запрос или диапазон цены.</p><a href="<?= $escape($action) ?>">Сбросить условия поиска</a></div><?php else: ?><ul class="search__grid" role="list"><?php foreach($result['items'] as $item)require dirname(__DIR__).'/components/catalog-product-card.php'; ?></ul><?php endif; ?>
 <?php if($result['pages']>1): ?><nav class="search__pagination" aria-label="Страницы результатов"><?php if($result['page']>1): ?><a class="button button--secondary" href="<?= $escape($pageUrl($result['page']-1)) ?>">Предыдущая</a><?php endif; ?><span>Страница <?= $result['page'] ?> из <?= $result['pages'] ?></span><?php if($result['page']<$result['pages']): ?><a class="button button--secondary" href="<?= $escape($pageUrl($result['page']+1)) ?>">Следующая</a><?php endif; ?></nav><?php endif; ?>
 <?php endif; ?></section></div>
 <dialog class="catalog-filter-dialog" id="catalog-filter-dialog" aria-labelledby="catalog-filter-title"><div class="catalog-filter-sheet"><div class="catalog-filter-heading"><h2 id="catalog-filter-title">Фильтры и сортировка</h2><button class="catalog-filter-close" type="button" data-modal-close aria-label="Закрыть фильтры">×</button></div><div id="catalog-filter-mobile"></div></div></dialog>

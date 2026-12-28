@@ -32,6 +32,7 @@ final readonly class AdminCatalogController
             return $this->json(array_values($this->editor->suggestions($term,(int)$id)));
         }
         $new=$section==='products' && $id===null && isset($query['new']);
+        $newCategory=$section==='categories' && $id===null && isset($query['new']);
         $attributes=$section==='products' && $id===null && isset($query['attributes']);
         if ($write && $section==='products' && $id!==null && isset($post['operation'])) {
             $operation=is_string($post['operation'])?$post['operation']:'';
@@ -48,6 +49,7 @@ final readonly class AdminCatalogController
         }
         $row=$id===null?null:($section==='products'?$this->editor->product((int)$id):$this->editor->category($id));
         if($id!==null&&$row===null)return new Response('',404);
+        if ($newCategory) $row=['key'=>'','name'=>'','version'=>0,'imported'=>[],'published'=>false];
         if ($new) $row=['source_id'=>0,'name'=>'','sku'=>'','original_path'=>'','seo_title'=>'','seo_description'=>'','h1'=>'',
             'description_text'=>'','price_kopecks'=>null,'stock_status'=>'outofstock','manufacturer_id'=>null,'specifications'=>[],
             'categories'=>[],'version'=>0,'imported'=>[],'editor'=>['published'=>false]];
@@ -67,14 +69,14 @@ final readonly class AdminCatalogController
                     }
                     return new Response('',303,['Location'=>'/admin/products/?id='.$saved.(isset($post['editor_form'])?'&saved=1':'').(isset($post['preview'])?'&preview=1':'')]);
                 }
+                elseif ($section==='categories' && ($newCategory || $id!==null)) $id=$this->editor->saveCategory($id??'',$post,$user['id']);
                 elseif($id===null)throw new ValidationException(['id'=>'Выберите существующую запись.']);
-                else $this->editor->saveCategory($id,$post,$user['id']);
                 return new Response('',303,['Location'=>'/admin/'.$section.'/'.($id!==null?'?id='.$id:'')]);
             }catch(ValidationException $e){$error=$e->getMessage();$errors=$e->errors;$status=422;}
             catch(\DomainException $e){$error=$e->getMessage();$status=409;}
         }
         $categories=$this->editor->categories();$makers=$this->editor->manufacturers();
-        $data=['section'=>$section,'row'=>$row,'categories'=>$categories,'manufacturers'=>$makers,'error'=>$error,'errors'=>$errors,'values'=>$write?$post:null];
+        $data=['newCategory'=>$newCategory,'section'=>$section,'row'=>$row,'categories'=>$categories,'manufacturers'=>$makers,'error'=>$error,'errors'=>$errors,'values'=>$write?$post:null];
         if ($section==='products') {
             $tree=new \Denors\Catalog\CategoryTree($categories);
             $data['options']=[];
@@ -90,6 +92,9 @@ final readonly class AdminCatalogController
             foreach ($categories as $cat) $data['parents'][$cat['key']]=array_column($tree->ancestors($cat['key']),'key');
             $data+=['definitions'=>$this->editor->attributes(),'attributesPage'=>$attributes,'newProduct'=>$new,
                 'saved'=>!$write&&isset($query['saved']),'preview'=>isset($query['preview']),'gallery'=>$this->editor->gallery((int)$id)];
+        }
+        if ($section==='categories' && $row) {
+            $data['overrides']=$this->editor->categoryOverrides($row['key']);
         }
         if ($section==='products' && $row) {
             if ($id && ($row['editor']['published']??true)) $data['defaults']=$this->editor->seoDefaults((int)$id,$categories);

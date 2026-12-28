@@ -6,11 +6,24 @@ namespace Denors\Catalog;
 final readonly class CategoryTree
 {
     public array $nodes;
+    private array $byParent;
+
     public function __construct(public array $categories)
     {
-        $nodes=[];foreach($categories as $row)$nodes[$row['key']]=$row;$this->nodes=$nodes;
+        $nodes=$groups=[];
+        foreach ($categories as $row) {
+            $nodes[$row['key']]=$row;
+            $groups[$row['parent_key']??''][]=$row;
+        }
+        $this->nodes=$nodes;
+        $this->byParent=$groups;
     }
-    public function children(?string $parent=null):array{return array_values(array_filter($this->categories,static fn($c)=>($c['parent_key']?:null)===$parent));}
+
+    public function children(?string $parent=null): array
+    {
+        return $this->byParent[$parent??'']??[];
+    }
+
     public function ancestors(string $key):array
     {
         $result=[];$seen=[];
@@ -21,15 +34,15 @@ final readonly class CategoryTree
     {
         $keys=[$key];for($i=0;$i<count($keys);$i++)foreach($this->children($keys[$i]) as $c)if(!in_array($c['key'],$keys,true))$keys[]=$c['key'];return $keys;
     }
-    public function visible(array $metrics): self
+    public function visible(array $metrics,bool $includeEmpty=false): self
     {
         $order = require dirname(__DIR__, 2).'/config/catalog-order.php';
         $priority = array_flip($order['priority']);
         $rows = array_filter($this->categories, static fn($row) =>
-            $row['key'] !== $order['misc'] && ($metrics[$row['key']]['count'] ?? 0) > 0
+            $row['key'] !== $order['misc'] && ($includeEmpty || ($metrics[$row['key']]['count'] ?? 0) > 0 || !empty($row['published']))
         );
         usort($rows, static fn($a, $b) =>
-            ($priority[$a['key']] ?? PHP_INT_MAX) <=> ($priority[$b['key']] ?? PHP_INT_MAX)
+            ($a['position'] ?? $priority[$a['key']] ?? PHP_INT_MAX) <=> ($b['position'] ?? $priority[$b['key']] ?? PHP_INT_MAX)
         );
         return new self($rows);
     }

@@ -19,9 +19,17 @@ try{
     const parent=await evaluate(`document.querySelector('.catalog-category:has(.catalog-category__links) .catalog-category__main').getAttribute('href')`);
     await shot('catalog-1440.png');await navigate(parent);
     check(await evaluate(`!!document.querySelector('.catalog-category')&&!!document.querySelector('.catalog-product')&&document.querySelectorAll('h1').length===1`),'parent categories and products');
+    await evaluate("document.querySelector('.catalog-cta__secondary').click()");
+    await until("document.querySelector('#consultation').open");
+    check(await evaluate("document.querySelector('#consult-comment').value.includes(document.querySelector('[data-category-name]').dataset.categoryName)"),'category consultation context');
+    await evaluate("document.querySelector('.consultation__close').click()");
+    await until("!document.querySelector('#consultation').open");
     const leaf=await evaluate(`document.querySelector('.catalog-category__main').getAttribute('href')`);await shot('category-1440.png');await navigate(leaf);
     check(await evaluate(`!document.querySelector('.catalog-category')&&!!document.querySelector('.catalog-siblings')`),'leaf and siblings');
     await shot('leaf-1440.png');
+    await navigate('/video/?stock=instock&sort=name');
+    check(await evaluate("document.querySelector('[name=stock]').value==='instock' && document.querySelectorAll('.catalog-stock').length>0 && [...document.querySelectorAll('.catalog-stock')].every(e=>e.classList.contains('catalog-stock--available'))"),'stock filter');
+    check(await evaluate("[...document.querySelectorAll('.search__pagination a')].every(a=>a.search.includes('stock=instock') && a.search.includes('sort=name'))"),'pagination preserves stock and sorting');
     await navigate('/shop/?page=1');
     check(await evaluate(`!!document.querySelector('button[formaction="/cart/"]')&&!!document.querySelector('button[formaction="/estimate/"]')`),'real actions');
     const productId=await evaluate(`document.querySelector('.catalog-product__actions [name="product_id"]').value`);
@@ -51,7 +59,7 @@ try{
     await navigate('/shop/?q=52');check(await evaluate(`!!document.querySelector('.catalog-product')&&document.querySelector('.shell-search input').value==='52'`),'SKU search');
     for(const width of [320,360,375,390,400,430,768,820,1024,1280,1366,1440,1920]){
         await size(width);
-        for(const path of ['/shop/',parent,leaf,'/shop/?page=2','/']){await navigate(path);check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),`no overflow ${width} ${path}`);check(await evaluate(`[...document.querySelectorAll('.catalog-category__visual img,.catalog-product__image img')].every(img=>{const r=img.getBoundingClientRect(),p=img.parentElement.getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1})`),`images contained ${width} ${path}`);}
+        for(const path of ['/shop/',parent,leaf,'/product-category/video/analogovue_videokameru/','/shop/?page=2','/']){await navigate(path);check(await evaluate(`document.documentElement.scrollWidth<=innerWidth`),`no overflow ${width} ${path}`);check(await evaluate(`[...document.querySelectorAll('.catalog-category__visual img,.catalog-product__image img,.category-media img')].every(img=>{const r=img.getBoundingClientRect(),p=img.parentElement.getBoundingClientRect();return r.top>=p.top-1&&r.bottom<=p.bottom+1})`),`images contained ${width} ${path}`);}
         if(width===390){await navigate('/shop/');await shot('catalog-390.png');await navigate(parent);await shot('category-390.png');}
     }
     check(browser.errors.length===0,'no runtime JS errors');console.log(`PASS: ${checks} catalog hierarchy/search/cart/estimate/filter/viewport browser checks. Screenshots: ${profile}. No order or estimate submitted.`);

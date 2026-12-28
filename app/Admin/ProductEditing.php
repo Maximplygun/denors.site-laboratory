@@ -79,7 +79,7 @@ trait ProductEditing
         return trim(preg_replace('/[^a-z0-9]+/','-',strtr(mb_strtolower($name),$map)),'-');
     }
 
-    private function uniqueProductPath(string $label,bool $suffix=true): string
+    private function uniqueCatalogPath(string $label,bool $suffix=true,string $prefix='/product/'): string
     {
         $slug=self::slug($label);
         if (!$slug || strlen($slug)>200) throw new ValidationException(['slug'=>'Укажите короткий адрес латиницей.']);
@@ -90,7 +90,7 @@ trait ProductEditing
         }
         $q=$this->pdo->prepare('SELECT 1 FROM denors_products WHERE path_hash=?');
         for ($n=1;;$n++) {
-            $path='/product/'.$slug.($n>1?'-'.$n:'').'/';
+            $path=$prefix.$slug.($n>1?'-'.$n:'').'/';
             $q->execute([hash('sha256',$path)]);
             if (!$q->fetchColumn() && !in_array($path,$blocked,true) && !str_contains($reserved,'"'.$path.'"')) return $path;
             if (!$suffix) throw new ValidationException(['slug'=>'Адрес занят или зарезервирован.']);
@@ -99,7 +99,7 @@ trait ProductEditing
 
     private function insertProduct(array $post,array $fields): int
     {
-        $path=$this->uniqueProductPath($this->text($post,'slug',200) ?: $fields['name']);
+        $path=$this->uniqueCatalogPath($this->text($post,'slug',200) ?: $fields['name']);
         $id=(int)$this->pdo->query('SELECT GREATEST(COALESCE(MAX(source_id),0)+1,1000000000) FROM denors_products')->fetchColumn();
         $q=$this->pdo->prepare("INSERT INTO denors_products
             (source_id,sku,name,h1,seo_title,description_text,source_description_html,original_url,original_path,path_hash,stock_status,price_kopecks,source_payload,import_hash)
@@ -128,7 +128,7 @@ trait ProductEditing
                 (new \Denors\Seo\SeoStore($this->pdo))->record(hash('sha256',$old),true)) {
                 throw new ValidationException(['slug'=>'Сначала согласуйте перенос отдельной SEO-записи.']);
             }
-            $path=$this->uniqueProductPath($replacement,false);
+            $path=$this->uniqueCatalogPath($replacement,false);
             $this->pdo->prepare('UPDATE denors_products SET original_path=?,original_url=?,path_hash=? WHERE source_id=?')
                 ->execute([$path,$path,hash('sha256',$path),$id]);
             $editor['former_paths'][]=$old;

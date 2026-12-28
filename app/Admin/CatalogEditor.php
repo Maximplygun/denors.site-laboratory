@@ -7,14 +7,14 @@ use Denors\Commerce\ValidationException;
 
 final readonly class CatalogEditor
 {
-    use ProductEditing, ProductList;
+    use ProductEditing, ProductList, CategoryEditing;
     public function __construct(private PDO $pdo){}
     public function products():array
     {
         $changes=new CatalogChanges($this->pdo);$changes->records();$rows=$this->pdo->query('SELECT source_id,name,sku,h1,description_text,price_kopecks,stock_status,original_path,seo_title,seo_description FROM denors_products ORDER BY source_id')->fetchAll(PDO::FETCH_ASSOC);
         foreach($rows as &$row)$row=$changes->apply('product',(string)$row['source_id'],$row);unset($row);return $rows;
     }
-    public function categories():array{return (new \Denors\Import\ProductRepository($this->pdo))->categories();}
+    public function categories():array{return (new \Denors\Import\ProductRepository($this->pdo))->categories(true);}
     public function manufacturers():array{return (new CatalogChanges($this->pdo))->manufacturers();}
     public function product(int $id):?array
     {
@@ -30,7 +30,16 @@ final readonly class CatalogEditor
     }
     public function category(string $key):?array
     {
-        foreach($this->categories() as $row)if($row['key']===$key){$row['version']=(int)((new CatalogChanges($this->pdo))->record('category',$key)['version']??0);$q=$this->pdo->prepare('SELECT name,parent_key,description_text FROM denors_categories WHERE category_key=?');$q->execute([$key]);$row['imported']=$q->fetch(PDO::FETCH_ASSOC);return $row;}return null;
+        foreach ($this->categories() as $row) {
+            if ($row['key']!==$key) continue;
+            $row['version']=(int)((new CatalogChanges($this->pdo))->record('category',$key)['version']??0);
+            $q=$this->pdo->prepare('SELECT name,parent_key,description_text FROM denors_categories WHERE category_key=?');
+            $q->execute([$key]);
+            $row['imported']=$q->fetch(PDO::FETCH_ASSOC);
+            $row['rendered_html']=(new \Denors\Import\ProductRepository($this->pdo))->categoryHtml($row);
+            return $row;
+        }
+        return null;
     }
     private function text(array $post,string $key,int $limit,bool $required=false):string
     {
@@ -114,19 +123,6 @@ final readonly class CatalogEditor
             $this->save('product',(string)$id,$manual,$version,$actor);
         });
         return $id;
-    }
-    public function saveCategory(string $key,array $post,int $actor):void
-    {
-        $version=$this->version($post);$fields=['name'=>$this->text($post,'name',255,true),'description_text'=>$this->text($post,'description_text',60000)];
-        $parent=$this->text($post,'parent_key',64);$fields['parent_key']=$parent===''?null:$parent;
-        $this->write(function()use($key,$fields,$version,$actor){
-            $q=$this->pdo->prepare('SELECT category_key,name,parent_key,description_text FROM denors_categories WHERE category_key=? FOR UPDATE');$q->execute([$key]);$base=$q->fetch(PDO::FETCH_ASSOC);if(!$base)throw new ValidationException(['id'=>'Категория не найдена.']);$base['description_text']??='';
-            $map=[];foreach($this->categories() as $row)$map[$row['key']]=$row['parent_key'];$map[$key]=$fields['parent_key'];
-            if($fields['parent_key']!==null&&!array_key_exists($fields['parent_key'],$map))throw new ValidationException(['parent_key'=>'Родитель не найден.']);
-            $seen=[$key=>true];$current=$fields['parent_key'];while($current!==null){if(isset($seen[$current]))throw new ValidationException(['parent_key'=>'Категория не может быть своим потомком.']);$seen[$current]=true;$current=$map[$current]??null;}
-            $manual=[];foreach($fields as $field=>$value){$original=is_string($base[$field])?trim(str_replace(["\r\n","\r"],"\n",$base[$field])):$base[$field];if($value!==$original)$manual[$field]=$value;}
-            $this->save('category',$key,$manual,$version,$actor);
-        });
     }
     public function saveManufacturer(array $post,int $actor):void
     {

@@ -8,20 +8,9 @@ $package = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/categ
 $categories = $package['categories'];
 if (count($categories) !== 54) throw new RuntimeException('Unexpected category package size');
 // Expected navigation from the retained import. Direct requests still cover every URL.
-$products = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/products.json'), true, flags: JSON_THROW_ON_ERROR);
-$parents = array_column($categories, 'parent_key', 'key');
-$occupied = [];
-foreach ($products['products'] as $product) {
-    foreach ($product['categories'] as $key) {
-        while ($key && !isset($occupied[$key])) {
-            $occupied[$key] = true;
-            $key = $parents[$key] ?? null;
-        }
-    }
-}
 $children = [];
 foreach ($categories as $category) {
-    if (!isset($occupied[$category['key']]) || $category['original_path']==='/product-category/misc/') continue;
+    if ($category['original_path']==='/product-category/misc/') continue;
     $children[$category['parent_key'] ?? ''][$category['original_path']] = $category['name'];
 }
 $manifest = json_decode(file_get_contents(dirname(__DIR__).'/storage/import/images.json'), true, flags: JSON_THROW_ON_ERROR);
@@ -52,6 +41,15 @@ foreach ($categories as $category) {
         $canonicals->length !== 1 || $canonicals->item(0)->getAttribute('href') !== $origin.$path) {
         throw new RuntimeException("Unexpected H1 or canonical on $path");
     }
+    foreach (['//head/meta[@property="og:title"]','//head/meta[@property="og:image"]','//head/meta[@name="twitter:card"]','//head/meta[@name="description"]'] as $selector) {
+        $nodes=$xpath->query($selector);
+        if ($nodes->length!==1 || !trim($nodes->item(0)->getAttribute('content'))) throw new RuntimeException("Missing metadata on $path: $selector");
+    }
+    $scripts=$xpath->query('//head/script[@type="application/ld+json"]');
+    $graph=$scripts->length===1?json_decode($scripts->item(0)->textContent,true,flags:JSON_THROW_ON_ERROR):[];
+    $nodes=array_column($graph['@graph']??[],null,'@type');
+    if (!isset($nodes['CollectionPage'],$nodes['BreadcrumbList']) || $nodes['CollectionPage']['url']!==$origin.$path ||
+        count($nodes['ItemList']['itemListElement']??[])!==$xpath->query('//a[@class="catalog-product__image"]')->length) throw new RuntimeException("Invalid graph on $path");
     $fields = [
         '//head/title' => $category['seo_title'] ?? $category['name'].' — Денорс',
         '//head/meta[@name="description"]/@content' => $category['seo_description'],
@@ -60,6 +58,7 @@ foreach ($categories as $category) {
     ];
     foreach ($fields as $selector => $expectedValue) {
         $nodes = $xpath->query($selector);
+        if ($selector==='//head/meta[@name="description"]/@content' && $expectedValue===null) continue;
         if ($nodes->length !== ($expectedValue === null ? 0 : 1) || $nodes->item(0)?->textContent !== $expectedValue) {
             throw new RuntimeException("Mismatch $path $selector");
         }
@@ -73,4 +72,4 @@ foreach ($categories as $category) {
     }
     if ($expected) throw new RuntimeException("Missing children on $path");
 }
-echo 'PASS: '.count($categories)." staging category pages, direct GET 200, noindex, canonical, H1 and child links.\n";
+echo 'PASS: '.count($categories)." staging category pages, direct GET 200, noindex, canonical, H1, social metadata, graph and child links.\n";

@@ -11,7 +11,7 @@ $intro=$selectedCategory
     </div>
     <?php if ($image): ?>
     <div class="category-media">
-        <img class="search__category-image" src="<?= $escape($image) ?>" alt="<?= $escape(($selectedCategory['alt']??'') ?: $selectedCategory['name']) ?>" width="540" height="320" fetchpriority="high">
+        <img class="search__category-image" <?php if ($previewUrl=\Denors\Catalog\ProductPreview::url($image)): ?>srcset="<?= $escape($previewUrl) ?> 1x"<?php endif; ?> src="<?= $escape($image) ?>" alt="<?= $escape(($selectedCategory['alt']??'') ?: $selectedCategory['name']) ?>" width="540" height="320" fetchpriority="high">
     </div>
     <?php endif; ?>
 </div>

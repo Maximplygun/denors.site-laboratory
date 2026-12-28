@@ -9,7 +9,9 @@ final class CatalogChanges
     public const FIELDS=[
         'product'=>['name','sku','h1','description_text','price_kopecks','stock_status','categories','manufacturer_id','specifications','editor'],
         'attribute'=>['name','code','visible','choices','unit','type','position','categories','filter','deleted'],
-        'category'=>['name','parent_key','description_text'],
+        'category'=>['name','parent_key','description_text','body_html','body_heading','intro','h1','alt','body_alt',
+            'position','published','robots','image_path','hero_image','body_image','seo_title','seo_description',
+            'og_title','og_description','twitter_title','twitter_description','og_image','twitter_image'],
     ];
     private ?bool $available=null;
     private ?array $records=null;

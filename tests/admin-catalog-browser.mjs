@@ -79,6 +79,15 @@ try{
     check(await evaluate("document.querySelector('.product__photo img').alt==='Тест ALT' && document.querySelector('.product-rich h3').textContent==='Раздел' && document.title.startsWith('SEO ')"),'alt, html, seo');
     check(await evaluate(`document.querySelector('h1').textContent==='Проверка UI ${fixture.id}'&&document.body.textContent.includes(${JSON.stringify(makerName)})&&document.body.textContent.includes('12 В')`),'same original public URL displays confirmed edits');
     await navigate('/admin/categories/');check(await evaluate(`document.querySelectorAll('tbody tr').length>0`),'real category hierarchy list');
+    await navigate('/admin/categories/?new=1');
+    check(await evaluate("document.querySelector('.rich-box').isContentEditable && !document.querySelector('[name=publish]').checked"),'category editor creates a draft');
+    await evaluate("document.querySelector('.rich-box').innerHTML='<h3>Текст</h3>';document.querySelector('.rich-box').dispatchEvent(new Event('input',{bubbles:true}))");
+    check(await evaluate("document.querySelector('[name=rich_html]').value==='<h3>Текст</h3>'"),'shared rich editor sync');
+    for (const width of [320,390,768,1280]) {
+        await send('Emulation.setDeviceMetricsOverride',{width,height:900,deviceScaleFactor:1,mobile:width<768});
+        await pause(120);
+        check(await evaluate('document.documentElement.scrollWidth<=innerWidth'),'category editor width '+width);
+    }
     check(errors.length===0,'no browser console errors '+JSON.stringify(errors));
     console.log(`PASS: ${checks} Chromium catalog/role/forms/public data/layout checks. Screenshots: ${profile}`);
 }finally{

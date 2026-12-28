@@ -45,47 +45,7 @@ function initEditor() {
     window.addEventListener('beforeunload',event=>{
         if (dirty) { event.preventDefault(); event.returnValue=''; }
     });
-    const box = form.querySelector('.rich-box');
-    const source = field('rich_html');
-    box.contentEditable = 'true';
-    box.hidden = form.querySelector('.rich-tools').hidden = false;
-    source.parentElement.hidden = true;
-    function sync() {
-        dirty=true;
-        source.value=box.innerHTML;
-    }
-    box.oninput=sync;
-    box.ondrop=event=>event.preventDefault();
-    box.onpaste=event=>{
-        event.preventDefault();
-        document.execCommand('insertText',false,event.clipboardData.getData('text/plain'));
-    };
-    document.execCommand('defaultParagraphSeparator',false,'p');
-    form.querySelector('.rich-tools').onmousedown=event=>event.preventDefault();
-    form.querySelector('.rich-tools').onclick=event=>{
-        const cmd=event.target.dataset.format;
-        if (!cmd) return;
-        box.focus();
-        const selection=getSelection();
-        if (!box.contains(selection.anchorNode)) return;
-        if (cmd==='createLink') {
-            const node=selection.anchorNode;
-            const old=(node.parentElement?.closest('a')||node.closest?.('a'));
-            const href=prompt('Адрес ссылки',old?.getAttribute('href')||'/')?.trim();
-            if (!href || !/^(?:https?:\/\/|\/(?!\/)|#)/i.test(href) || /[\s\\]/.test(href)) return;
-            const link=document.createElement('a');
-            link.href=href;
-            link.textContent=prompt('Текст ссылки',old?.textContent||selection.toString()||href);
-            if (!link.textContent) return;
-            if (confirm('Открывать в новой вкладке?')) { link.target='_blank';link.rel='noopener noreferrer'; }
-            if (old) { const range=document.createRange();range.selectNode(old);selection.removeAllRanges();selection.addRange(range); }
-            document.execCommand('insertHTML',false,link.outerHTML);
-        } else if (cmd==='insertTable') {
-            document.execCommand('insertHTML',false,'<table><tbody><tr><th>Название</th><th>Значение</th></tr><tr><td>…</td><td>…</td></tr></tbody></table><p><br></p>');
-        } else if (['p','h2','h3','h4','blockquote'].includes(cmd)) document.execCommand('formatBlock',false,cmd);
-        else document.execCommand(cmd);
-        sync();
-    };
+    const {box,source}=initRichText(()=>{ dirty=true; });
     const primary=field('primary');
     const attrSearch=form.querySelector('[data-attr-search]');
     function rankOptions() {
@@ -279,4 +239,63 @@ function initPicker(picker) {
             }
         },280);
     };
+}
+
+function initRichText(changed) {
+    const box = form.querySelector('.rich-box');
+    const source = form.elements.rich_html;
+    box.contentEditable = 'true';
+    box.hidden = form.querySelector('.rich-tools').hidden = false;
+    source.parentElement.hidden = true;
+    function sync() {
+        changed();
+        source.value=box.innerHTML;
+    }
+    box.oninput=sync;
+    box.ondrop=event=>event.preventDefault();
+    box.onpaste=event=>{
+        event.preventDefault();
+        document.execCommand('insertText',false,event.clipboardData.getData('text/plain'));
+    };
+    document.execCommand('defaultParagraphSeparator',false,'p');
+    form.querySelector('.rich-tools').onmousedown=event=>event.preventDefault();
+    form.querySelector('.rich-tools').onclick=event=>{
+        const cmd=event.target.dataset.format;
+        if (!cmd) return;
+        box.focus();
+        const selection=getSelection();
+        if (!box.contains(selection.anchorNode)) return;
+        if (cmd==='createLink') {
+            const node=selection.anchorNode;
+            const old=(node.parentElement?.closest('a')||node.closest?.('a'));
+            const href=prompt('Адрес ссылки',old?.getAttribute('href')||'/')?.trim();
+            if (!href || !/^(?:https?:\/\/|\/(?!\/)|#)/i.test(href) || /[\s\\]/.test(href)) return;
+            const link=document.createElement('a');
+            link.href=href;
+            link.textContent=prompt('Текст ссылки',old?.textContent||selection.toString()||href);
+            if (!link.textContent) return;
+            if (confirm('Открывать в новой вкладке?')) { link.target='_blank';link.rel='noopener noreferrer'; }
+            if (old) { const range=document.createRange();range.selectNode(old);selection.removeAllRanges();selection.addRange(range); }
+            document.execCommand('insertHTML',false,link.outerHTML);
+        } else if (cmd==='insertTable') {
+            document.execCommand('insertHTML',false,'<table><tbody><tr><th>Название</th><th>Значение</th></tr><tr><td>…</td><td>…</td></tr></tbody></table><p><br></p>');
+        } else if (['p','h2','h3','h4','blockquote'].includes(cmd)) document.execCommand('formatBlock',false,cmd);
+        else document.execCommand(cmd);
+        sync();
+    };
+    return {box,source};
+}
+
+if (form?.querySelector('[name=category_form]') && !form.querySelector('fieldset').disabled) {
+    let dirty=false;
+    const {box,source}=initRichText(()=>{ dirty=true; });
+    const original=box.innerHTML;
+    form.addEventListener('input',()=>{ dirty=true; });
+    window.addEventListener('beforeunload',event=>{
+        if (dirty) {event.preventDefault();event.returnValue='';}
+    });
+    form.addEventListener('submit',()=>{
+        if (box.innerHTML!==original) source.value=box.innerHTML;
+        dirty=false;
+    });
 }

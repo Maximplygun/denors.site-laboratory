@@ -23,6 +23,9 @@ $url='/admin/products/?id='.$id;$send=static fn(array $p)=>$app->handle('POST',$
 try{
     $check($app->handle('GET','/admin/products/')->status===200,'product list');
     $check($app->handle('GET','/admin/categories/')->status===200,'category list');
+    $newPage=$app->handle('GET','/admin/categories/?new=1');
+    $check($newPage->status===200 && str_contains($newPage->body,'name="category_complete"'),'new category editor');
+    $check($app->handle('POST','/admin/categories/?new=1',[])->status===403,'new category requires CSRF');
     $check($app->handle('GET','/admin/manufacturers/')->status===200,'manufacturer list');
     $check($send($post+['csrf'=>'invalid'])->status===403,'catalog CSRF before mutation');
     $check($send(['operation'=>'price','csrf'=>'invalid','price'=>'10','version'=>'0'])->status===403,'inline CSRF');
@@ -160,8 +163,36 @@ try{
     $editor->saveProduct($first,$newForm,$actor);
     $check(empty($editor->product($first)['editor']['related']),'remove link');
     $check($editor->product($first)['original_path']===$path&&!in_array($path,array_column($products->paths(),'original_path'),true),'fixed URL and draft');
+    $newCatForm=['category_form'=>'1','category_complete'=>'1','version'=>'0','name'=>'Раздел '.$run,
+        'intro'=>'Короткое описание','h1'=>'Проверка '.$run,'rich_html'=>'<h3>Раздел</h3><p><strong>Описание</strong></p><script>bad()</script>',
+        'seo_title'=>'Title '.$run,'seo_description'=>'Description '.$run,'og_title'=>'Соцсети '.$run,'robots'=>'noindex'];
+    $createdCategories[]=$draftKey=$editor->saveCategory('',$newCatForm,$actor);
+    $draftPath=$editor->category($draftKey)['original_path'];
+    $public=static fn()=>new \Denors\Application($root.'/resources/views',$products,'https://example.org',environment:'production');
+    $check($public()->handle('GET',$draftPath)->status===404,'draft category hidden');
+    $editor->saveCategory($draftKey,['publish'=>'1','version'=>'1','name'=>'Новое имя','parent_key'=>$key]+$newCatForm,$actor);
+    $response=$public()->handle('GET',$draftPath);
+    $check($response->status===200 && $response->headers['X-Robots-Tag']==='noindex, follow','published noindex category on fixed URL');
+    $check(str_contains($response->body,'<h1>Проверка '.$run.'</h1>') && str_contains($response->body,'<title>Title '.$run.'</title>') &&
+        str_contains($response->body,'Соцсети '.$run) && str_contains($response->body,'<strong>Описание</strong>') &&
+        !str_contains($response->body,'bad()') && !str_contains($response->body,'class="search__category-image"'),'manual metadata and sanitized rich content without image');
+    $createdCategories[]=$child=$editor->saveCategory('',['parent_key'=>$draftKey,'publish'=>'1','robots'=>'']+$newCatForm,$actor);
+    $childPath=$editor->category($child)['original_path'];
+    $check($childPath!==$draftPath && str_ends_with($childPath,'-2/'),'unique native category slug');
+    $check(str_contains($public()->handle('GET',$draftPath)->body,'href="'.$childPath.'"'),'published empty child linked');
+    $childResponse=$public()->handle('GET',$childPath);
+    $check($childResponse->headers['X-Robots-Tag']==='index, follow' && str_contains($childResponse->body,$draftPath),'third level breadcrumb');
+    $check($public()->handle('GET',$childPath.'?sort=name')->headers['X-Robots-Tag']==='noindex, follow','filter policy');
+    $xml=$products->categorySitemapXml(new \Denors\Support\SiteUrl('https://example.org'));
+    $check(str_contains($xml,$childPath) && !str_contains($xml,$draftPath),'category sitemap policy');
+    $editor->saveCategory($draftKey,['version'=>'2']+$newCatForm,$actor);
+    $check($public()->handle('GET',$childPath)->status===404,'hidden ancestor hides child route');
 }finally{
     if($pdo->inTransaction())$pdo->rollBack();
+    foreach (array_reverse($createdCategories??[]) as $newKey) {
+        $pdo->prepare("DELETE FROM denors_catalog_changes WHERE entity_kind='category' AND entity_key=?")->execute([$newKey]);
+        $pdo->prepare('DELETE FROM denors_categories WHERE category_key=?')->execute([$newKey]);
+    }
     foreach ($newIds??[] as $newId) {
         $pdo->prepare("DELETE FROM denors_catalog_changes WHERE entity_kind='product' AND entity_key=?")->execute([$newId]);
         $pdo->prepare('DELETE FROM denors_products WHERE source_id=?')->execute([$newId]);

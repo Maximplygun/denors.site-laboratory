@@ -14,7 +14,7 @@
 .category-hero h1, .category-split > div { min-width:0; overflow-wrap:anywhere }
 .category-split { display:grid; grid-template-columns:minmax(0, 3fr) minmax(0, 2.2fr); gap:clamp(20px,4vw,56px) }
 .category-media { background:radial-gradient(ellipse,#fff 40%,#eff2ff); border-radius:20px; overflow:hidden }
-.category-media img { display:block; object-fit:scale-down; width:100%; height:clamp(210px,23vw,320px); padding:12px }
+.category-media img { display:block; mix-blend-mode:multiply; object-fit:scale-down; width:100%; height:clamp(210px,23vw,320px); padding:12px }
 .catalog-summary { font-size:.875rem; line-height:1.55; margin:12px 0; overflow-wrap:anywhere }
 .catalog .search__description { max-width:none; padding:clamp(18px,3vw,40px); border-radius:20px; background:white; overflow-wrap:anywhere }
 .search__description :is(p,ul,ol,h3) { margin-block:1em }
