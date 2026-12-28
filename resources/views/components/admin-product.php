@@ -10,9 +10,17 @@ $html=$posted!==null?$get('rich_html'):($editor['html']??'');
 if (!$html && $value('description_text')!=='') $html='<p>'.nl2br($escape($value('description_text')),false).'</p>';
 $html=\Denors\Catalog\ProductHtml::clean($html);
 ?>
-<label>Основная категория<select name="primary"><option value="">Автоматически</option>
-<?php foreach($data['categories'] as $cat): ?><option value="<?= $cat['key'] ?>" <?= $get('primary')===$cat['key']?'selected':'' ?>><?= $escape($cat['name']) ?></option><?php endforeach; ?>
-</select></label>
+<?php
+$primary=$get('primary',($row['categories'][0]??''));
+if ($posted===null && !$primary) $primary=$row['categories'][0]??'';
+?>
+<label>Основная категория<select name="primary" <?= $errorAttr('primary') ?>>
+<option value="">Выберите категорию</option>
+<?php foreach($data['options'] as $key=>$name): ?>
+<option value="<?= $key ?>" data-ancestors="<?= implode(' ',$data['parents'][$key]) ?>" <?= $primary===$key?'selected':'' ?>><?= $escape($name) ?></option>
+<?php endforeach; ?>
+</select></label><?= $errorText('primary') ?>
+<?php if (!empty($row['categories'])): ?><small>Текущие связи — <?= $escape(implode(', ',array_intersect_key(array_column($data['categories'],'name','key'),array_flip($row['categories'])))) ?>. Импортированные связи сохраняются.</small><?php endif; ?>
 <label>Акционная цена, ₽<input name="sale_price" inputmode="decimal" value="<?= $escape($get('sale_price',!empty($editor['sale'])?$editor['sale']/100:'')) ?>"></label>
 <label>Порядок<input name="position" min="0" max="99999" type="number" value="<?= (int)$get('position',0) ?>"></label>
 <?php if (!empty($editor['copy_review'])): ?><label><input type="checkbox" name="reviewed" value="1"> Проверены название, артикул, SEO и изображения копии</label><?php endif; ?>
@@ -41,9 +49,9 @@ $html=\Denors\Catalog\ProductHtml::clean($html);
 </div>
 <div class="rich-box" role="textbox" aria-multiline="true" aria-label="Описание" hidden><?= $html ?></div>
 <label>HTML описания<textarea name="rich_html" rows="10"><?= $escape($html) ?></textarea></label>
-<details><summary>Предпросмотр описания</summary><div data-preview><?= $html ?></div></details>
 </section>
 <section data-panel="Характеристики">
+<label>Поиск в библиотеке<input type="search" data-attr-search placeholder="Название атрибута"></label>
 <p><a target="_blank" rel="noopener" href="/admin/products/?attributes=1">Справочник атрибутов</a> · Для нового атрибута укажите название и значение.</p>
 <?php
 $pairs=[];
@@ -52,16 +60,16 @@ if (!$pairs) foreach($row['specifications'] as $name=>$val) $pairs[]=['name'=>$n
 if (isset($posted['spec']) && is_array($posted['spec'])) $pairs=$posted['spec'];
 $pairs[]=[];
 foreach ($pairs as $i=>$pair): if (!is_array($pair)) continue; ?>
-<div class="attr-row">
+<div class="attr-row" data-initial="<?= $escape(json_encode($pair['value']??'',JSON_THROW_ON_ERROR)) ?>">
 <select aria-label="Атрибут" name="spec[<?= (int)$i ?>][key]"><option value="">Новый атрибут</option>
-<?php foreach($data['definitions'] as $key=>$a): ?><option value="<?= $key ?>" <?= ($pair['key']??'')===$key?'selected':'' ?>><?= $escape(trim($a['name'].' '.$a['unit'])) ?></option><?php endforeach; ?>
+<?php foreach($data['definitions'] as $key=>$a): ?><option value="<?= $key ?>" data-categories="<?= implode(' ',$a['categories']) ?>" data-kind="<?= $a['type'] ?>" data-unit="<?= $escape($a['unit']) ?>" data-values="<?= $escape(json_encode($a['choices']??[],JSON_THROW_ON_ERROR)) ?>" <?= ($pair['key']??'')===$key?'selected':'' ?>><?= $escape(trim($a['name'].' '.$a['unit'])) ?></option><?php endforeach; ?>
 </select>
 <input name="spec[<?= (int)$i ?>][name]" placeholder="Новое название" aria-label="Новое название" value="<?= $escape($pair['name']??'') ?>">
-<input name="spec[<?= (int)$i ?>][value]" placeholder="Значение" aria-label="Значение" value="<?= $escape($pair['value']??'') ?>">
+<input name="spec[<?= (int)$i ?>][value]" placeholder="Значение" aria-label="Значение" value="<?= $escape(\Denors\Catalog\CatalogChanges::displayValue($pair['value']??'')) ?>">
 <button type="button" data-up aria-label="Выше">↑</button><button type="button" data-down aria-label="Ниже">↓</button><button type="button" data-remove>Удалить</button>
 </div>
 <?php endforeach; ?>
-<button type="button" data-add>Добавить строку</button>
+<button type="button" data-add>Добавить характеристику</button>
 </section>
 <section data-panel="Изображения">
 <?php foreach($gallery as $i=>$image):

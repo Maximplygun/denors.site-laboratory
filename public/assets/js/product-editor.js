@@ -47,14 +47,12 @@ function initEditor() {
     });
     const box = form.querySelector('.rich-box');
     const source = field('rich_html');
-    const preview = form.querySelector('[data-preview]');
     box.contentEditable = 'true';
     box.hidden = form.querySelector('.rich-tools').hidden = false;
     source.parentElement.hidden = true;
     function sync() {
         dirty=true;
         source.value=box.innerHTML;
-        preview.replaceChildren(...[...box.childNodes].map(n=>n.cloneNode(true)));
     }
     box.oninput=sync;
     box.ondrop=event=>event.preventDefault();
@@ -88,8 +86,55 @@ function initEditor() {
         else document.execCommand(cmd);
         sync();
     };
+    const primary=field('primary');
+    const attrSearch=form.querySelector('[data-attr-search]');
+    function rankOptions() {
+        const scope=primary.selectedOptions[0]?.dataset.ancestors?.split(' ') || [];
+        const needle=attrSearch.value.trim().toLowerCase();
+        for (const select of form.querySelectorAll('.attr-row select:first-child')) {
+            const selected=select.value;
+            const options=[...select.options].slice(1);
+            for (const option of options) {
+                const keys=option.dataset.categories;
+                option.rank=!keys?1:keys.split(' ').some(k=>scope.includes(k))?0:2;
+                option.hidden=option.value!==selected && !option.text.toLowerCase().includes(needle);
+            }
+            select.append(...options.sort((a,b)=>a.rank-b.rank));
+            select.value=selected;
+        }
+    }
+    function valueControl(row,initial) {
+        const select=row.querySelector('select');
+        const option=select.selectedOptions[0];
+        const kind=option.dataset.kind;
+        const custom=row.querySelector('input[name$="[name]"]');
+        custom.hidden=custom.disabled=!!select.value;
+        const old=row.querySelector('[name*="[value]"]');
+        let control;
+        if (['boolean','select','multi'].includes(kind)) {
+            control=document.createElement('select');
+            control.multiple=kind==='multi';
+            const values=kind==='boolean'?['Да','Нет']:JSON.parse(option.dataset.values);
+            const selected=Array.isArray(initial)?initial:[typeof initial==='boolean'?(initial?'Да':'Нет'):initial];
+            if (!control.multiple) control.add(new Option('Выберите значение',''));
+            for (const v of values) control.add(new Option(v,v,false,selected.includes(v)));
+        } else {
+            control=document.createElement('input');
+            control.placeholder=option.dataset.unit||'Значение';
+            if (kind==='number') control.inputMode='decimal';
+            control.value=initial;
+        }
+        control.name=old.name.replace(/\[\]$/,'')+(kind==='multi'?'[]':'');
+        control.setAttribute('aria-label','Значение');
+        old.replaceWith(control);
+        select.onchange=()=>valueControl(row,'');
+    }
     const add=form.querySelector('[data-add]');
     const template=form.querySelector('.attr-row').cloneNode(true);
+    for (const row of form.querySelectorAll('.attr-row')) valueControl(row,JSON.parse(row.dataset.initial));
+    primary.addEventListener('change',rankOptions);
+    attrSearch.oninput=rankOptions;
+    rankOptions();
     function numberRows() {
         form.querySelectorAll('.attr-row').forEach((row,i)=>{
             row.querySelectorAll('[name]').forEach(input=>input.name=input.name.replace(/\[\d+\]/,'['+i+']'));
@@ -99,6 +144,8 @@ function initEditor() {
         const row=template.cloneNode(true);
         row.querySelectorAll('input,select').forEach(input=>input.value='');
         add.before(row);
+        valueControl(row,'');
+        rankOptions();
         numberRows();
         row.querySelector('select').focus();
     };

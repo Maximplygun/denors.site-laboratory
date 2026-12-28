@@ -8,7 +8,7 @@ final class CatalogChanges
 {
     public const FIELDS=[
         'product'=>['name','sku','h1','description_text','price_kopecks','stock_status','categories','manufacturer_id','specifications','editor'],
-        'attribute'=>['name','unit','type','position','categories','filter','deleted'],
+        'attribute'=>['name','code','visible','choices','unit','type','position','categories','filter','deleted'],
         'category'=>['name','parent_key','description_text'],
     ];
     private ?bool $available=null;
@@ -48,6 +48,12 @@ final class CatalogChanges
         return $all;
     }
 
+    public static function displayValue(mixed $value):string
+    {
+        if (is_bool($value)) return $value?'Да':'Нет';
+        return is_array($value)?implode(', ',$value):(string)$value;
+    }
+
     public function present(array $row):array
     {
         $editor=$row['editor']??[];
@@ -58,7 +64,7 @@ final class CatalogChanges
             foreach ($editor['attributes'] as $id=>$value) {
                 if (!isset($defs[$id])) continue;
                 $a=$defs[$id];
-                $row['specifications'][$a['name']]=trim($value.' '.$a['unit']);
+                if ($a['visible']??true) $row['specifications'][$a['name']]=trim(self::displayValue($value).' '.$a['unit']);
             }
         }
         return $row;

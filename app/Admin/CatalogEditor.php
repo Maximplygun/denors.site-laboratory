@@ -89,7 +89,19 @@ final readonly class CatalogEditor
             }
             $previous=$id?(new CatalogChanges($this->pdo))->apply('product',(string)$id,[]):[];
             if (!empty($previous['editor']['archived'])) throw new \DomainException('Сначала восстановите товар из архива.');
+            if (($post['editor_form']??'')==='1') {
+                $current=$this->product($id);
+                $primary=$this->text($post,'primary',64);
+                $native=$current['source_payload']==='{"origin":"admin"}';
+                if ($native && ($post['publish']??'')==='1' && $primary==='') {
+                    throw new ValidationException(['primary'=>'Перед публикацией выберите основную категорию.']);
+                }
+                $legacy=$previous['editor']['legacy_categories']??($native?[]:$current['categories']);
+                $fields['categories']=array_values(array_unique(array_merge($legacy,$primary!==''?[$primary]:[])));
+                sort($fields['categories']);
+            }
             $extra=$this->productExtras($id,$post,$fields,$actor);
+            if (isset($legacy) && !$native) $extra['legacy_categories']=$legacy;
             if ($extra) $fields['editor']=$extra;
             $q=$this->pdo->prepare('SELECT * FROM denors_products WHERE source_id=? FOR UPDATE');$q->execute([$id]);$base=$q->fetch(PDO::FETCH_ASSOC);if(!$base)throw new ValidationException(['id'=>'Товар не найден.']);
             $base['price_kopecks']=$base['price_kopecks']===null?null:(int)$base['price_kopecks'];

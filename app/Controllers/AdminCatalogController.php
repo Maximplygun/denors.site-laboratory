@@ -56,6 +56,10 @@ final readonly class AdminCatalogController
                 }
                 elseif ($section==='products' && ($new || $id!==null)) {
                     $saved=$this->editor->saveProduct((int)$id,$post,$user['id']);
+                    if (isset($post['preview'])) {
+                        $product=$this->editor->product($saved);
+                        if ($product['editor']['published']??true) return new Response('',303,['Location'=>$product['original_path']]);
+                    }
                     return new Response('',303,['Location'=>'/admin/products/?id='.$saved.(isset($post['editor_form'])?'&saved=1':'').(isset($post['preview'])?'&preview=1':'')]);
                 }
                 elseif($id===null)throw new ValidationException(['id'=>'Выберите существующую запись.']);
@@ -77,6 +81,8 @@ final readonly class AdminCatalogController
                 }
             };
             $walk(null,0);
+            $data['parents']=[];
+            foreach ($categories as $cat) $data['parents'][$cat['key']]=array_column($tree->ancestors($cat['key']),'key');
             $data+=['definitions'=>$this->editor->attributes(),'attributesPage'=>$attributes,'newProduct'=>$new,
                 'saved'=>!$write&&isset($query['saved']),'preview'=>isset($query['preview']),'gallery'=>$this->editor->gallery((int)$id)];
         }

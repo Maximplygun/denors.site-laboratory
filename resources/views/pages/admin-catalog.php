@@ -4,7 +4,7 @@ $value=static fn(string $key):string=>is_scalar($values[$key]??null)?(string)$va
 $errorAttr=static fn(string $key):string=>isset($errors[$key])?' aria-invalid="true" aria-describedby="catalog-error-'.$key.'"':'';
 $errorText=static fn(string $key):string=>isset($errors[$key])?'<p class="error" id="catalog-error-'.$key.'">'.$escape($errors[$key]).'</p>':'';
 $labels=['name'=>'Название','sku'=>'Артикул','h1'=>'H1','price'=>'Цена','stock_status'=>'Наличие','categories'=>'Категории','manufacturer_id'=>'Производитель','description_text'=>'Описание','specifications_text'=>'Характеристики','parent_key'=>'Родитель','version'=>'Версия формы'];
-$titles=['products'=>'Товары','categories'=>'Категории','manufacturers'=>'Производители'];
+$titles=['products'=>($data['attributesPage']??false)?'Атрибуты':'Товары','categories'=>'Категории','manufacturers'=>'Производители'];
 ?>
 <h1><?= $escape($titles[$section]) ?></h1>
 <?php if($data['denied']??false): ?><p role="alert">Доступ запрещён.</p><?php endif; ?>
@@ -30,8 +30,8 @@ $titles=['products'=>'Товары','categories'=>'Категории','manufact
 <details><summary>Исходные значения CSV — для сравнения и возврата к импорту</summary><dl class="catalog-source"><?php foreach($row['imported'] as $key=>$original): if($key==='price_kopecks')$original=$original===null?'':intdiv((int)$original,100).'.'.str_pad((string)((int)$original%100),2,'0',STR_PAD_LEFT); ?><dt><?= $escape($labels[$key]??($key==='price_kopecks'?'Цена, ₽':$key)) ?></dt><dd><?= $escape($original===null||$original===''?'Не заполнено':(string)$original) ?></dd><?php endforeach; ?></dl></details>
 <form class="catalog-form" enctype="multipart/form-data" action="/admin/<?= $section ?>/?<?= ($data['newProduct']??false)?'new=1':'id='.$escape((string)($row['source_id']??$row['key'])) ?>" method="post"><input type="hidden" name="csrf" value="<?= $escape($data['csrf']) ?>"><input type="hidden" name="version" value="<?= $escape($value('version')) ?>"><fieldset <?= $data['canWrite']?'':'disabled' ?>><legend>Данные <?= $section==='products'?'товара':'категории' ?></legend>
 <?php if ($section==='products'): ?>
-<link rel="stylesheet" href="/assets/css/product-editor.css?v=1">
-<script type="module" src="/assets/js/product-editor.js?v=1"></script>
+<link rel="stylesheet" href="/assets/css/product-editor.css?v=2">
+<script type="module" src="/assets/js/product-editor.js?v=2"></script>
 <input type="hidden" name="editor_form" value="1">
 <nav class="editor-tabs" aria-label="Редактирование товара"></nav>
 <section data-panel="Основное">
@@ -43,7 +43,7 @@ $titles=['products'=>'Товары','categories'=>'Категории','manufact
 <label for="catalog-price">Цена, ₽ — пусто или 0: не показывать цену</label><input id="catalog-price" name="price" inputmode="decimal" maxlength="32" value="<?= $escape($price) ?>"<?= $errorAttr('price') ?>><?= $errorText('price') ?>
 <label for="catalog-stock">Наличие</label><select id="catalog-stock" name="stock_status"<?= $errorAttr('stock_status') ?>><?php foreach(['instock'=>'В наличии','outofstock'=>'Нет в наличии','onbackorder'=>'Под заказ'] as $key=>$label): ?><option value="<?= $key ?>" <?= $value('stock_status')===$key?'selected':'' ?>><?= $label ?></option><?php endforeach; ?></select><?= $errorText('stock_status') ?>
 <label for="catalog-manufacturer">Производитель</label><select id="catalog-manufacturer" name="manufacturer_id"<?= $errorAttr('manufacturer_id') ?>><option value="">Не указан</option><?php foreach($data['manufacturers'] as $maker): ?><option value="<?= (int)$maker['id'] ?>" <?= $value('manufacturer_id')===(string)$maker['id']?'selected':'' ?>><?= $escape(is_string($maker['name'])?$maker['name']:'') ?></option><?php endforeach; ?></select><?= $errorText('manufacturer_id') ?>
-<fieldset class="catalog-memberships"<?= $errorAttr('categories') ?>><legend>Категории и подкатегории</legend><?php $selected=is_array($values['categories']??null)?$values['categories']:[]; foreach($data['categories'] as $category): ?><label><input type="checkbox" name="categories[]" value="<?= $escape($category['key']) ?>" <?= in_array($category['key'],$selected,true)?'checked':'' ?>><span><?= $escape($category['name'].' — '.($category['original_path']??'URL не задан')) ?></span></label><?php endforeach; ?></fieldset><?= $errorText('categories') ?>
+
 <?php require dirname(__DIR__).'/components/admin-product.php'; ?>
 <?php else: ?>
 <label for="catalog-parent">Родительская категория</label><select id="catalog-parent" name="parent_key"<?= $errorAttr('parent_key') ?>><option value="">Без родителя</option><?php foreach($data['categories'] as $category): if($category['key']===$row['key'])continue; ?><option value="<?= $escape($category['key']) ?>" <?= $value('parent_key')===$category['key']?'selected':'' ?>><?= $escape($category['name'].' — '.($category['original_path']??'URL не задан')) ?></option><?php endforeach; ?></select><?= $errorText('parent_key') ?>

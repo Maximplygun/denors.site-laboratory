@@ -3,12 +3,16 @@
 .editor-tabs,.editor-save,.rich-tools,.attr-row,.edit-photo {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .catalog-form :is(.editor-tabs,.rich-tools,.attr-row) button {width:auto;min-height:40px;padding:8px 12px;border:1px solid #d5daee;background:white;color:#303b64;border-radius:10px}
 .catalog-form .editor-tabs button[aria-pressed=true] {background:#4338ca;color:white}
-.rich-box,[data-preview] {padding:20px;line-height:1.6;border-radius:12px;border:1px solid #c9d1e4;background:white;overflow-wrap:anywhere;overflow:auto}
+.rich-box {padding:20px;line-height:1.6;border-radius:12px;border:1px solid #c9d1e4;background:white;overflow-wrap:anywhere;overflow:auto}
 .rich-box {min-height:280px;max-height:60vh}
-.rich-box :is(ul,ol),[data-preview] :is(ul,ol) {padding-left:24px}
+.rich-box :is(ul,ol) :is(ul,ol) {padding-left:24px}
 .rich-box :is(th,td) {border:1px solid #ccd3de;padding:8px}
 .attr-row>:is(input,select),.edit-photo label {flex:1 1 125px;min-width:0}
 .attr-row,.edit-photo {border-bottom:1px solid #d5daee;padding-block:12px}
 .edit-photo img {object-fit:contain}
 .editor-save {padding-block:14px}
 .catalog-form :is(input,select,textarea) {max-width:100%}
+
+.attr-row select {max-width:100%;min-width:0}
+.attr-row select[multiple] {min-height:110px}
+.catalog-form [data-panel] label {min-width:0}

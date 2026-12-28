@@ -20,7 +20,7 @@ final class AdminUi
         if($this->overview)try{$counts=$this->overview->counts($catalog,$requests&&!isset($data['requestSummary']));if(isset($data['requestSummary']))$counts['requests']=$data['requestSummary'];}catch(\PDOException){$widgetErrors['counts']='Не удалось получить показатели. Обновите страницу.';}
         $nav=[];$item=static fn($label,$href,$icon,$badge=0)=>compact('label','href','icon','badge');
         $nav[]=['label'=>'Главная панель','icon'=>'grid','items'=>[$item('Обзор','/admin/','grid')]];
-        if($catalog)$nav[]=['label'=>'Каталог','icon'=>'box','items'=>[$item('Товары','/admin/products/','box'),$item('Категории товаров','/admin/categories/','folder'),$item('Производители','/admin/manufacturers/','building')]];
+        if($catalog)$nav[]=['label'=>'Каталог','icon'=>'box','items'=>[$item('Товары','/admin/products/','box'),$item('Категории товаров','/admin/categories/','folder'),$item('Производители','/admin/manufacturers/','building'),$item('Атрибуты','/admin/products/?attributes=1','folder')]];
         if($content){
             $pages=[$item('Главная','/admin/content/?type=hero&key='.ContentRegistry::key('hero','home'),'home'),$item('Блоки главной','/admin/content/?type=layout&key='.ContentRegistry::key('layout','home'),'grid')];
             foreach(ContentRegistry::definitions() as $d)if($d['kind']==='page'&&$d['path']!=='/reviews/')$pages[]=$item($d['label'],'/admin/content/?type=page&key='.$d['key'],'file');
@@ -36,6 +36,7 @@ final class AdminUi
         if($settings)$nav[]=['label'=>'Настройки','icon'=>'settings','items'=>$settings];
         foreach($nav as &$group){$group['active']=false;$group['badge']=0;foreach($group['items'] as &$link){parse_str((string)parse_url($link['href'],PHP_URL_QUERY),$params);$active=parse_url($link['href'],PHP_URL_PATH)===$path;foreach($params as $key=>$v)$active=$active&&($query[$key]??($key==='type'&&$path==='/admin/requests/'?'order':null))===$v;if($params===[]&&$path==='/admin/content/')$active=false;
                 if($path==='/admin/content/'&&isset($query['key'])&&!isset($params['key']))$active=false;
+                if($path==='/admin/products/'&&isset($query['attributes'])&&!isset($params['attributes']))$active=false;
                 $link['active']=$active;$group['active']=$group['active']||$active;$group['badge']+=$link['badge'];}unset($link);}unset($group);
         if($this->overview&&isset($data['products']))try{$data['adminProductImages']=$this->overview->images(array_column($data['products'],'source_id'));}catch(\PDOException){$data['adminProductImages']=[];}
         $widgets=[];

@@ -20,11 +20,18 @@ trait ProductEditing
         $name=$this->text($post,'name',100,true);
         $type=$this->text($post,'type',16,true);
         $position=$this->text($post,'position',5) ?: '0';
-        if (!in_array($type,['text','number','boolean'],true) || !ctype_digit($position) || is_numeric($name)) {
+        if (!in_array($type,['text','number','boolean','select','multi'],true) || !ctype_digit($position) || is_numeric($name)) {
             throw new ValidationException(['attribute'=>'Проверьте название, тип и порядок.']);
         }
+        $code=$this->text($post,'code',80) ?: ($all[$id]['code']??substr(self::slug($name),0,80) ?: $id);
+        if (!preg_match('/^[a-z0-9][a-z0-9_-]*$/D',$code)) throw new ValidationException(['code'=>'Код — строчные латинские буквы, цифры, дефис или подчёркивание.']);
+        $choices=array_values(array_unique(array_filter(array_map('trim',explode("\n",$this->text($post,'choices',5000))),static fn($v)=>$v!=='')));
+        if (in_array($type,['select','multi'],true)&&!$choices) throw new ValidationException(['choices'=>'Перечислите варианты по одному на строку.']);
+        $normalize=static fn($v)=>preg_replace('/[^\pL\d]+/u','',str_replace('видеокамер','камер',mb_strtolower($v)));
         foreach ($all as $key=>$a) {
-            if ($key!==$id && mb_strtolower($a['name'])===mb_strtolower($name)) throw new ValidationException(['attribute'=>'Название занято.']);
+            if ($key!==$id && (($a['code']??self::slug($a['name']))===$code || $normalize($a['name'])===$normalize($name))) {
+                throw new ValidationException(['attribute'=>'Возможный дубль названия или кода — '.$a['name']]);
+            }
         }
         $categories=$post['categories']??[];
         $known=array_column($this->categories(),'key');
@@ -34,15 +41,25 @@ trait ProductEditing
         if (isset($all[$id])) {
             foreach ($this->products() as $row) {
                 if (!isset($row['editor']['attributes'][$id])) continue;
+                $values=(array)$row['editor']['attributes'][$id];
+                if (in_array($type,['select','multi'],true) && array_diff($values,$choices)) throw new ValidationException(['choices'=>'Нельзя убрать используемый вариант.']);
                 if ($deleted || $type!==$all[$id]['type'] || ($categories && !array_intersect($categories,$row['categories']??$this->product((int)$row['source_id'])['categories']))) {
                     throw new ValidationException(['attribute'=>'Сначала снимите привязку к товару '.$row['name']]);
                 }
             }
         }
-        $this->save('attribute',$id,compact('name','type','categories','deleted')+[
+        $this->save('attribute',$id,compact('name','code','type','choices','categories','deleted')+[
+            'visible'=>!isset($post['visibility_present'])||isset($post['visible']),
             'position'=>(int)$position,'unit'=>$this->text($post,'unit',30),'filter'=>isset($post['filter'])
         ],$this->version($post),$actor);
         return $id;
+    }
+
+    private static function number(string $value): int|float
+    {
+        $raw=str_replace(',','.',$value);
+        if (strlen($raw)>15) throw new ValidationException(['spec'=>'Слишком длинное число.']);
+        return str_contains($raw,'.')?(float)$raw:(int)$raw;
     }
 
     public function saveAttribute(array $post,int $actor): void
@@ -145,12 +162,19 @@ trait ProductEditing
         if (!empty($editor['html']) || $html!==ProductHtml::clean($original)) $editor['html']=$html;
         $editor['attributes']=[];
         $defs=$this->attributes();
+        $tree=new \Denors\Catalog\CategoryTree($this->categories());
+        $scope=[];
+        foreach ($fields['categories'] as $member) $scope=array_merge($scope,array_column($tree->ancestors($member),'key'));
         if (!is_array($post['spec']??[])) throw new ValidationException(['spec'=>'Проверьте список.']);
         foreach ($post['spec']??[] as $pair) {
             if (!is_array($pair)) throw new ValidationException(['spec'=>'Проверьте строку.']);
-            $value=$this->text($pair,'value',1000);
-            if ($value==='') continue;
             $key=$this->text($pair,'key',32);
+            $multi=($defs[$key]['type']??'')==='multi';
+            $value=$multi?($pair['value']??[]):$this->text($pair,'value',1000);
+            if ($value===''||$value===[]) continue;
+            if ($multi && (!is_array($value)||!array_is_list($value)||array_filter($value,static fn($v)=>!is_string($v)))) {
+                throw new ValidationException(['spec'=>'Выберите предложенные варианты.']);
+            }
             if (!$key && ($name=$this->text($pair,'name',100))) {
                 foreach ($defs as $k=>$def) if (mb_strtolower($def['name'])===mb_strtolower($name)) $key=$k;
                 if (!$key) {
@@ -159,12 +183,18 @@ trait ProductEditing
                 }
             }
             $a=$defs[$key]??null;
-            if (!$a || isset($editor['attributes'][$key]) || ($a['categories']&&!array_intersect($a['categories'],$fields['categories']))
+            if (!$a || isset($editor['attributes'][$key]) || ($a['categories']&&!array_intersect($a['categories'],$scope))
+                || (in_array($a['type'],['select','multi'],true)&&array_diff((array)$value,$a['choices']))
                 || ($a['type']==='number'&&!preg_match('/^-?\d+(?:[.,]\d+)?$/D',$value))
                 || ($a['type']==='boolean'&&!in_array(mb_strtolower($value),['да','нет'],true))) {
                 throw new ValidationException(['spec'=>'Проверьте тип значения, привязку к категории и дубли атрибутов.']);
             }
-            $editor['attributes'][$key]=$value;
+            $editor['attributes'][$key]=match($a['type']) {
+                'multi'=>array_values(array_unique($value)),
+                'boolean'=>mb_strtolower($value)==='да',
+                'number'=>self::number($value),
+                default=>$value,
+            };
         }
         $ids=array_map('intval',array_column($this->products(),'source_id'));
         foreach (['related','compatible','accessories'] as $key) {
