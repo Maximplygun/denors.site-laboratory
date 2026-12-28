@@ -1,7 +1,6 @@
 .site-brand { display: inline-flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; color: var(--color-text); text-decoration: none; }
 .site-brand:hover { color: var(--color-brand); }
-.site-brand__name { font-size: 2rem; font-weight: 700; line-height: 1.15; letter-spacing: -0.06em; }
-.site-brand__dot { color: var(--color-brand); }
+.site-brand__logo {display:block;width:156px;max-width:100%;height:auto}
 .site-brand__caption { margin-block-start: var(--space-1); font-size: var(--text-sm); color: var(--color-muted); }
 .site-footer { padding-block-start: var(--space-7); background: var(--color-surface); border-block-start: 1px solid var(--color-border); }
 .site-footer__grid { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: var(--space-7); padding-block-end: var(--space-7); }
@@ -67,7 +66,7 @@
 .shell-location svg,.shell-hours svg {color:#4338ca}
 .site-header a,.site-utility a {text-decoration:none}
 .site-header__inner {min-height:80px;position:relative}
-.site-header .site-brand__caption {margin-top:4px;font-size:13px;line-height:1.4;color:#64748b}
+.site-header .site-brand__caption {margin-top:0;font-size:13px;line-height:1.4;color:#64748b}
 .site-utility nav {display:flex;align-items:center;gap:clamp(12px,1.5vw,26px);margin-left:auto}
 .site-utility nav a {color:#475569;padding-block:3px}
 .site-utility nav a[aria-current=page] {color:var(--color-brand);font-weight:600}
@@ -159,7 +158,7 @@
 
 }
 @media(max-width:767px){
- .site-header__inner>.site-brand .site-brand__name {font-size:clamp(1.48rem,7vw,1.9rem)}
+ .site-header .site-brand__logo {width:clamp(116px,36vw,150px)}
  .shell-results [role=option] {flex-wrap:wrap;font-size:.875rem;gap:6px}
  .shell-results span {min-width:60%}
  .shell-results strong {margin-left:54px}

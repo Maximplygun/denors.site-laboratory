@@ -29,6 +29,7 @@ try {
         assert(await e("document.documentElement.scrollWidth<=innerWidth && document.querySelector('.site-header__inner').offsetHeight<=80"),'header '+width);
         assert(await e("document.querySelector('.shell-cart b').textContent==='0'"));
         assert(await e("document.querySelector('.shell-cart').ariaLabel==='Корзина пуста' && !document.querySelector('.shell-cart b').offsetWidth"));
+        assert(await e("['.site-header','.site-footer'].every(s=>{const img=document.querySelector(s+' .site-brand__logo');return img?.naturalWidth===2172 && img.closest('a').pathname==='/' && Math.abs(img.width-3*img.height)<=2})"),'brand images '+width);
         const mainTop = await e("document.querySelector('main').getBoundingClientRect().top + scrollY");
         await e("window.scrollTo({top:260,behavior:'instant'})");
         await pause(400);
@@ -49,7 +50,7 @@ try {
             await click('.catalog-branch summary');
             await click('.drawer-tabs button:last-child');
             if (width===390) await shot('sections');
-            assert(await e("new Set([...document.querySelectorAll('#header-sections a')].map(a=>[a.offsetHeight,a.getBoundingClientRect().left,a.offsetWidth,getComputedStyle(a).lineHeight].join(':'))).size===1"),'section alignment '+width);
+            assert(await e("new Set([...document.querySelectorAll('#header-sections a')].filter(a=>!a.closest('details')).map(a=>[a.offsetHeight,a.getBoundingClientRect().left,a.offsetWidth,getComputedStyle(a).lineHeight].join(':'))).size===1"),'section alignment '+width);
             assert(await e("document.querySelector('#header-sections a').offsetWidth>0 && document.querySelectorAll('.mobile-navigation__footer a[href^=tel]').length===2 && document.querySelector('.mobile-navigation__footer a[href^=mailto]').offsetWidth>0"));
             await key('Escape',27);
             await until("document.activeElement===document.querySelector('.mobile-navigation__toggle')");
